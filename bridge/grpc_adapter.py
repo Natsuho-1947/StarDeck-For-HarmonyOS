@@ -40,7 +40,7 @@ ACTION_CANDIDATES: dict[str, tuple[str, ...]] = {
     "toggle_cruise": ("v_ifcs_toggle_cruise_control",),
     "toggle_speed_limiter": ("v_ifcs_toggle_speed_limiter",),
     "toggle_proximity": ("v_ifcs_toggle_proximity_assist",),
-    "power:powerplants": ("v_power_toggle_thrusters", "v_power_toggle"),
+    "power:powerplants": ("v_power_toggle",),
     "power:weapons": ("v_power_toggle_weapons",),
     "power:engines": ("v_power_toggle_thrusters",),
     "power:coolers": ("v_power_toggle_coolers",),
@@ -486,6 +486,7 @@ class StarCitizenGrpcSource:
         self._holdable_names: set[str] = set()
         self._last_contract: dict[str, Any] = {}
         self._latest_frame: dict[str, Any] | None = None
+        self._last_actions_refresh: float = 0.0
 
     @property
     def capabilities(self) -> dict[str, bool]:
@@ -552,6 +553,7 @@ class StarCitizenGrpcSource:
             self._actions = parsed
             self._available_names = names
             self._holdable_names = holdable
+            self._last_actions_refresh = time.monotonic()
         logger.info("Loaded %d triggerable actions from Star Citizen", len(parsed))
 
     def _stream_loop(self) -> None:
@@ -580,6 +582,18 @@ class StarCitizenGrpcSource:
             for candidate in ACTION_CANDIDATES.get(action_id, ()):
                 if candidate in self._available_names:
                     return candidate
+            should_refresh = (time.monotonic() - self._last_actions_refresh) > 2.0
+        if should_refresh and self._stub and self._api_pb2:
+            try:
+                self._refresh_actions()
+            except Exception as exc:
+                logger.debug("Action refresh skipped: %s", exc)
+            with self._lock:
+                if action_id in self._available_names:
+                    return action_id
+                for candidate in ACTION_CANDIDATES.get(action_id, ()):
+                    if candidate in self._available_names:
+                        return candidate
         return action_id
 
     def trigger_action(self, action_id: str, hold_ms: int = 0) -> tuple[bool, str]:
