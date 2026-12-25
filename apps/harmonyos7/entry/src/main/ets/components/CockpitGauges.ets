@@ -85,14 +85,17 @@ export struct SpeedArcGauge {
     this.ctx.lineCap = 'butt';
     this.ctx.stroke();
 
-    // Active arc
+    // Active arc (guard against ArkUI Canvas drawing a full 360° circle when startAngle === endAngle)
     const maxRef: number = this.isQt ? 220000 : (this.isNav ? 1200 : Math.max(100, this.scmMps * 1.4));
-    const ratio: number = Math.max(0, Math.min(1, this.speedMps / maxRef));
-    this.ctx.beginPath();
-    this.ctx.arc(cx, cy, r, startRad, startRad + sweepRad * ratio, false);
-    this.ctx.strokeStyle = this.isNav ? '#33C784' : '#2DC4E4';
-    this.ctx.lineWidth = trackWidth;
-    this.ctx.stroke();
+    const safeSpeed: number = Number.isFinite(this.speedMps) ? Math.max(0, this.speedMps) : 0;
+    const ratio: number = Math.max(0, Math.min(1, safeSpeed / maxRef));
+    if (ratio > 0.002) {
+      this.ctx.beginPath();
+      this.ctx.arc(cx, cy, r, startRad, startRad + sweepRad * ratio, false);
+      this.ctx.strokeStyle = this.isNav ? '#33C784' : '#2DC4E4';
+      this.ctx.lineWidth = trackWidth;
+      this.ctx.stroke();
+    }
 
     // Inner subtle dashed ring
     this.ctx.beginPath();
@@ -158,6 +161,9 @@ export struct ShieldWireframeGauge {
   }
 
   private drawArcDeg(cx: number, cy: number, r: number, startDeg: number, endDeg: number, col: string, lw: number): void {
+    if (endDeg - startDeg <= 0.01) {
+      return;
+    }
     const s: number = ((startDeg - 90) * Math.PI) / 180;
     const e: number = ((endDeg - 90) * Math.PI) / 180;
     this.ctx.beginPath();
