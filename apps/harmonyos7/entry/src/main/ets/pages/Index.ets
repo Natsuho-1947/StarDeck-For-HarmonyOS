@@ -399,20 +399,21 @@ struct Index {
   PanelHeader(title: string, rightText: string, rightColor: string = '#A6E0ED') {
     Row() {
       Row({ space: 6 }) {
-        Row().width(3).height(10).backgroundColor('#2DC4E4')
+        Row().width(4).height(12).backgroundColor('#2DC4E4')
         Text(title)
-          .fontSize(10)
+          .fontSize(12)
           .fontWeight(FontWeight.Bold)
           .fontColor('#69CFE6')
-          .letterSpacing(1.1)
+          .letterSpacing(1.2)
       }
       Blank()
       Text(rightText)
-        .fontSize(10)
+        .fontSize(11)
+        .fontWeight(FontWeight.Bold)
         .fontColor(rightColor)
     }
     .width('100%')
-    .padding({ left: 10, right: 10, top: 4, bottom: 4 })
+    .padding({ left: 12, right: 12, top: 6, bottom: 6 })
     .backgroundColor('#0A1A26')
     .border({ width: { bottom: 1 }, color: '#1A3F54' })
   }
@@ -421,15 +422,15 @@ struct Index {
   LampBox(label: string, status: string) {
     Text(label)
       .layoutWeight(1)
-      .height(22)
-      .fontSize(9)
+      .height(28)
+      .fontSize(11)
       .fontWeight(FontWeight.Bold)
-      .letterSpacing(0.8)
+      .letterSpacing(1.0)
       .textAlign(TextAlign.Center)
       .fontColor(this.lampText(status))
       .backgroundColor(this.lampBg(status))
       .border({
-        width: { top: 2, left: 1, right: 1, bottom: 1 },
+        width: { top: 2.5, left: 1, right: 1, bottom: 1 },
         color: this.lampBorderTop(status)
       })
   }
@@ -597,68 +598,91 @@ struct Index {
   FlightCard() {
     Column() {
       this.PanelHeader('FLIGHT / 飞行仪表', `HDG ${Math.round(this.frame.vehicle.flight.headingDeg)}°`)
-      Column({ space: 6 }) {
+      Column({ space: 8 }) {
         // Aviation compass heading tape
         Row() {
-          Text(`${Math.round((this.frame.vehicle.flight.headingDeg + 340) % 360)}`).fontSize(9).fontColor('#3C6478')
+          Text(`${Math.round((this.frame.vehicle.flight.headingDeg + 340) % 360)}`).fontSize(11).fontColor('#3C6478')
           Blank()
-          Text(`▼ ${Math.round(this.frame.vehicle.flight.headingDeg)}°`).fontSize(10).fontWeight(FontWeight.Bold).fontColor('#2DC4E4')
+          Text(`${Math.round((this.frame.vehicle.flight.headingDeg + 350) % 360)}`).fontSize(11).fontColor('#528096')
           Blank()
-          Text(`${Math.round((this.frame.vehicle.flight.headingDeg + 20) % 360)}`).fontSize(9).fontColor('#3C6478')
+          Text(`▼ ${Math.round(this.frame.vehicle.flight.headingDeg)}°`).fontSize(12).fontWeight(FontWeight.Bold).fontColor('#2DC4E4')
+          Blank()
+          Text(`${Math.round((this.frame.vehicle.flight.headingDeg + 10) % 360)}`).fontSize(11).fontColor('#528096')
+          Blank()
+          Text(`${Math.round((this.frame.vehicle.flight.headingDeg + 20) % 360)}`).fontSize(11).fontColor('#3C6478')
         }
         .width('100%')
-        .padding({ left: 10, right: 10, top: 2, bottom: 2 })
+        .padding({ left: 12, right: 12, top: 4, bottom: 4 })
         .backgroundColor('#02070C')
         .border({ width: 1, color: '#143044' })
 
-        // Speed arc + 2x2 independent data grid (never collides!)
-        Row({ space: 8 }) {
+        // Speed arc + 3x2 rich data grid (ALT / RAD / VSI / G / ATM / ROLE)
+        Row({ space: 10 }) {
           SpeedArcGauge({
             speedMps: this.frame.vehicle.flight.speedMps,
             scmMps: this.frame.vehicle.flight.scmMps,
             isNav: this.frame.vehicle.masterMode === 'NAV',
             isQt: this.frame.vehicle.quantum.state === 'TRAVELING',
-            gaugeSize: this.isLandscape ? 104 : 92
+            gaugeSize: this.isLandscape ? 132 : 112
           })
 
           Column({ space: 6 }) {
             Row({ space: 6 }) {
-              Column() {
-                Text('ALT 海高').fontSize(8.5).fontColor('#528096')
-                Text(`${Math.round(this.frame.vehicle.flight.altitudeM)}m`).fontSize(12).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
+              Column({ space: 2 }) {
+                Text('ALT 海高').fontSize(10).fontColor('#5B8FA6')
+                Text(`${Math.round(this.frame.vehicle.flight.altitudeM)}m`).fontSize(16).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
               }
-              .layoutWeight(1).alignItems(HorizontalAlign.Start).padding(6)
-              .backgroundColor('#03080D').border({ width: { left: 2, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
+              .layoutWeight(1).height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Start).padding({ left: 8, right: 6 })
+              .backgroundColor('#03080D').border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
 
-              Column() {
-                Text('RAD 雷高').fontSize(8.5).fontColor('#528096')
-                Text(`${Math.round(this.frame.vehicle.flight.radarAltitudeM)}m`).fontSize(12).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
+              Column({ space: 2 }) {
+                Text('RAD 雷高').fontSize(10).fontColor('#5B8FA6')
+                Text(`${Math.round(this.frame.vehicle.flight.radarAltitudeM)}m`).fontSize(16).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
               }
-              .layoutWeight(1).alignItems(HorizontalAlign.Start).padding(6)
-              .backgroundColor('#03080D').border({ width: { left: 2, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
+              .layoutWeight(1).height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Start).padding({ left: 8, right: 6 })
+              .backgroundColor('#03080D').border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
             }
-            .width('100%')
+            .layoutWeight(1).width('100%')
 
             Row({ space: 6 }) {
-              Column() {
-                Text('VSI 升降').fontSize(8.5).fontColor('#528096')
+              Column({ space: 2 }) {
+                Text('VSI 升降').fontSize(10).fontColor('#5B8FA6')
                 Text(`${this.frame.vehicle.flight.vsiMps >= 0 ? '+' : ''}${this.frame.vehicle.flight.vsiMps.toFixed(1)}`)
-                  .fontSize(12).fontWeight(FontWeight.Bold).fontColor('#5CD9A2')
+                  .fontSize(16).fontWeight(FontWeight.Bold).fontColor('#5CD9A2')
               }
-              .layoutWeight(1).alignItems(HorizontalAlign.Start).padding(6)
-              .backgroundColor('#03080D').border({ width: { left: 2, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
+              .layoutWeight(1).height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Start).padding({ left: 8, right: 6 })
+              .backgroundColor('#03080D').border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
 
-              Column() {
-                Text('G / PEAK').fontSize(8.5).fontColor('#528096')
+              Column({ space: 2 }) {
+                Text('G / PEAK').fontSize(10).fontColor('#5B8FA6')
                 Text(`${this.frame.vehicle.flight.gCurrent.toFixed(1)}/${this.frame.vehicle.flight.gPeak.toFixed(1)}`)
-                  .fontSize(12).fontWeight(FontWeight.Bold).fontColor('#F0AD4E')
+                  .fontSize(16).fontWeight(FontWeight.Bold).fontColor('#F0AD4E')
               }
-              .layoutWeight(1).alignItems(HorizontalAlign.Start).padding(6)
-              .backgroundColor('#03080D').border({ width: { left: 2, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
+              .layoutWeight(1).height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Start).padding({ left: 8, right: 6 })
+              .backgroundColor('#03080D').border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
             }
-            .width('100%')
+            .layoutWeight(1).width('100%')
+
+            Row({ space: 6 }) {
+              Column({ space: 2 }) {
+                Text('ATM 大气').fontSize(10).fontColor('#5B8FA6')
+                Text(`${this.frame.vehicle.flight.atmosphericDensity.toFixed(2)}`)
+                  .fontSize(15).fontWeight(FontWeight.Bold).fontColor('#BEEBF5')
+              }
+              .layoutWeight(1).height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Start).padding({ left: 8, right: 6 })
+              .backgroundColor('#03080D').border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
+
+              Column({ space: 2 }) {
+                Text('ROLE 岗位').fontSize(10).fontColor('#5B8FA6')
+                Text(this.frame.actor.crewRole)
+                  .fontSize(15).fontWeight(FontWeight.Bold).fontColor('#2DC4E4')
+              }
+              .layoutWeight(1).height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Start).padding({ left: 8, right: 6 })
+              .backgroundColor('#03080D').border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
+            }
+            .layoutWeight(1).width('100%')
           }
-          .layoutWeight(1)
+          .layoutWeight(1).height('100%')
         }
         .layoutWeight(1)
         .width('100%')
@@ -666,46 +690,59 @@ struct Index {
 
         // Segmented HYD / QTF / BST bars
         Row({ space: 6 }) {
-          Column({ space: 3 }) {
+          Column({ space: 4 }) {
             Row() {
-              Text('HYD').fontSize(9).fontColor('#528096')
+              Text('HYD 氢燃料').fontSize(10).fontColor('#6CA4BA')
               Blank()
-              Text(`${Math.round(this.frame.vehicle.flight.hydrogenPct)}%`).fontSize(9).fontColor('#BEEBF5')
+              Text(`${Math.round(this.frame.vehicle.flight.hydrogenPct)}%`).fontSize(12).fontWeight(FontWeight.Bold).fontColor('#BEEBF5')
             }.width('100%')
-            SegmentedHudBar({ percent: this.frame.vehicle.flight.hydrogenPct, segments: 8, barColor: '#2DC4E4', barHeight: 5 })
+            SegmentedHudBar({ percent: this.frame.vehicle.flight.hydrogenPct, segments: 10, barColor: '#2DC4E4', barHeight: 8 })
           }
-          .layoutWeight(1).padding(5).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
+          .layoutWeight(1).padding(7).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
 
-          Column({ space: 3 }) {
+          Column({ space: 4 }) {
             Row() {
-              Text('QTF').fontSize(9).fontColor('#528096')
+              Text('QTF 量子').fontSize(10).fontColor('#6CA4BA')
               Blank()
-              Text(`${Math.round(this.frame.vehicle.flight.quantumPct)}%`).fontSize(9).fontColor('#BEEBF5')
+              Text(`${Math.round(this.frame.vehicle.flight.quantumPct)}%`).fontSize(12).fontWeight(FontWeight.Bold).fontColor('#BEEBF5')
             }.width('100%')
-            SegmentedHudBar({ percent: this.frame.vehicle.flight.quantumPct, segments: 8, barColor: '#38AEE8', barHeight: 5 })
+            SegmentedHudBar({ percent: this.frame.vehicle.flight.quantumPct, segments: 10, barColor: '#38AEE8', barHeight: 8 })
           }
-          .layoutWeight(1).padding(5).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
+          .layoutWeight(1).padding(7).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
 
-          Column({ space: 3 }) {
+          Column({ space: 4 }) {
             Row() {
-              Text('BST').fontSize(9).fontColor('#A87A2A')
+              Text('BST 加力').fontSize(10).fontColor('#A87A2A')
               Blank()
-              Text(`${Math.round(this.frame.vehicle.flight.boostReservesPct)}%`).fontSize(9).fontColor('#F0AD4E')
+              Text(`${Math.round(this.frame.vehicle.flight.boostReservesPct)}%`).fontSize(12).fontWeight(FontWeight.Bold).fontColor('#F0AD4E')
             }.width('100%')
-            SegmentedHudBar({ percent: this.frame.vehicle.flight.boostReservesPct, segments: 8, barColor: '#E89A2C', barHeight: 5 })
+            SegmentedHudBar({ percent: this.frame.vehicle.flight.boostReservesPct, segments: 10, barColor: '#E89A2C', barHeight: 8 })
           }
-          .layoutWeight(1).padding(5).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
+          .layoutWeight(1).padding(7).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
         }
         .width('100%')
       }
       .layoutWeight(1)
       .width('100%')
-      .padding(8)
+      .padding(10)
     }
     .width('100%')
     .height('100%')
     .backgroundColor('#060D15')
     .border({ width: 1, color: '#1B4358' })
+  }
+
+  @Builder
+  QuantumStatePill(label: string, active: boolean, accent: string) {
+    Text(label)
+      .layoutWeight(1)
+      .fontSize(9.5)
+      .fontWeight(FontWeight.Bold)
+      .textAlign(TextAlign.Center)
+      .padding({ top: 4, bottom: 4 })
+      .fontColor(active ? '#000000' : '#4B6F82')
+      .backgroundColor(active ? accent : '#040B12')
+      .border({ width: 1, color: active ? accent : '#163245' })
   }
 
   @Builder
@@ -717,42 +754,51 @@ struct Index {
         this.frame.vehicle.quantum.state === 'TRAVELING' ? '#2DC4E4' : (this.frame.vehicle.quantum.state === 'ALIGNING' ? '#E89A2C' : '#528096')
       )
       Column({ space: 8 }) {
+        // 5-stage quantum state strip
+        Row({ space: 4 }) {
+          this.QuantumStatePill('OFF', this.frame.vehicle.quantum.state === 'OFF', '#64748B')
+          this.QuantumStatePill('IDLE', this.frame.vehicle.quantum.state === 'IDLE', '#33C784')
+          this.QuantumStatePill('ALIGN', this.frame.vehicle.quantum.state === 'ALIGNING', '#E89A2C')
+          this.QuantumStatePill('JUMP', this.frame.vehicle.quantum.state === 'TRAVELING', '#2DC4E4')
+          this.QuantumStatePill('COOL', this.frame.vehicle.quantum.state === 'COOLDOWN', '#E89A2C')
+        }.width('100%')
+
         Row() {
-          Column({ space: 1 }) {
-            Text('NAV TARGET').fontSize(8.5).fontColor('#528096')
+          Column({ space: 2 }) {
+            Text('NAV TARGET 目的地').fontSize(10).fontColor('#5B8FA6')
             Text(this.frame.vehicle.quantum.destination.length > 0 ? this.frame.vehicle.quantum.destination : 'NO LOCK')
-              .fontSize(12).fontWeight(FontWeight.Bold).fontColor('#D8F5FC').maxLines(1)
+              .fontSize(18).fontWeight(FontWeight.Bold).fontColor('#D8F5FC').maxLines(1)
           }.alignItems(HorizontalAlign.Start)
           Blank()
-          Column({ space: 1 }) {
-            Text(this.frame.vehicle.quantum.state === 'TRAVELING' ? 'ETA' : 'DIST').fontSize(8.5).fontColor('#528096')
+          Column({ space: 2 }) {
+            Text(this.frame.vehicle.quantum.state === 'TRAVELING' ? 'ETA 到达' : 'DIST 距离').fontSize(10).fontColor('#5B8FA6')
             Text(this.frame.vehicle.quantum.state === 'TRAVELING'
               ? `${Math.round(this.frame.vehicle.quantum.etaSec)}s`
               : `${(this.frame.vehicle.quantum.remainingDistanceM / 1000000000).toFixed(1)}M km`)
-              .fontSize(12).fontWeight(FontWeight.Bold)
+              .fontSize(18).fontWeight(FontWeight.Bold)
               .fontColor(this.frame.vehicle.quantum.state === 'TRAVELING' ? '#2DC4E4' : '#BEEBF5')
           }.alignItems(HorizontalAlign.End)
-        }.width('100%')
+        }.width('100%').padding({ top: 4, bottom: 4 })
 
         Blank()
 
-        Row({ space: 6 }) {
-          Text('SPOOL').width(38).fontSize(9).fontColor('#528096')
-          SegmentedHudBar({ percent: this.frame.vehicle.quantum.spoolPct, segments: 14, barColor: '#2DC4E4', barHeight: 6 })
+        Row({ space: 8 }) {
+          Text('SPOOL 充能').width(64).fontSize(10.5).fontColor('#6CA4BA')
+          SegmentedHudBar({ percent: this.frame.vehicle.quantum.spoolPct, segments: 14, barColor: '#2DC4E4', barHeight: 10 })
             .layoutWeight(1)
-          Text(`${Math.round(this.frame.vehicle.quantum.spoolPct)}%`).width(28).fontSize(9).textAlign(TextAlign.End).fontColor('#BEEBF5')
+          Text(`${Math.round(this.frame.vehicle.quantum.spoolPct)}%`).width(36).fontSize(11).fontWeight(FontWeight.Bold).textAlign(TextAlign.End).fontColor('#BEEBF5')
         }.width('100%')
 
-        Row({ space: 6 }) {
-          Text('CALIB').width(38).fontSize(9).fontColor('#528096')
-          SegmentedHudBar({ percent: this.frame.vehicle.quantum.calibrationPct, segments: 14, barColor: '#E89A2C', barHeight: 6 })
+        Row({ space: 8 }) {
+          Text('CALIB 校准').width(64).fontSize(10.5).fontColor('#A87A2A')
+          SegmentedHudBar({ percent: this.frame.vehicle.quantum.calibrationPct, segments: 14, barColor: '#E89A2C', barHeight: 10 })
             .layoutWeight(1)
-          Text(`${Math.round(this.frame.vehicle.quantum.calibrationPct)}%`).width(28).fontSize(9).textAlign(TextAlign.End).fontColor('#F0AD4E')
+          Text(`${Math.round(this.frame.vehicle.quantum.calibrationPct)}%`).width(36).fontSize(11).fontWeight(FontWeight.Bold).textAlign(TextAlign.End).fontColor('#F0AD4E')
         }.width('100%')
       }
       .layoutWeight(1)
       .width('100%')
-      .padding(8)
+      .padding(10)
     }
     .width('100%')
     .height('100%')
@@ -767,50 +813,68 @@ struct Index {
         'DEFENSE / 护盾与武器',
         `HULL ${Math.round(this.frame.vehicle.healthPct)}% · ${this.frame.vehicle.shields.facesPct.length}F`
       )
-      Row({ space: 8 }) {
+      Row({ space: 12 }) {
         ShieldWireframeGauge({
           facesPct: this.frame.vehicle.shields.facesPct,
           hitFlash: this.frame.annunciators.hit === 'MAJOR_FLASHING',
-          gaugeSize: this.isLandscape ? 88 : 76
+          gaugeSize: this.isLandscape ? 114 : 92
         })
 
-        Column({ space: 6 }) {
+        Column({ space: 8 }) {
           Row() {
             Text(`SHLD ${Math.round(this.frame.vehicle.shields.levelPct)}%`)
-              .fontSize(11).fontWeight(FontWeight.Bold).fontColor('#BEEBF5')
+              .fontSize(16).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
             Blank()
-            Text(`${this.frame.weapons.readyCount} WPN RDY`).fontSize(9.5).fontColor('#5CD9A2')
+            Text(this.frame.weapons.gimbalsLocked ? 'GIMB LOCK' : 'GIMB FREE')
+              .fontSize(9.5).fontWeight(FontWeight.Bold).fontColor('#F0AD4E')
+              .padding({ left: 6, right: 6, top: 2, bottom: 2 }).backgroundColor('#241705').border({ width: 1, color: '#8A5B14' })
           }
           .width('100%')
-          .padding({ bottom: 3 })
+
+          Row() {
+            Text(this.frame.weapons.presetName).fontSize(11).fontWeight(FontWeight.Bold).fontColor('#89C2D4')
+            Blank()
+            Text(`${this.frame.weapons.readyCount}/${this.frame.weapons.totalCount} WPN RDY`).fontSize(11).fontWeight(FontWeight.Bold).fontColor('#5CD9A2')
+          }
+          .width('100%')
+          .padding({ bottom: 4 })
           .border({ width: { bottom: 1 }, color: '#18364A' })
 
-          Row({ space: 6 }) {
+          Row({ space: 8 }) {
             Row() {
-              Text('DCY').fontSize(9).fontColor('#A87A2A')
+              Text('DCY 热诱').fontSize(10.5).fontColor('#A87A2A')
               Blank()
-              Text(`${this.frame.weapons.decoyCount}`).fontSize(11).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
+              Text(`${this.frame.weapons.decoyCount}`).fontSize(16).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
             }
-            .layoutWeight(1).padding({ left: 6, right: 6, top: 4, bottom: 4 })
+            .layoutWeight(1).padding({ left: 8, right: 8, top: 6, bottom: 6 })
             .backgroundColor('#03080D').border({ width: 1, color: '#143044' })
 
             Row() {
-              Text('NSE').fontSize(9).fontColor('#528096')
+              Text('NSE 干扰').fontSize(10.5).fontColor('#5B8FA6')
               Blank()
-              Text(`${this.frame.weapons.noiseCount}`).fontSize(11).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
+              Text(`${this.frame.weapons.noiseCount}`).fontSize(16).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
             }
-            .layoutWeight(1).padding({ left: 6, right: 6, top: 4, bottom: 4 })
+            .layoutWeight(1).padding({ left: 8, right: 8, top: 6, bottom: 6 })
             .backgroundColor('#03080D').border({ width: 1, color: '#143044' })
           }.width('100%')
 
-          Text(`OBJ · ${this.frame.actor.contractCompleted}/${this.frame.actor.contractTotal} · ${Math.round(this.frame.actor.contractEtaSec / 60)}m`)
-            .fontSize(9).fontColor('#5D92A6').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).width('100%')
+          Column({ space: 3 }) {
+            Row() {
+              Text(`OBJ · ${this.frame.actor.contractCompleted}/${this.frame.actor.contractTotal} · ${this.frame.actor.contractTitle}`)
+                .fontSize(10).fontColor('#7DB6CB').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).layoutWeight(1)
+              Text(`T-${Math.round(this.frame.actor.contractEtaSec / 60)}m`).fontSize(10).fontColor('#E89A2C')
+            }.width('100%')
+            SegmentedHudBar({
+              percent: this.frame.actor.contractTotal > 0 ? (this.frame.actor.contractCompleted / this.frame.actor.contractTotal) * 100 : 0,
+              segments: 12, barColor: '#E89A2C', barHeight: 5
+            })
+          }.width('100%')
         }
         .layoutWeight(1)
       }
       .layoutWeight(1)
       .width('100%')
-      .padding(8)
+      .padding(10)
       .alignItems(VerticalAlign.Center)
     }
     .width('100%')
@@ -821,11 +885,11 @@ struct Index {
 
   @Builder
   TactileBtn(en: string, sub: string, active: boolean, accent: string, actionId: string) {
-    Column({ space: 1 }) {
-      Text(en).fontSize(10.5).fontWeight(FontWeight.Bold).letterSpacing(0.8)
-        .fontColor(active ? '#D2F4FC' : '#7FA7B8')
+    Column({ space: 2 }) {
+      Text(en).fontSize(this.isLandscape ? 13 : 11.5).fontWeight(FontWeight.Bold).letterSpacing(1.0)
+        .fontColor(active ? '#DCF7FD' : '#7FA7B8')
       if (sub.length > 0) {
-        Text(sub).fontSize(8.5).fontColor(active ? accent : '#4A6E82')
+        Text(sub).fontSize(10).fontColor(active ? accent : '#4A6E82')
       }
     }
     .layoutWeight(1)
@@ -833,7 +897,7 @@ struct Index {
     .justifyContent(FlexAlign.Center)
     .backgroundColor(active ? '#0E2A3A' : '#08121B')
     .border({
-      width: { top: active ? 2 : 1, left: 1, right: 1, bottom: 1 },
+      width: { top: active ? 2.5 : 1, left: 1, right: 1, bottom: 1 },
       color: active ? accent : '#1A3B4E'
     })
     .onClick(() => {
@@ -861,15 +925,15 @@ struct Index {
           }.layoutWeight(2).height('100%')
 
           // Large dedicated single-tap PING button
-          Column({ space: 3 }) {
-            Text('◎').fontSize(18).fontColor('#2DC4E4')
-            Text('PING').fontSize(12).fontWeight(FontWeight.Bold).fontColor('#DCF7FD').letterSpacing(2)
+          Column({ space: 4 }) {
+            Text('◎').fontSize(26).fontColor('#2DC4E4')
+            Text('PING').fontSize(15).fontWeight(FontWeight.Bold).fontColor('#DCF7FD').letterSpacing(2.4)
           }
           .layoutWeight(1)
           .height('100%')
           .justifyContent(FlexAlign.Center)
           .backgroundColor('#0D2E40')
-          .border({ width: 1.5, color: '#2DC4E4' })
+          .border({ width: { top: 2.5, left: 1.5, right: 1.5, bottom: 1.5 }, color: '#2DC4E4' })
           .onClick(() => {
             this.handleAction('v_invoke_ping', 0);
           })
@@ -914,18 +978,18 @@ struct Index {
 
   @Builder
   BreakerBtn(key: string, en: string, zh: string) {
-    Column({ space: 2 }) {
-      Text(en).fontSize(11).fontWeight(FontWeight.Bold).letterSpacing(0.8)
-        .fontColor(this.getPowerBool(key) ? '#D2F4FC' : '#4C6878')
+    Column({ space: 4 }) {
+      Text(en).fontSize(15).fontWeight(FontWeight.Bold).letterSpacing(1.1)
+        .fontColor(this.getPowerBool(key) ? '#DCF7FD' : '#4C6878')
       Text(`${zh} · ${this.getPowerBool(key) ? 'ON' : 'OFF'}`)
-        .fontSize(9).fontColor(this.getPowerBool(key) ? '#2DC4E4' : '#3A5362')
+        .fontSize(11).fontColor(this.getPowerBool(key) ? '#2DC4E4' : '#3A5362')
     }
     .layoutWeight(1)
     .height('100%')
     .justifyContent(FlexAlign.Center)
     .backgroundColor(this.getPowerBool(key) ? '#0D2B3B' : '#070E16')
     .border({
-      width: { top: this.getPowerBool(key) ? 2 : 1, left: 1, right: 1, bottom: 1 },
+      width: { top: this.getPowerBool(key) ? 2.5 : 1, left: 1, right: 1, bottom: 1 },
       color: this.getPowerBool(key) ? '#2DC4E4' : '#183344'
     })
     .onClick(() => {
@@ -980,20 +1044,20 @@ struct Index {
 
   @Builder
   VitalCell(label: string, val: string, pct: number, col: string) {
-    Column({ space: 5 }) {
-      Text(label).fontSize(9.5).fontColor('#528096')
-      Text(val).fontSize(20).fontWeight(FontWeight.Bold).fontColor(col)
+    Column({ space: 8 }) {
+      Text(label).fontSize(11).fontColor('#6CA4BA').letterSpacing(0.6)
+      Text(val).fontSize(26).fontWeight(FontWeight.Bold).fontColor(col)
       if (pct >= 0) {
-        SegmentedHudBar({ percent: pct, segments: 10, barColor: col, barHeight: 5 })
+        SegmentedHudBar({ percent: pct, segments: 12, barColor: col, barHeight: 7 })
       }
     }
     .layoutWeight(1)
     .height('100%')
-    .padding(10)
+    .padding(14)
     .justifyContent(FlexAlign.Center)
     .alignItems(HorizontalAlign.Start)
     .backgroundColor('#03080D')
-    .border({ width: { left: 2, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
+    .border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
   }
 
   @Builder
@@ -1020,10 +1084,11 @@ struct Index {
       Column() {
         this.PanelHeader('ENVIRONMENT / 环境', 'LOCAL')
         Column({ space: 6 }) {
-          Column({ space: 2 }) {
-            Text('LOCATION HIERARCHY').fontSize(9).fontColor('#528096')
-            Text(this.frame.actor.locationPath).fontSize(12).fontWeight(FontWeight.Bold).fontColor('#D8F5FC').maxLines(1)
-          }.width('100%').padding(8).alignItems(HorizontalAlign.Start).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
+          Column({ space: 3 }) {
+            Text('LOCATION HIERARCHY').fontSize(10).fontColor('#5B8FA6')
+            Text(this.frame.actor.locationPath).fontSize(15).fontWeight(FontWeight.Bold).fontColor('#D8F5FC').maxLines(1)
+            Text(`管辖：${this.frame.actor.jurisdiction}`).fontSize(11).fontColor('#7CAFC4').maxLines(1)
+          }.width('100%').padding(12).alignItems(HorizontalAlign.Start).backgroundColor('#03080D').border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
           Row({ space: 6 }) {
             this.VitalCell('EXT TEMP', `${Math.round(this.frame.actor.externalTempC)}°C`, -1, '#E89A2C')
             this.VitalCell('GRAVITY', `${this.frame.actor.gravityG.toFixed(2)} G`, -1, '#D8F5FC')
@@ -1032,40 +1097,46 @@ struct Index {
             this.VitalCell('RADIATION', `${this.frame.actor.radiationRate.toFixed(2)}`, -1, '#33C784')
             this.VitalCell('PRESSURE', `${this.frame.actor.pressureAtm.toFixed(1)} atm`, -1, '#D8F5FC')
           }.layoutWeight(1).width('100%')
-        }.layoutWeight(1).width('100%').padding(8)
+          Row({ space: 6 }) {
+            this.VitalCell('CRIMESTAT', `CS ${this.frame.actor.crimeStat}`, -1, this.frame.actor.crimeStat > 0 ? '#DF3E47' : '#33C784')
+            this.VitalCell('INTOX 中毒', this.frame.actor.intoxLevel === 0 ? 'SOBER' : `LV ${this.frame.actor.intoxLevel}`, -1, this.frame.actor.intoxLevel === 0 ? '#5CD9A2' : '#E89A2C')
+          }.layoutWeight(1).width('100%')
+        }.layoutWeight(1).width('100%').padding(10)
       }.layoutWeight(1).height('100%').backgroundColor('#060D15').border({ width: 1, color: '#1B4358' })
 
       Column() {
         this.PanelHeader('CONTRACT / 资产任务', 'UEC')
         Column({ space: 8 }) {
-          Column({ space: 2 }) {
-            Text('BALANCE (UEC)').fontSize(9).fontColor('#528096')
-            Text(`${this.frame.actor.uecBalance}`).fontSize(22).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
-          }.width('100%').padding(10).alignItems(HorizontalAlign.Start).backgroundColor('#03080D').border({ width: { left: 2, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
+          Column({ space: 4 }) {
+            Text('BALANCE (UEC)').fontSize(10.5).fontColor('#5B8FA6')
+            Text(`${this.frame.actor.uecBalance}`).fontSize(30).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
+          }.width('100%').padding(14).alignItems(HorizontalAlign.Start).backgroundColor('#03080D').border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
 
-          Column({ space: 6 }) {
+          Column({ space: 8 }) {
             Row() {
-              Text('TRACKED CONTRACT').fontSize(9.5).fontColor('#E89A2C')
+              Text('TRACKED CONTRACT').fontSize(11).fontWeight(FontWeight.Bold).fontColor('#E89A2C')
               Blank()
-              Text(`T-${Math.round(this.frame.actor.contractEtaSec / 60)}m`).fontSize(9.5).fontColor('#E89A2C')
+              Text(`T-${Math.round(this.frame.actor.contractEtaSec / 60)}m`).fontSize(12).fontWeight(FontWeight.Bold).fontColor('#E89A2C')
             }.width('100%')
-            Text(this.frame.actor.contractTitle).fontSize(13).fontWeight(FontWeight.Bold).fontColor('#D8F5FC').maxLines(1)
-            Text(this.frame.actor.contractObjective).fontSize(11).fontColor('#7EA2B5')
+            Text(this.frame.actor.contractTitle).fontSize(17).fontWeight(FontWeight.Bold).fontColor('#D8F5FC').maxLines(1)
+            Text(this.frame.actor.contractObjective).fontSize(13).fontColor('#8CC0D4')
             SegmentedHudBar({
               percent: this.frame.actor.contractTotal > 0 ? (this.frame.actor.contractCompleted / this.frame.actor.contractTotal) * 100 : 0,
-              segments: 12,
+              segments: 14,
               barColor: '#E89A2C',
-              barHeight: 6
+              barHeight: 9
             })
+            Text(`PROGRESS · ${this.frame.actor.contractCompleted}/${this.frame.actor.contractTotal} OBJECTIVES`)
+              .fontSize(10.5).fontColor('#6CA4BA')
           }
-          .layoutWeight(1).width('100%').padding(10).justifyContent(FlexAlign.Center)
+          .layoutWeight(1).width('100%').padding(14).justifyContent(FlexAlign.Center)
           .alignItems(HorizontalAlign.Start).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
 
-          Button('PING')
-            .width('100%').height(42).fontSize(12).fontWeight(FontWeight.Bold).letterSpacing(2)
-            .fontColor('#DCF7FD').backgroundColor('#0D2E40').borderRadius(0).border({ width: 1.5, color: '#2DC4E4' })
+          Button('◎  PING')
+            .width('100%').height(52).fontSize(15).fontWeight(FontWeight.Bold).letterSpacing(2.5)
+            .fontColor('#DCF7FD').backgroundColor('#0D2E40').borderRadius(0).border({ width: { top: 2.5, left: 1.5, right: 1.5, bottom: 1.5 }, color: '#2DC4E4' })
             .onClick(() => this.handleAction('v_invoke_ping', 0))
-        }.layoutWeight(1).width('100%').padding(8)
+        }.layoutWeight(1).width('100%').padding(10)
       }.layoutWeight(1).height('100%').backgroundColor('#060D15').border({ width: 1, color: '#1B4358' })
     }
     .layoutWeight(1)
@@ -1076,24 +1147,24 @@ struct Index {
   BottomNavBar() {
     Row({ space: 6 }) {
       Button('// MFD 主控')
-        .layoutWeight(1).height(42).fontSize(12).fontWeight(FontWeight.Bold).letterSpacing(1.2).borderRadius(0)
+        .layoutWeight(1).height(48).fontSize(14).fontWeight(FontWeight.Bold).letterSpacing(1.4).borderRadius(0)
         .fontColor(this.activePage === 'mfd' ? '#E2F8FD' : '#779BAE')
         .backgroundColor(this.activePage === 'mfd' ? '#103447' : '#060D15')
-        .border({ width: 1, color: this.activePage === 'mfd' ? '#2DC4E4' : '#1A3B4E' })
+        .border({ width: { top: this.activePage === 'mfd' ? 2.5 : 1, left: 1, right: 1, bottom: 1 }, color: this.activePage === 'mfd' ? '#2DC4E4' : '#1A3B4E' })
         .onClick(() => { this.activePage = 'mfd'; })
 
       Button('// 电力 & 9路')
-        .layoutWeight(1).height(42).fontSize(12).fontWeight(FontWeight.Bold).letterSpacing(1.2).borderRadius(0)
+        .layoutWeight(1).height(48).fontSize(14).fontWeight(FontWeight.Bold).letterSpacing(1.4).borderRadius(0)
         .fontColor(this.activePage === 'power' ? '#E2F8FD' : '#779BAE')
         .backgroundColor(this.activePage === 'power' ? '#103447' : '#060D15')
-        .border({ width: 1, color: this.activePage === 'power' ? '#2DC4E4' : '#1A3B4E' })
+        .border({ width: { top: this.activePage === 'power' ? 2.5 : 1, left: 1, right: 1, bottom: 1 }, color: this.activePage === 'power' ? '#2DC4E4' : '#1A3B4E' })
         .onClick(() => { this.activePage = 'power'; })
 
       Button('// ON-FOOT')
-        .layoutWeight(1).height(42).fontSize(12).fontWeight(FontWeight.Bold).letterSpacing(1.2).borderRadius(0)
+        .layoutWeight(1).height(48).fontSize(14).fontWeight(FontWeight.Bold).letterSpacing(1.4).borderRadius(0)
         .fontColor(this.activePage === 'foot' ? '#E2F8FD' : '#779BAE')
         .backgroundColor(this.activePage === 'foot' ? '#103447' : '#060D15')
-        .border({ width: 1, color: this.activePage === 'foot' ? '#2DC4E4' : '#1A3B4E' })
+        .border({ width: { top: this.activePage === 'foot' ? 2.5 : 1, left: 1, right: 1, bottom: 1 }, color: this.activePage === 'foot' ? '#2DC4E4' : '#1A3B4E' })
         .onClick(() => { this.activePage = 'foot'; })
     }
     .width('100%')

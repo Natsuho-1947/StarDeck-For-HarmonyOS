@@ -49,42 +49,43 @@ export struct PowerPipsPanel {
       // Panel header strip
       Row() {
         Row({ space: 6 }) {
-          Row().width(3).height(10).backgroundColor('#2DC4E4')
+          Row().width(4).height(12).backgroundColor('#2DC4E4')
           Text(this.largeMode ? 'POWER GRID / 电力分配' : 'POWER / 电力网格')
-            .fontSize(10)
+            .fontSize(12)
             .fontWeight(FontWeight.Bold)
             .fontColor('#69CFE6')
-            .letterSpacing(1.1)
+            .letterSpacing(1.2)
         }
         Blank()
         Text(`FREE ${this.remainingBudget()} · ${this.usedBudget}/${this.totalBudget}`)
-          .fontSize(10)
+          .fontSize(11.5)
+          .fontWeight(FontWeight.Bold)
           .fontColor('#2DC4E4')
       }
       .width('100%')
-      .padding({ left: 10, right: 10, top: 4, bottom: 4 })
+      .padding({ left: 12, right: 12, top: 6, bottom: 6 })
       .backgroundColor('#0A1A26')
       .border({ width: { bottom: 1 }, color: '#1A3F54' })
 
-      // Flat bar rows evenly distributed (zero clipping at any screen height!)
-      Column({ space: this.largeMode ? 6 : 4 }) {
+      // Flat bar rows evenly distributed (richer height for 14" FoldS)
+      Column({ space: this.largeMode ? 8 : 6 }) {
         ForEach(this.pools, (pool: PipPoolItem) => {
-          Row({ space: this.largeMode ? 8 : 5 }) {
-            Text(this.largeMode ? `${pool.short}` : pool.short)
-              .width(this.largeMode ? 44 : 36)
-              .fontSize(this.largeMode ? 11 : 10)
+          Row({ space: this.largeMode ? 10 : 6 }) {
+            Text(this.largeMode ? `${pool.short} ${pool.label}` : pool.short)
+              .width(this.largeMode ? 76 : 44)
+              .fontSize(this.largeMode ? 13 : 11.5)
               .fontWeight(FontWeight.Bold)
-              .fontColor(pool.powered ? '#89C2D4' : '#DF3E47')
+              .fontColor(pool.powered ? '#99D2E4' : '#DF3E47')
 
-            Row({ space: 2 }) {
+            Row({ space: 3 }) {
               ForEach(this.buildIndices(pool.max), (level: number) => {
                 Row()
                   .layoutWeight(1)
-                  .height(this.largeMode ? 16 : 11)
+                  .height(this.largeMode ? 24 : 16)
                   .backgroundColor(this.pipFill(pool, level))
                   .border({
-                    width: { top: level <= pool.current ? 1.5 : 0.8 },
-                    color: level <= pool.current ? '#A8ECFA' : '#183448'
+                    width: { top: level <= pool.current ? 1.8 : 0.8 },
+                    color: level <= pool.current ? '#B8EFFB' : '#1A384D'
                   })
               }, (level: number) => this.pipKey(pool, level))
             }
@@ -92,31 +93,32 @@ export struct PowerPipsPanel {
             .alignItems(VerticalAlign.Center)
 
             Text(`${pool.current}/${pool.max}`)
-              .width(28)
-              .fontSize(9.5)
+              .width(34)
+              .fontSize(11.5)
+              .fontWeight(FontWeight.Bold)
               .textAlign(TextAlign.End)
-              .fontColor(pool.powered ? '#5D92A6' : '#DF3E47')
+              .fontColor(pool.powered ? '#7CB4C9' : '#DF3E47')
 
             if (this.canControl) {
               Button('-')
-                .width(this.largeMode ? 32 : 24)
-                .height(this.largeMode ? 30 : 22)
+                .width(this.largeMode ? 40 : 30)
+                .height(this.largeMode ? 38 : 28)
                 .padding(0)
-                .fontSize(this.largeMode ? 15 : 13)
+                .fontSize(this.largeMode ? 18 : 16)
                 .fontWeight(FontWeight.Bold)
-                .fontColor(pool.current > 0 ? '#9DD2E0' : '#355061')
+                .fontColor(pool.current > 0 ? '#A8DCEB' : '#355061')
                 .backgroundColor('#0B1722')
                 .borderRadius(0)
-                .border({ width: 1, color: pool.current > 0 ? '#24526B' : '#142938' })
+                .border({ width: 1, color: pool.current > 0 ? '#2B617D' : '#142938' })
                 .onClick(() => {
                   this.onAdjustPip(pool.id, -1);
                 })
 
               Button('+')
-                .width(this.largeMode ? 32 : 24)
-                .height(this.largeMode ? 30 : 22)
+                .width(this.largeMode ? 40 : 30)
+                .height(this.largeMode ? 38 : 28)
                 .padding(0)
-                .fontSize(this.largeMode ? 15 : 13)
+                .fontSize(this.largeMode ? 18 : 16)
                 .fontWeight(FontWeight.Bold)
                 .fontColor((pool.current < pool.max && this.remainingBudget() > 0) ? '#E0F7FC' : '#355061')
                 .backgroundColor((pool.current < pool.max && this.remainingBudget() > 0) ? '#13374A' : '#0B1722')
@@ -132,7 +134,7 @@ export struct PowerPipsPanel {
           }
           .layoutWeight(1)
           .width('100%')
-          .padding({ left: 8, right: 6 })
+          .padding({ left: 10, right: 8 })
           .backgroundColor('#03080D')
           .border({ width: 1, color: '#143044' })
           .alignItems(VerticalAlign.Center)
@@ -140,7 +142,7 @@ export struct PowerPipsPanel {
       }
       .layoutWeight(1)
       .width('100%')
-      .padding(6)
+      .padding(8)
     }
     .width('100%')
     .height('100%')

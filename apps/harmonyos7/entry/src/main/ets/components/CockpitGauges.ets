@@ -96,16 +96,16 @@ export struct SpeedArcGauge {
     this.ctx.textAlign = 'center';
     this.ctx.textBaseline = 'middle';
     this.ctx.fillStyle = '#D8F5FC';
-    this.ctx.font = `bold ${Math.round(w * 0.21)}px monospace`;
+    this.ctx.font = `bold ${Math.round(w * 0.23)}px monospace`;
     this.ctx.fillText(label, cx, cy - 2);
 
     this.ctx.fillStyle = '#5D92A6';
-    this.ctx.font = `bold ${Math.max(8, Math.round(w * 0.085))}px monospace`;
-    this.ctx.fillText(this.isQt ? 'QUANTUM' : 'VEL M/S', cx, cy + w * 0.14);
+    this.ctx.font = `bold ${Math.max(10, Math.round(w * 0.09))}px monospace`;
+    this.ctx.fillText(this.isQt ? 'QUANTUM' : 'VEL M/S', cx, cy + w * 0.15);
 
-    this.ctx.fillStyle = '#467082';
-    this.ctx.font = `${Math.max(7, Math.round(w * 0.075))}px monospace`;
-    this.ctx.fillText(`SCM ${Math.round(this.scmMps)}`, cx, cy + r + 8);
+    this.ctx.fillStyle = '#528096';
+    this.ctx.font = `bold ${Math.max(9, Math.round(w * 0.08))}px monospace`;
+    this.ctx.fillText(`SCM ${Math.round(this.scmMps)}`, cx, cy + r + 9);
   }
 
   build() {
@@ -211,15 +211,20 @@ export struct ShieldWireframeGauge {
     this.ctx.lineWidth = 1.2;
     this.ctx.stroke();
 
-    // F / A labels
+    // F / A / P / S quadrant labels
     this.ctx.textAlign = 'center';
     this.ctx.textBaseline = 'middle';
-    this.ctx.fillStyle = '#6BBED1';
-    this.ctx.font = `bold ${Math.max(8, Math.round(w * 0.085))}px monospace`;
+    this.ctx.fillStyle = '#7BD0E3';
+    this.ctx.font = `bold ${Math.max(9, Math.round(w * 0.09))}px monospace`;
     const fVal: number = this.facesPct.length > 0 ? Math.round(this.facesPct[0]) : 0;
     const aVal: number = this.facesPct.length > 1 ? Math.round(this.facesPct[1]) : fVal;
     this.ctx.fillText(`F ${fVal}`, cx, 8 * s);
     this.ctx.fillText(`A ${aVal}`, cx, 100 * s);
+    if (this.facesPct.length >= 4) {
+      this.ctx.font = `bold ${Math.max(8, Math.round(w * 0.078))}px monospace`;
+      this.ctx.fillText(`${Math.round(this.facesPct[2])}`, 8 * s, cy);
+      this.ctx.fillText(`${Math.round(this.facesPct[3])}`, 100 * s, cy);
+    }
   }
 
   build() {
