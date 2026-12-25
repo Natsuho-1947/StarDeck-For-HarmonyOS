@@ -98,8 +98,8 @@ export struct CompassTapeGauge {
 
       if (isCardinal || isMajor30 || isIntercardinal) {
         this.ctx.fillStyle = isCardinal ? '#E6FAFF' : (isIntercardinal ? '#9BE0F0' : '#85BFD4');
-        this.ctx.font = `bold ${isCardinal ? 16 : 13}px monospace`;
-        this.ctx.fillText(this.formatTickLabel(deg), x, rulerTop + 4);
+        this.ctx.font = `bold ${isCardinal ? 16 : 13}vp monospace`;
+        this.ctx.fillText(this.formatTickLabel(deg), x, rulerTop + 3);
       }
     }
 
@@ -124,9 +124,9 @@ export struct CompassTapeGauge {
     this.ctx.closePath();
     this.ctx.fill();
 
-    // Live boxed heading readout directly below arrow
-    const boxW: number = 84;
-    const boxH: number = Math.max(20, h - arrowBaseY - 2);
+    // Live boxed heading readout directly below arrow (use vp unit for high-DPI FoldS parity with Text.fontSize)
+    const boxW: number = 78;
+    const boxH: number = Math.max(22, h - arrowBaseY - 2);
     const boxX: number = cx - boxW / 2;
     const boxY: number = arrowBaseY + 1;
     this.ctx.fillStyle = '#071B27';
@@ -136,7 +136,7 @@ export struct CompassTapeGauge {
     this.ctx.strokeRect(boxX, boxY, boxW, boxH);
 
     this.ctx.fillStyle = '#E6FAFF';
-    this.ctx.font = 'bold 16px monospace';
+    this.ctx.font = 'bold 16vp monospace';
     this.ctx.textAlign = 'center';
     this.ctx.textBaseline = 'middle';
     this.ctx.fillText(this.formatHeading(hdg), cx, boxY + boxH / 2 + 0.5);
