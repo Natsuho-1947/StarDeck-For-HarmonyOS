@@ -48,8 +48,8 @@ export struct CompassTapeGauge {
     const hdg: number = this.normDeg(this.headingDeg);
     const cx: number = w / 2;
     const rulerTop: number = 2;
-    const rulerBottom: number = Math.round(h * 0.54);
-    const spanDeg: number = 100; // ±50° visible window
+    const rulerBottom: number = Math.round(h * 0.56);
+    const spanDeg: number = 84; // ±42° visible window for crisp, large arm's-length labels
     const pxPerDeg: number = w / spanDeg;
 
     this.ctx.clearRect(0, 0, w, h);
@@ -59,7 +59,7 @@ export struct CompassTapeGauge {
     this.ctx.fillRect(0, rulerTop, w, rulerBottom - rulerTop);
 
     // Top & bottom crisp micro hairlines
-    this.ctx.strokeStyle = 'rgba(45,196,228,0.28)';
+    this.ctx.strokeStyle = 'rgba(45,196,228,0.34)';
     this.ctx.lineWidth = 1;
     this.ctx.beginPath();
     this.ctx.moveTo(0, rulerTop);
@@ -76,30 +76,30 @@ export struct CompassTapeGauge {
 
     for (let raw: number = minTick; raw <= maxTick; raw += 5) {
       const x: number = cx + (raw - hdg) * pxPerDeg;
-      if (x < -16 || x > w + 16) {
+      if (x < -24 || x > w + 24) {
         continue;
       }
       const distRatio: number = Math.min(1, Math.abs(x - cx) / (w / 2));
-      const fade: number = Math.max(0.08, 1 - Math.pow(distRatio, 1.8));
+      const fade: number = Math.max(0.10, 1 - Math.pow(distRatio, 1.8));
       const deg: number = this.normDeg(raw);
       const isCardinal: boolean = deg % 90 === 0;
       const isIntercardinal: boolean = deg % 45 === 0 && !isCardinal;
       const isMajor30: boolean = deg % 30 === 0 && !isCardinal;
       const isTen: boolean = deg % 10 === 0;
 
-      const tickH: number = isCardinal ? 10 : (isMajor30 || isIntercardinal ? 8 : (isTen ? 6 : 3.5));
+      const tickH: number = isCardinal ? 13 : (isMajor30 || isIntercardinal ? 10 : (isTen ? 7.5 : 4.5));
       this.ctx.globalAlpha = fade;
       this.ctx.strokeStyle = isCardinal ? '#7CE5F7' : (isMajor30 || isIntercardinal ? '#2DC4E4' : '#4C7B91');
-      this.ctx.lineWidth = isCardinal ? 1.8 : 1;
+      this.ctx.lineWidth = isCardinal ? 2.2 : 1.2;
       this.ctx.beginPath();
       this.ctx.moveTo(x, rulerBottom);
       this.ctx.lineTo(x, rulerBottom - tickH);
       this.ctx.stroke();
 
       if (isCardinal || isMajor30 || isIntercardinal) {
-        this.ctx.fillStyle = isCardinal ? '#DDF8FE' : (isIntercardinal ? '#84D4E6' : '#6DA4BA');
-        this.ctx.font = `bold ${isCardinal ? 11 : 9.5}px monospace`;
-        this.ctx.fillText(this.formatTickLabel(deg), x, rulerTop + 3);
+        this.ctx.fillStyle = isCardinal ? '#E6FAFF' : (isIntercardinal ? '#9BE0F0' : '#85BFD4');
+        this.ctx.font = `bold ${isCardinal ? 18 : 14}px monospace`;
+        this.ctx.fillText(this.formatTickLabel(deg), x, rulerTop + 4);
       }
     }
 
@@ -107,36 +107,36 @@ export struct CompassTapeGauge {
 
     // Subtle center index tick inside ruler
     this.ctx.strokeStyle = '#2DC4E4';
-    this.ctx.lineWidth = 1.5;
+    this.ctx.lineWidth = 2;
     this.ctx.beginPath();
-    this.ctx.moveTo(cx, rulerBottom - 10);
+    this.ctx.moveTo(cx, rulerBottom - 13);
     this.ctx.lineTo(cx, rulerBottom + 1);
     this.ctx.stroke();
 
     // Upward pointer caret (▲) directly beneath center mark
     const arrowTipY: number = rulerBottom + 2;
-    const arrowBaseY: number = arrowTipY + 6;
+    const arrowBaseY: number = arrowTipY + 7;
     this.ctx.fillStyle = '#2DC4E4';
     this.ctx.beginPath();
     this.ctx.moveTo(cx, arrowTipY);
-    this.ctx.lineTo(cx - 5, arrowBaseY);
-    this.ctx.lineTo(cx + 5, arrowBaseY);
+    this.ctx.lineTo(cx - 7, arrowBaseY);
+    this.ctx.lineTo(cx + 7, arrowBaseY);
     this.ctx.closePath();
     this.ctx.fill();
 
     // Live boxed heading readout directly below arrow
-    const boxW: number = 50;
-    const boxH: number = Math.max(15, h - arrowBaseY - 2);
+    const boxW: number = 84;
+    const boxH: number = Math.max(20, h - arrowBaseY - 2);
     const boxX: number = cx - boxW / 2;
     const boxY: number = arrowBaseY + 1;
     this.ctx.fillStyle = '#071B27';
     this.ctx.fillRect(boxX, boxY, boxW, boxH);
     this.ctx.strokeStyle = '#2DC4E4';
-    this.ctx.lineWidth = 1;
+    this.ctx.lineWidth = 1.4;
     this.ctx.strokeRect(boxX, boxY, boxW, boxH);
 
-    this.ctx.fillStyle = '#E0F7FC';
-    this.ctx.font = 'bold 11px monospace';
+    this.ctx.fillStyle = '#E6FAFF';
+    this.ctx.font = 'bold 16px monospace';
     this.ctx.textAlign = 'center';
     this.ctx.textBaseline = 'middle';
     this.ctx.fillText(this.formatHeading(hdg), cx, boxY + boxH / 2 + 0.5);
