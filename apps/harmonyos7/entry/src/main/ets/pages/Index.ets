@@ -12,6 +12,7 @@ import { TelemetryClient } from '../services/TelemetryClient';
 import { PowerPipsPanel } from '../components/PowerPipsPanel';
 import { CompassTapeGauge, SegmentedHudBar, ShieldWireframeGauge, SpeedArcGauge } from '../components/CockpitGauges';
 import { CockpitButton } from '../components/CockpitButton';
+import { AnnunciatorLamp, QuantumStatePillView, ReadOnlyBreakerView, VitalMetricTile } from '../components/HudWidgets';
 
 @Entry
 @Component
@@ -147,57 +148,6 @@ struct Index {
     } catch (_err) {
       // Ignore if UI context is not ready yet
     }
-  }
-
-  private lampBorderTop(status: string): string {
-    if (status === 'NOMINAL') {
-      return '#33C784';
-    }
-    if (status === 'MINOR_FLASHING') {
-      return this.flashPhase ? '#E89A2C' : '#5E3D0F';
-    }
-    if (status === 'MINOR_ON') {
-      return '#E89A2C';
-    }
-    if (status === 'MAJOR_FLASHING') {
-      return this.flashPhase ? '#FF5D66' : '#5A1318';
-    }
-    if (status === 'MAJOR_ON') {
-      return '#DF3E47';
-    }
-    return '#2A3F4E';
-  }
-
-  private lampBg(status: string): string {
-    if (status === 'NOMINAL') {
-      return '#0B2119';
-    }
-    if (status === 'MINOR_FLASHING') {
-      return this.flashPhase ? '#332006' : '#160E03';
-    }
-    if (status === 'MINOR_ON') {
-      return '#261805';
-    }
-    if (status === 'MAJOR_FLASHING') {
-      return this.flashPhase ? '#4A1015' : '#1B0608';
-    }
-    if (status === 'MAJOR_ON') {
-      return '#340B0F';
-    }
-    return '#060C12';
-  }
-
-  private lampText(status: string): string {
-    if (status === 'NOMINAL') {
-      return '#6CE3AA';
-    }
-    if (status === 'MINOR_FLASHING' || status === 'MINOR_ON') {
-      return '#F6BC66';
-    }
-    if (status === 'MAJOR_FLASHING' || status === 'MAJOR_ON') {
-      return '#FFE4E6';
-    }
-    return '#415A6B';
   }
 
   private masterModeColor(): string {
@@ -571,23 +521,6 @@ struct Index {
   }
 
   @Builder
-  LampBox(label: string, status: string) {
-    Text(label)
-      .layoutWeight(1)
-      .height(28)
-      .fontSize(11)
-      .fontWeight(FontWeight.Bold)
-      .letterSpacing(1.0)
-      .textAlign(TextAlign.Center)
-      .fontColor(this.lampText(status))
-      .backgroundColor(this.lampBg(status))
-      .border({
-        width: { top: 2.5, left: 1, right: 1, bottom: 1 },
-        color: this.lampBorderTop(status)
-      })
-  }
-
-  @Builder
   TopHeader() {
     Column({ space: 5 }) {
       Row({ space: 8 }) {
@@ -686,16 +619,16 @@ struct Index {
 
       if (this.activePage !== 'foot') {
         Row({ space: 4 }) {
-          this.LampBox('PWR', this.frame.annunciators.pwr)
-          this.LampBox('WPN', this.frame.annunciators.wpn)
-          this.LampBox('THR', this.frame.annunciators.thr)
-          this.LampBox('SHLD', this.frame.annunciators.shld)
-          this.LampBox('COOL', this.frame.annunciators.cool)
-          this.LampBox('QDRV', this.frame.annunciators.qdrv)
-          this.LampBox('RADR', this.frame.annunciators.radr)
-          this.LampBox('PROX', this.frame.annunciators.prox)
-          this.LampBox('HIT', this.frame.annunciators.hit)
-          this.LampBox('MISL', this.frame.annunciators.misl)
+          AnnunciatorLamp({ label: 'PWR', status: this.frame.annunciators.pwr, flashPhase: this.flashPhase }).layoutWeight(1)
+          AnnunciatorLamp({ label: 'WPN', status: this.frame.annunciators.wpn, flashPhase: this.flashPhase }).layoutWeight(1)
+          AnnunciatorLamp({ label: 'THR', status: this.frame.annunciators.thr, flashPhase: this.flashPhase }).layoutWeight(1)
+          AnnunciatorLamp({ label: 'SHLD', status: this.frame.annunciators.shld, flashPhase: this.flashPhase }).layoutWeight(1)
+          AnnunciatorLamp({ label: 'COOL', status: this.frame.annunciators.cool, flashPhase: this.flashPhase }).layoutWeight(1)
+          AnnunciatorLamp({ label: 'QDRV', status: this.frame.annunciators.qdrv, flashPhase: this.flashPhase }).layoutWeight(1)
+          AnnunciatorLamp({ label: 'RADR', status: this.frame.annunciators.radr, flashPhase: this.flashPhase }).layoutWeight(1)
+          AnnunciatorLamp({ label: 'PROX', status: this.frame.annunciators.prox, flashPhase: this.flashPhase }).layoutWeight(1)
+          AnnunciatorLamp({ label: 'HIT', status: this.frame.annunciators.hit, flashPhase: this.flashPhase }).layoutWeight(1)
+          AnnunciatorLamp({ label: 'MISL', status: this.frame.annunciators.misl, flashPhase: this.flashPhase }).layoutWeight(1)
         }
         .width('100%')
       }
@@ -970,19 +903,6 @@ struct Index {
   }
 
   @Builder
-  QuantumStatePill(label: string, active: boolean, accent: string) {
-    Text(label)
-      .layoutWeight(1)
-      .fontSize(9.5)
-      .fontWeight(FontWeight.Bold)
-      .textAlign(TextAlign.Center)
-      .padding({ top: 4, bottom: 4 })
-      .fontColor(active ? '#000000' : '#4B6F82')
-      .backgroundColor(active ? accent : '#040B12')
-      .border({ width: 1, color: active ? accent : '#163245' })
-  }
-
-  @Builder
   QuantumCard() {
     Column() {
       Row() {
@@ -1005,13 +925,13 @@ struct Index {
       .backgroundColor('#0A1A26')
       .border({ width: { bottom: 1 }, color: '#1A3F54' })
       Column({ space: 5 }) {
-        // 5-stage quantum state strip
+        // 5-stage quantum state strip (real @Component widgets so active pill always tracks live telemetry)
         Row({ space: 3 }) {
-          this.QuantumStatePill('OFF', this.frame.vehicle.quantum.state === 'OFF', '#64748B')
-          this.QuantumStatePill('IDLE', this.frame.vehicle.quantum.state === 'IDLE', '#33C784')
-          this.QuantumStatePill('ALIGN', this.frame.vehicle.quantum.state === 'ALIGNING', '#E89A2C')
-          this.QuantumStatePill('JUMP', this.frame.vehicle.quantum.state === 'TRAVELING', '#2DC4E4')
-          this.QuantumStatePill('COOL', this.frame.vehicle.quantum.state === 'COOLDOWN', '#E89A2C')
+          QuantumStatePillView({ label: 'OFF', active: this.frame.vehicle.quantum.state === 'OFF', accent: '#64748B' }).layoutWeight(1)
+          QuantumStatePillView({ label: 'IDLE', active: this.frame.vehicle.quantum.state === 'IDLE', accent: '#33C784' }).layoutWeight(1)
+          QuantumStatePillView({ label: 'ALIGN', active: this.frame.vehicle.quantum.state === 'ALIGNING', accent: '#E89A2C' }).layoutWeight(1)
+          QuantumStatePillView({ label: 'JUMP', active: this.frame.vehicle.quantum.state === 'TRAVELING', accent: '#2DC4E4' }).layoutWeight(1)
+          QuantumStatePillView({ label: 'COOL', active: this.frame.vehicle.quantum.state === 'COOLDOWN', accent: '#E89A2C' }).layoutWeight(1)
         }.width('100%')
 
         Row() {
@@ -1390,41 +1310,6 @@ struct Index {
   }
 
   @Builder
-  ReadOnlyBreakerTile(title: string, zh: string, isOn: boolean) {
-    Column({ space: 2 }) {
-      Row() {
-        Row()
-          .width(12)
-          .height(3)
-          .backgroundColor(isOn ? '#2DC4E4' : '#243542')
-        Blank()
-        Text('RO')
-          .fontSize(8.5)
-          .fontWeight(FontWeight.Bold)
-          .fontColor('#5B7585')
-          .padding({ left: 3, right: 3, top: 1, bottom: 1 })
-          .border({ width: 1, color: '#274050' })
-      }
-      .width('100%')
-
-      Text(title)
-        .fontSize(12)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(isOn ? '#A6DCEB' : '#586F7D')
-      Text(`${zh} · ${isOn ? 'ON' : 'OFF'}`)
-        .fontSize(9.5)
-        .fontColor(isOn ? '#5FB7CC' : '#4B5F6B')
-    }
-    .layoutWeight(1)
-    .height('100%')
-    .padding({ left: 7, right: 7, top: 6, bottom: 6 })
-    .justifyContent(FlexAlign.SpaceBetween)
-    .alignItems(HorizontalAlign.Start)
-    .backgroundColor('#040A10')
-    .border({ width: 1, color: isOn ? '#1B4358' : '#13222C' })
-  }
-
-  @Builder
   PowerPage() {
     Row({ space: 8 }) {
       Column({ space: 6 }) {
@@ -1534,10 +1419,10 @@ struct Index {
         Column() {
           this.PanelHeader('SUBSYSTEMS / 只读状态', 'V1 RO')
           Row({ space: 6 }) {
-            this.ReadOnlyBreakerTile('COOL', '冷却', this.frame.vehicle.powerBool.coolers)
-            this.ReadOnlyBreakerTile('LIFE', '维生', this.frame.vehicle.powerBool.lifeSupport)
-            this.ReadOnlyBreakerTile('GRAV', '重力', this.frame.vehicle.powerBool.gravityGenerators)
-            this.ReadOnlyBreakerTile('RADR', '雷达', this.frame.vehicle.powerBool.sensors)
+            ReadOnlyBreakerView({ title: 'COOL', zh: '冷却', isOn: this.frame.vehicle.powerBool.coolers }).layoutWeight(1).height('100%')
+            ReadOnlyBreakerView({ title: 'LIFE', zh: '维生', isOn: this.frame.vehicle.powerBool.lifeSupport }).layoutWeight(1).height('100%')
+            ReadOnlyBreakerView({ title: 'GRAV', zh: '重力', isOn: this.frame.vehicle.powerBool.gravityGenerators }).layoutWeight(1).height('100%')
+            ReadOnlyBreakerView({ title: 'RADR', zh: '雷达', isOn: this.frame.vehicle.powerBool.sensors }).layoutWeight(1).height('100%')
           }
           .layoutWeight(1).width('100%').padding(8)
         }
@@ -1606,40 +1491,22 @@ struct Index {
   }
 
   @Builder
-  VitalCell(label: string, val: string, pct: number, col: string) {
-    Column({ space: 8 }) {
-      Text(label).fontSize(11).fontColor('#6CA4BA').letterSpacing(0.6)
-      Text(val).fontSize(26).fontWeight(FontWeight.Bold).fontColor(col)
-      if (pct >= 0) {
-        SegmentedHudBar({ percent: pct, segments: 12, barColor: col, barHeight: 7 })
-      }
-    }
-    .layoutWeight(1)
-    .height('100%')
-    .padding(14)
-    .justifyContent(FlexAlign.Center)
-    .alignItems(HorizontalAlign.Start)
-    .backgroundColor('#03080D')
-    .border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
-  }
-
-  @Builder
   FootPage() {
     Row({ space: 8 }) {
       Column() {
         this.PanelHeader('BIO-VITALS / 体征', 'ACTOR')
         Column({ space: 6 }) {
           Row({ space: 6 }) {
-            this.VitalCell('HEALTH 生命', `${Math.round(this.frame.actor.healthPct)}%`, this.frame.actor.healthPct, '#33C784')
-            this.VitalCell('OXYGEN 氧气', `${Math.round(this.frame.actor.oxygenPct)}%`, this.frame.actor.oxygenPct, '#2DC4E4')
+            VitalMetricTile({ label: 'HEALTH 生命', valueText: `${Math.round(this.frame.actor.healthPct)}%`, percent: this.frame.actor.healthPct, accent: '#33C784' }).layoutWeight(1).height('100%')
+            VitalMetricTile({ label: 'OXYGEN 氧气', valueText: `${Math.round(this.frame.actor.oxygenPct)}%`, percent: this.frame.actor.oxygenPct, accent: '#2DC4E4' }).layoutWeight(1).height('100%')
           }.layoutWeight(1).width('100%')
           Row({ space: 6 }) {
-            this.VitalCell('HUNGER 饥饿', `${Math.round(this.frame.actor.hungerPct)}%`, this.frame.actor.hungerPct, '#38AEE8')
-            this.VitalCell('THIRST 口渴', `${Math.round(this.frame.actor.thirstPct)}%`, this.frame.actor.thirstPct, '#E89A2C')
+            VitalMetricTile({ label: 'HUNGER 饥饿', valueText: `${Math.round(this.frame.actor.hungerPct)}%`, percent: this.frame.actor.hungerPct, accent: '#38AEE8' }).layoutWeight(1).height('100%')
+            VitalMetricTile({ label: 'THIRST 口渴', valueText: `${Math.round(this.frame.actor.thirstPct)}%`, percent: this.frame.actor.thirstPct, accent: '#E89A2C' }).layoutWeight(1).height('100%')
           }.layoutWeight(1).width('100%')
           Row({ space: 6 }) {
-            this.VitalCell('TEMP 体温', `${this.frame.actor.bodyTempC.toFixed(1)}°C`, -1, '#D8F5FC')
-            this.VitalCell('HEART 心率', `${Math.round(this.frame.actor.heartRateBpm)} BPM`, -1, '#D8F5FC')
+            VitalMetricTile({ label: 'TEMP 体温', valueText: `${this.frame.actor.bodyTempC.toFixed(1)}°C`, percent: -1, accent: '#D8F5FC' }).layoutWeight(1).height('100%')
+            VitalMetricTile({ label: 'HEART 心率', valueText: `${Math.round(this.frame.actor.heartRateBpm)} BPM`, percent: -1, accent: '#D8F5FC' }).layoutWeight(1).height('100%')
           }.layoutWeight(1).width('100%')
         }.layoutWeight(1).width('100%').padding(8)
       }.layoutWeight(1).height('100%').backgroundColor('#060D15').border({ width: 1, color: '#1B4358' })
@@ -1653,16 +1520,16 @@ struct Index {
             Text(`管辖：${this.frame.actor.jurisdiction}`).fontSize(11).fontColor('#7CAFC4').maxLines(1)
           }.width('100%').padding(12).alignItems(HorizontalAlign.Start).backgroundColor('#03080D').border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
           Row({ space: 6 }) {
-            this.VitalCell('EXT TEMP', `${Math.round(this.frame.actor.externalTempC)}°C`, -1, '#E89A2C')
-            this.VitalCell('GRAVITY', `${this.frame.actor.gravityG.toFixed(2)} G`, -1, '#D8F5FC')
+            VitalMetricTile({ label: 'EXT TEMP', valueText: `${Math.round(this.frame.actor.externalTempC)}°C`, percent: -1, accent: '#E89A2C' }).layoutWeight(1).height('100%')
+            VitalMetricTile({ label: 'GRAVITY', valueText: `${this.frame.actor.gravityG.toFixed(2)} G`, percent: -1, accent: '#D8F5FC' }).layoutWeight(1).height('100%')
           }.layoutWeight(1).width('100%')
           Row({ space: 6 }) {
-            this.VitalCell('RADIATION', `${this.frame.actor.radiationRate.toFixed(2)}`, -1, '#33C784')
-            this.VitalCell('PRESSURE', `${this.frame.actor.pressureAtm.toFixed(1)} atm`, -1, '#D8F5FC')
+            VitalMetricTile({ label: 'RADIATION', valueText: `${this.frame.actor.radiationRate.toFixed(2)}`, percent: -1, accent: '#33C784' }).layoutWeight(1).height('100%')
+            VitalMetricTile({ label: 'PRESSURE', valueText: `${this.frame.actor.pressureAtm.toFixed(1)} atm`, percent: -1, accent: '#D8F5FC' }).layoutWeight(1).height('100%')
           }.layoutWeight(1).width('100%')
           Row({ space: 6 }) {
-            this.VitalCell('CRIMESTAT', `CS ${this.frame.actor.crimeStat}`, -1, this.frame.actor.crimeStat > 0 ? '#DF3E47' : '#33C784')
-            this.VitalCell('INTOX 中毒', this.frame.actor.intoxLevel === 0 ? 'SOBER' : `LV ${this.frame.actor.intoxLevel}`, -1, this.frame.actor.intoxLevel === 0 ? '#5CD9A2' : '#E89A2C')
+            VitalMetricTile({ label: 'CRIMESTAT', valueText: `CS ${this.frame.actor.crimeStat}`, percent: -1, accent: this.frame.actor.crimeStat > 0 ? '#DF3E47' : '#33C784' }).layoutWeight(1).height('100%')
+            VitalMetricTile({ label: 'INTOX 中毒', valueText: this.frame.actor.intoxLevel === 0 ? 'SOBER' : `LV ${this.frame.actor.intoxLevel}`, percent: -1, accent: this.frame.actor.intoxLevel === 0 ? '#5CD9A2' : '#E89A2C' }).layoutWeight(1).height('100%')
           }.layoutWeight(1).width('100%')
         }.layoutWeight(1).width('100%').padding(10)
       }.layoutWeight(1).height('100%').backgroundColor('#060D15').border({ width: 1, color: '#1B4358' })
