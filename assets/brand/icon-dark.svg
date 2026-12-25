@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Pure OLED Black Background -->
+  <rect width="1024" height="1024" fill="#000000"/>
+
+  <!-- M1: Fold Star (Negative-Space Monogram)
+       Two bold symmetrical white folded panes framing a sharp negative-space four-point star. -->
+  <defs>
+    <mask id="starCutout">
+      <rect width="1024" height="1024" fill="#FFFFFF"/>
+      <!-- Sharp four-point star knocked out cleanly -->
+      <path d="M 512 318 Q 528 486 706 512 Q 528 538 512 706 Q 496 538 318 512 Q 496 486 512 318 Z" fill="#000000"/>
+    </mask>
+  </defs>
+
+  <g mask="url(#starCutout)" fill="#FFFFFF">
+    <!-- Left folded screen wing -->
+    <path d="M 218 358 Q 218 326 248 312 L 456 220 Q 488 206 488 242 L 488 782 Q 488 818 456 804 L 248 712 Q 218 698 218 666 Z"/>
+    <!-- Right folded screen wing -->
+    <path d="M 806 358 Q 806 326 776 312 L 568 220 Q 536 206 536 242 L 536 782 Q 536 818 568 804 L 776 712 Q 806 698 806 666 Z"/>
+  </g>
+</svg>

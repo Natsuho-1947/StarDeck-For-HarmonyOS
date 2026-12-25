@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">
+  <!-- Pure OLED Black Background -->
+  <rect width="1280" height="640" fill="#000000"/>
+
+  <!-- Ultra-subtle architectural grid border -->
+  <rect x="44" y="44" width="1192" height="552" rx="28" fill="none" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1.5"/>
+
+  <!-- Subtle corner registration ticks -->
+  <g stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="2">
+    <line x1="88" y1="92" x2="112" y2="92"/>
+    <line x1="88" y1="92" x2="88" y2="116"/>
+    <line x1="1192" y1="92" x2="1168" y2="92"/>
+    <line x1="1192" y1="92" x2="1192" y2="116"/>
+    <line x1="88" y1="548" x2="112" y2="548"/>
+    <line x1="88" y1="548" x2="88" y2="524"/>
+    <line x1="1192" y1="548" x2="1168" y2="548"/>
+    <line x1="1192" y1="548" x2="1192" y2="524"/>
+  </g>
+
+  <!-- Left: M1 Fold Star Mark -->
+  <defs>
+    <mask id="bannerStarCutout">
+      <rect width="1024" height="1024" fill="#FFFFFF"/>
+      <path d="M 512 318 Q 528 486 706 512 Q 528 538 512 706 Q 496 538 318 512 Q 496 486 512 318 Z" fill="#000000"/>
+    </mask>
+  </defs>
+
+  <g transform="translate(152, 174) scale(0.285)">
+    <g mask="url(#bannerStarCutout)" fill="#FFFFFF">
+      <path d="M 218 358 Q 218 326 248 312 L 456 220 Q 488 206 488 242 L 488 782 Q 488 818 456 804 L 248 712 Q 218 698 218 666 Z"/>
+      <path d="M 806 358 Q 806 326 776 312 L 568 220 Q 536 206 536 242 L 536 782 Q 536 818 568 804 L 776 712 Q 806 698 806 666 Z"/>
+    </g>
+  </g>
+
+  <!-- Subtle vertical divider -->
+  <line x1="472" y1="196" x2="472" y2="444" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.5"/>
+
+  <!-- Right: Minimalist Typography -->
+  <g transform="translate(528, 0)" font-family="SF Pro Display, -apple-system, Helvetica Neue, Arial, sans-serif">
+    <!-- Main Title -->
+    <text x="0" y="274" fill="#FFFFFF" font-size="76" font-weight="700" letter-spacing="-1.5">StarDeck</text>
+    <text x="0" y="330" fill="#A1A1AA" font-size="34" font-weight="400" letter-spacing="1.2">FOR HARMONYOS</text>
+
+    <!-- Subtitle -->
+    <text x="0" y="394" fill="#D4D4D8" font-size="22" font-weight="400">Foldable Companion MFD &amp; Telemetry Bridge for Star Citizen</text>
+
+    <!-- Minimal Metadata Pills (Monochrome) -->
+    <g transform="translate(0, 424)">
+      <rect x="0" y="0" width="150" height="36" rx="18" fill="none" stroke="#FFFFFF" stroke-opacity="0.30" stroke-width="1.5"/>
+      <text x="75" y="23" text-anchor="middle" fill="#E4E4E7" font-size="14" font-weight="600" letter-spacing="0.6">HARMONYOS 7</text>
+
+      <rect x="164" y="0" width="102" height="36" rx="18" fill="none" stroke="#FFFFFF" stroke-opacity="0.30" stroke-width="1.5"/>
+      <text x="215" y="23" text-anchor="middle" fill="#E4E4E7" font-size="14" font-weight="600" letter-spacing="0.6">API 26</text>
+
+      <rect x="280" y="0" width="144" height="36" rx="18" fill="none" stroke="#FFFFFF" stroke-opacity="0.30" stroke-width="1.5"/>
+      <text x="352" y="23" text-anchor="middle" fill="#E4E4E7" font-size="14" font-weight="600" letter-spacing="0.6">OPEN SOURCE</text>
+    </g>
+  </g>
+
+  <!-- Minimal Power Pip signature accent at bottom-right -->
+  <g transform="translate(1048, 520)">
+    <rect x="0" y="0" width="24" height="10" rx="5" fill="#FFFFFF" opacity="0.28"/>
+    <rect x="32" y="0" width="24" height="10" rx="5" fill="#FFFFFF" opacity="0.62"/>
+    <rect x="64" y="0" width="24" height="10" rx="5" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Subtle bottom-left disclaimer -->
+  <text x="128" y="530" fill="#71717A" font-family="-apple-system, Helvetica Neue, Arial, sans-serif" font-size="13.5" letter-spacing="0.4">UNOFFICIAL COMMUNITY PROJECT · POWERED BY LOCAL GRPC TELEMETRY</text>
+</svg>

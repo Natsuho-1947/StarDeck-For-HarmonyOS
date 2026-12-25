@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+dist/
+build/
+*.spec
+.env
+bridge/proto/*.proto
+bridge/proto/*_pb2.py
+bridge/proto/*_pb2_grpc.py
+bridge/data/
+!bridge/proto/.gitkeep
+
+# HarmonyOS / DevEco Studio
+apps/harmonyos7/.hvigor/
+apps/harmonyos7/.idea/
+apps/harmonyos7/.cache/
+apps/harmonyos7/oh_modules/
+apps/harmonyos7/build/
+apps/harmonyos7/entry/build/
+apps/harmonyos7/entry/.test/
+apps/harmonyos7/local.properties
+*.p12
+*.cer
+*.p7b
+
+# macOS / Windows
+.DS_Store
+Thumbs.db

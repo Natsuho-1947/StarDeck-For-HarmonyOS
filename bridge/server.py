@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""StarDeck For HarmonyOS — Python PC Bridge (Mock & Star Citizen gRPC).
+
+Usage:
+  python3 server.py --mock --host 0.0.0.0 --port 29430 --hz 10
+  python3 server.py --mode grpc --passphrase <PASSPHRASE> --host 0.0.0.0 --port 29430
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import logging
+import socket
+import time
+from typing import Any
+from urllib.parse import parse_qs, urlparse
+
+from grpc_adapter import GrpcConfig, StarCitizenGrpcSource
+from mock_source import MockTelemetrySource
+
+PROTOCOL_VERSION = "0.1"
+BRIDGE_VERSION = "0.1.0"
+
+logger = logging.getLogger("stardeck-bridge")
+
+
+def get_lan_ip() -> str:
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("10.255.255.255", 1))
+            return str(s.getsockname()[0])
+    except OSError:
+        return "127.0.0.1"
+
+
+def build_hello_message(source_name: str, source: MockTelemetrySource, stream_hz: int) -> dict[str, Any]:
+    return {
+        "type": "hello",
+        "ts": int(time.time() * 1000),
+        "protocolVersion": PROTOCOL_VERSION,
+        "source": source_name,
+        "bridgeVersion": BRIDGE_VERSION,
+        "streamHz": stream_hz,
+        "capabilities": source.capabilities,
+        "actions": source.actions,
+    }
+
+
+def handle_client_command(
+    source: MockTelemetrySource,
+    payload: dict[str, Any],
+) -> dict[str, Any] | None:
+    msg_type = payload.get("type")
+    req_id = payload.get("reqId", "")
+    now_ms = int(time.time() * 1000)
+
+    if msg_type == "ping":
+        return {"type": "pong", "ts": now_ms, "clientTs": payload.get("clientTs", 0)}
+
+    if msg_type == "trigger_action":
+        action_id = str(payload.get("actionId", ""))
+        ok, message = source.trigger_action(action_id)
+        return {
+            "type": "action_result",
+            "ts": now_ms,
+            "reqId": req_id,
+            "actionId": action_id,
+            "ok": ok,
+            "message": message,
+        }
+
+    if msg_type == "set_pip":
+        pool_id = str(payload.get("poolId", ""))
+        target = payload.get("target")
+        if not source.capabilities.get("directPipControl", False):
+            return {
+                "type": "action_result",
+                "ts": now_ms,
+                "reqId": req_id,
+                "actionId": f"set_pip:{pool_id}",
+                "ok": False,
+                "message": "pip_control_unsupported",
+            }
+        ok, message = source.set_pip(pool_id, int(target) if isinstance(target, (int, float)) else -1)
+        return {
+            "type": "action_result",
+            "ts": now_ms,
+            "reqId": req_id,
+            "actionId": f"set_pip:{pool_id}",
+            "ok": ok,
+            "message": message,
+        }
+
+    if msg_type == "set_mode":
+        ok, message = source.set_mode(str(payload.get("mode", "")))
+        return {
+            "type": "action_result",
+            "ts": now_ms,
+            "reqId": req_id,
+            "actionId": "set_mode",
+            "ok": ok,
+            "message": message,
+        }
+
+    return {
+        "type": "action_result",
+        "ts": now_ms,
+        "reqId": req_id,
+        "actionId": str(msg_type or "unknown"),
+        "ok": False,
+        "message": "unknown_command",
+    }
+
+
+def _extract_token(ws: Any) -> str:
+    raw_path = ""
+    if hasattr(ws, "request") and ws.request is not None:
+        raw_path = getattr(ws.request, "path", "") or ""
+    elif hasattr(ws, "path"):
+        raw_path = ws.path or ""
+    query = parse_qs(urlparse(raw_path).query)
+    values = query.get("token", [])
+    return values[0] if values else ""
+
+
+async def run_server(args: argparse.Namespace) -> None:
+    try:
+        import websockets
+    except ImportError as exc:
+        raise SystemExit(
+            "Missing dependency 'websockets'. Install with: pip install -r bridge/requirements.txt"
+        ) from exc
+
+    if args.mock or args.mode == "mock":
+        source_name = "mock"
+        source = MockTelemetrySource()
+    else:
+        grpc_source = StarCitizenGrpcSource(
+            GrpcConfig(
+                host=args.sc_host,
+                port=args.sc_port,
+                passphrase=args.passphrase,
+                use_tls=not args.insecure,
+            )
+        )
+        grpc_source.ensure_ready()
+        raise SystemExit(1)
+
+    clients: set[Any] = set()
+    stream_hz = max(1, min(20, int(args.hz)))
+    token = args.token or ""
+
+    async def ws_handler(ws: Any) -> None:
+        if token and _extract_token(ws) != token:
+            await ws.close(code=4401, reason="Invalid token")
+            return
+
+        clients.add(ws)
+        peer = getattr(ws, "remote_address", ("?", 0))
+        logger.info("Client connected: %s (total=%d)", peer, len(clients))
+        try:
+            await ws.send(json.dumps(build_hello_message(source_name, source, stream_hz), ensure_ascii=False))
+            async for raw in ws:
+                try:
+                    data = json.loads(raw)
+                except json.JSONDecodeError:
+                    await ws.send(
+                        json.dumps(
+                            {
+                                "type": "action_result",
+                                "ts": int(time.time() * 1000),
+                                "reqId": "",
+                                "actionId": "parse",
+                                "ok": False,
+                                "message": "invalid_json",
+                            }
+                        )
+                    )
+                    continue
+
+                if isinstance(data, dict):
+                    resp = handle_client_command(source, data)
+                    if resp is not None:
+                        await ws.send(json.dumps(resp, ensure_ascii=False))
+        except Exception as exc:
+            logger.debug("Client loop ended for %s: %s", peer, exc)
+        finally:
+            clients.discard(ws)
+            logger.info("Client disconnected: %s (total=%d)", peer, len(clients))
+
+    async def broadcast_loop() -> None:
+        tick_dt = 0.05  # Internal 20 Hz simulation tick
+        send_every = max(1, round(20 / stream_hz))
+        tick = 0
+        while True:
+            started = time.monotonic()
+            frame = source.step(tick_dt)
+            tick += 1
+            if clients and (tick % send_every == 0):
+                encoded = json.dumps(frame, ensure_ascii=False)
+                await asyncio.gather(*(c.send(encoded) for c in list(clients)), return_exceptions=True)
+            elapsed = time.monotonic() - started
+            await asyncio.sleep(max(0.0, tick_dt - elapsed))
+
+    lan_ip = get_lan_ip()
+    async with websockets.serve(ws_handler, args.host, args.port):
+        logger.info(
+            "StarDeck Bridge v%s running [%s] | local: ws://127.0.0.1:%d/ws | LAN: ws://%s:%d/ws | %d Hz",
+            BRIDGE_VERSION,
+            source_name,
+            args.port,
+            lan_ip,
+            args.port,
+            stream_hz,
+        )
+        await broadcast_loop()
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="StarDeck For HarmonyOS Python PC Bridge")
+    parser.add_argument("--mode", choices=("mock", "grpc"), default="mock", help="Telemetry source mode")
+    parser.add_argument("--mock", action="store_true", help="Shortcut for --mode mock")
+    parser.add_argument("--host", default="0.0.0.0", help="WebSocket bind host")
+    parser.add_argument("--port", type=int, default=29430, help="WebSocket bind port")
+    parser.add_argument("--hz", type=int, default=10, help="Downstream push rate (1-20 Hz)")
+    parser.add_argument("--token", default="", help="Optional shared token for LAN connections")
+    parser.add_argument("--sc-host", default="127.0.0.1", help="Star Citizen Telemetry API host")
+    parser.add_argument("--sc-port", type=int, default=2942, help="Star Citizen Telemetry API port")
+    parser.add_argument("--passphrase", default="", help="Game Telemetry session passphrase")
+    parser.add_argument("--insecure", action="store_true", help="Disable TLS (only if local build requires it)")
+    return parser.parse_args()
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="[%(asctime)s] %(levelname)s %(message)s", datefmt="%H:%M:%S")
+    args = parse_args()
+    try:
+        asyncio.run(run_server(args))
+    except KeyboardInterrupt:
+        logger.info("Bridge stopped.")
+
+
+if __name__ == "__main__":
+    main()

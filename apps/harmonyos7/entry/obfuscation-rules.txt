@@ -1,0 +1,1 @@
+# Default obfuscation rules for StarDeck For HarmonyOS

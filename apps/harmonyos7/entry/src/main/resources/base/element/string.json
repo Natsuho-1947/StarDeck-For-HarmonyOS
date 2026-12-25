@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "StarDeck For HarmonyOS companion MFD module"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "StarDeck For HarmonyOS cockpit display"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "StarDeck"
+    }
+  ]
+}
