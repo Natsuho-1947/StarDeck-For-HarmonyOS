@@ -41,6 +41,8 @@ struct Index {
         this.connStatus = status;
         if (status === 'CONNECTED') {
           this.lastFeedback = `LINK OK ${detail}`;
+          this.dismissInputFocus();
+          this.showSettings = false;
         } else if (status === 'CONNECTING') {
           this.lastFeedback = `CONNECTING ${detail}`;
         } else if (status === 'ERROR') {
@@ -88,6 +90,14 @@ struct Index {
     }
     if (this.client) {
       this.client.disconnect();
+    }
+  }
+
+  private dismissInputFocus(): void {
+    try {
+      this.getUIContext().getFocusController().clearFocus();
+    } catch (_err) {
+      // Ignore if UI context is not ready yet
     }
   }
 
@@ -617,6 +627,9 @@ struct Index {
               : (this.connStatus === 'ERROR' ? '#DF3E47' : (this.connStatus === 'CONNECTING' ? '#E89A2C' : '#24526B'))
           })
           .onClick(() => {
+            if (this.showSettings) {
+              this.dismissInputFocus();
+            }
             this.showSettings = !this.showSettings;
           })
       }
@@ -650,8 +663,16 @@ struct Index {
               .backgroundColor('#040B12')
               .borderRadius(0)
               .border({ width: 1, color: '#24526B' })
+              .defaultFocus(false)
+              .enterKeyType(EnterKeyType.Go)
               .onChange((val: string) => {
                 this.bridgeUrl = val;
+              })
+              .onSubmit(() => {
+                this.dismissInputFocus();
+                if (this.client) {
+                  this.client.connect(this.bridgeUrl);
+                }
               })
             Button(this.connStatus === 'CONNECTED'
               ? '断开'
@@ -663,6 +684,7 @@ struct Index {
               .borderRadius(0)
               .border({ width: 1, color: this.connStatus === 'CONNECTED' ? '#DF3E47' : '#2DC4E4' })
               .onClick(() => {
+                this.dismissInputFocus();
                 if (!this.client) return;
                 if (this.connStatus === 'CONNECTED' || this.connStatus === 'CONNECTING') {
                   this.client.disconnect();
