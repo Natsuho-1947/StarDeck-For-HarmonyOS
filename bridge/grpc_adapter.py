@@ -153,15 +153,21 @@ def _pct(val: float) -> float:
     return round(max(0.0, min(100.0, float(val) * 100.0)), 1)
 
 
-def _clean_altitude(val: Any, *, zero_above: float, allow_negative: bool = False) -> float:
+OUT_OF_RANGE_SENTINEL = -1.0
+ALT_OUT_OF_RANGE_SENTINEL = -999999.0
+
+
+def _clean_altitude(val: Any, *, zero_above: float, allow_negative: bool = False, out_of_range_val: float = 0.0) -> float:
+    if val is None:
+        return out_of_range_val
     try:
-        num = float(val or 0.0)
+        num = float(val)
     except (TypeError, ValueError):
-        return 0.0
+        return out_of_range_val
     if not math.isfinite(num) or abs(num) >= zero_above:
-        return 0.0
+        return out_of_range_val
     if not allow_negative and num < 0.0:
-        return 0.0
+        return out_of_range_val
     return round(num, 0)
 
 
@@ -338,8 +344,18 @@ def map_proto_frame_to_v2(
                 vehicle["flight"] = {
                     "speedMps": round(float(getattr(inst, "speed", 0.0) or 0.0), 1),
                     "scmMps": 230.0,
-                    "altitudeM": _clean_altitude(getattr(inst, "altitude", 0.0), zero_above=1_000_000_000.0, allow_negative=True),
-                    "radarAltitudeM": _clean_altitude(getattr(inst, "radar_altitude", 0.0), zero_above=1_000_000.0, allow_negative=False),
+                    "altitudeM": _clean_altitude(
+                        getattr(inst, "altitude", None) if _has(inst, "altitude") else None,
+                        zero_above=1_000_000_000.0,
+                        allow_negative=True,
+                        out_of_range_val=ALT_OUT_OF_RANGE_SENTINEL,
+                    ),
+                    "radarAltitudeM": _clean_altitude(
+                        getattr(inst, "radar_altitude", None),
+                        zero_above=1_000_000.0,
+                        allow_negative=False,
+                        out_of_range_val=OUT_OF_RANGE_SENTINEL,
+                    ),
                     "vsiMps": round(float(getattr(inst, "vertical_speed_indicator", 0.0) or 0.0), 1),
                     "headingDeg": round(float(getattr(inst, "heading", 0.0) or 0.0), 1),
                     "gCurrent": round(float(getattr(gm, "current", 0.0) or 0.0), 1),

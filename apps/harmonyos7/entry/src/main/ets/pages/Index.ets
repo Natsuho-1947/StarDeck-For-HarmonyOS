@@ -733,15 +733,19 @@ struct Index {
     .border({ width: 1, color: '#1B4358' })
   }
 
-  private formatAlt(meters: number, isRadar: boolean): string {
+  private isAltOutOfRange(meters: number, isRadar: boolean): boolean {
     if (!Number.isFinite(meters)) {
-      return '0m';
+      return true;
     }
-    if (isRadar && (meters <= 0 || meters >= 1000000)) {
-      return '0m';
+    if (isRadar) {
+      return meters < 0 || meters >= 1000000;
     }
-    if (!isRadar && Math.abs(meters) >= 1000000000) {
-      return '0m';
+    return meters <= -999999 || Math.abs(meters) >= 1000000000;
+  }
+
+  private formatAlt(meters: number, isRadar: boolean): string {
+    if (this.isAltOutOfRange(meters, isRadar)) {
+      return '超出范围';
     }
     if (Math.abs(meters) >= 10000) {
       return `${(meters / 1000).toFixed(1)}km`;
@@ -799,14 +803,22 @@ struct Index {
             Row({ space: 5 }) {
               Column({ space: 2 }) {
                 Text('ALT 海高').fontSize(9.5).fontColor('#5B8FA6')
-                Text(this.formatAlt(this.frame.vehicle.flight.altitudeM, false)).fontSize(16).fontWeight(FontWeight.Bold).fontColor('#D8F5FC').maxLines(1)
+                Text(this.formatAlt(this.frame.vehicle.flight.altitudeM, false))
+                  .fontSize(this.isAltOutOfRange(this.frame.vehicle.flight.altitudeM, false) ? 13 : 16)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(this.isAltOutOfRange(this.frame.vehicle.flight.altitudeM, false) ? '#7FA0B0' : '#D8F5FC')
+                  .maxLines(1)
               }
               .layoutWeight(1).height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Start).padding({ left: 8, right: 5 })
               .backgroundColor('#03080D').border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
 
               Column({ space: 2 }) {
                 Text('RAD 雷高').fontSize(9.5).fontColor('#5B8FA6')
-                Text(this.formatAlt(this.frame.vehicle.flight.radarAltitudeM, true)).fontSize(16).fontWeight(FontWeight.Bold).fontColor('#D8F5FC').maxLines(1)
+                Text(this.formatAlt(this.frame.vehicle.flight.radarAltitudeM, true))
+                  .fontSize(this.isAltOutOfRange(this.frame.vehicle.flight.radarAltitudeM, true) ? 13 : 16)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(this.isAltOutOfRange(this.frame.vehicle.flight.radarAltitudeM, true) ? '#7FA0B0' : '#D8F5FC')
+                  .maxLines(1)
               }
               .layoutWeight(1).height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Start).padding({ left: 8, right: 5 })
               .backgroundColor('#03080D').border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })

@@ -278,7 +278,7 @@ class TestBridgeV2Contract(unittest.TestCase):
         self.assertEqual(map_proto_frame_to_v2(nav_idle_ready, {})["vehicle"]["quantum"]["state"], "IDLE")
 
     def test_radar_altitude_flt_max_clamps_to_zero(self) -> None:
-        from grpc_adapter import map_proto_frame_to_v2
+        from grpc_adapter import ALT_OUT_OF_RANGE_SENTINEL, OUT_OF_RANGE_SENTINEL, map_proto_frame_to_v2
 
         fake_resp = SimpleNamespace(
             vehicle=SimpleNamespace(
@@ -294,8 +294,23 @@ class TestBridgeV2Contract(unittest.TestCase):
             )
         )
         out = map_proto_frame_to_v2(fake_resp, {})
-        self.assertEqual(out["vehicle"]["flight"]["altitudeM"], 0.0)
-        self.assertEqual(out["vehicle"]["flight"]["radarAltitudeM"], 0.0)
+        self.assertEqual(out["vehicle"]["flight"]["altitudeM"], ALT_OUT_OF_RANGE_SENTINEL)
+        self.assertEqual(out["vehicle"]["flight"]["radarAltitudeM"], OUT_OF_RANGE_SENTINEL)
+
+        # Genuine 0m at sea level / landed remains 0.0 (not out-of-range)
+        landed_resp = SimpleNamespace(
+            vehicle=SimpleNamespace(
+                state=SimpleNamespace(
+                    name="Test Ship",
+                    flight=SimpleNamespace(
+                        instruments=SimpleNamespace(altitude=0.0, radar_altitude=0.0)
+                    ),
+                )
+            )
+        )
+        out_landed = map_proto_frame_to_v2(landed_resp, {})
+        self.assertEqual(out_landed["vehicle"]["flight"]["altitudeM"], 0.0)
+        self.assertEqual(out_landed["vehicle"]["flight"]["radarAltitudeM"], 0.0)
 
 
 if __name__ == "__main__":
