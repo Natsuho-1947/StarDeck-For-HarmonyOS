@@ -41,11 +41,14 @@ struct Index {
         this.connStatus = status;
         if (status === 'CONNECTED') {
           this.lastFeedback = `LINK OK ${detail}`;
+        } else if (status === 'CONNECTING') {
+          this.lastFeedback = `CONNECTING ${detail}`;
         } else if (status === 'ERROR') {
           this.lastFeedback = `LINK ERR ${detail}`;
         } else if (status === 'DISCONNECTED') {
           this.sourceName = 'offline';
           this.powerGridControl = true;
+          this.lastFeedback = detail === 'closed' ? 'LINK CLOSED' : '';
         }
       },
       onHello: (hello: HelloMessage) => {
@@ -597,13 +600,22 @@ struct Index {
             this.showDebug = !this.showDebug;
           })
 
-        Text(this.connStatus === 'CONNECTED' ? this.sourceName.toUpperCase() : 'LINK')
+        Text(this.connStatus === 'CONNECTED'
+          ? this.sourceName.toUpperCase()
+          : (this.connStatus === 'CONNECTING' ? 'WAIT' : (this.connStatus === 'ERROR' ? 'ERR' : 'LINK')))
           .fontSize(9.5)
           .fontWeight(FontWeight.Bold)
-          .fontColor(this.connStatus === 'CONNECTED' ? '#6CE3AA' : '#89C2D4')
+          .fontColor(this.connStatus === 'CONNECTED'
+            ? '#6CE3AA'
+            : (this.connStatus === 'ERROR' ? '#FF8088' : (this.connStatus === 'CONNECTING' ? '#F6BC66' : '#89C2D4')))
           .padding({ left: 6, right: 6, top: 2, bottom: 2 })
           .backgroundColor('#0B1722')
-          .border({ width: 1, color: this.connStatus === 'CONNECTED' ? '#33C784' : '#24526B' })
+          .border({
+            width: 1,
+            color: this.connStatus === 'CONNECTED'
+              ? '#33C784'
+              : (this.connStatus === 'ERROR' ? '#DF3E47' : (this.connStatus === 'CONNECTING' ? '#E89A2C' : '#24526B'))
+          })
           .onClick(() => {
             this.showSettings = !this.showSettings;
           })
@@ -627,34 +639,54 @@ struct Index {
       }
 
       if (this.showSettings) {
-        Row({ space: 6 }) {
-          TextInput({ placeholder: 'ws://PC-IP:29430/ws', text: this.bridgeUrl })
-            .layoutWeight(1)
-            .height(30)
-            .fontSize(12)
-            .fontColor('#D8F5FC')
-            .placeholderColor('#4B7287')
-            .backgroundColor('#040B12')
-            .borderRadius(0)
-            .border({ width: 1, color: '#24526B' })
-            .onChange((val: string) => {
-              this.bridgeUrl = val;
-            })
-          Button(this.connStatus === 'CONNECTED' ? '断开' : '连接')
-            .height(30)
-            .fontSize(11)
-            .fontColor('#E0F7FC')
-            .backgroundColor('#123548')
-            .borderRadius(0)
-            .border({ width: 1, color: '#2DC4E4' })
-            .onClick(() => {
-              if (!this.client) return;
-              if (this.connStatus === 'CONNECTED') {
-                this.client.disconnect();
-              } else {
-                this.client.connect(this.bridgeUrl);
-              }
-            })
+        Column({ space: 4 }) {
+          Row({ space: 6 }) {
+            TextInput({ placeholder: 'ws://PC-IP:29430/ws', text: this.bridgeUrl })
+              .layoutWeight(1)
+              .height(30)
+              .fontSize(12)
+              .fontColor('#D8F5FC')
+              .placeholderColor('#4B7287')
+              .backgroundColor('#040B12')
+              .borderRadius(0)
+              .border({ width: 1, color: '#24526B' })
+              .onChange((val: string) => {
+                this.bridgeUrl = val;
+              })
+            Button(this.connStatus === 'CONNECTED'
+              ? '断开'
+              : (this.connStatus === 'CONNECTING' ? '取消' : '连接'))
+              .height(30)
+              .fontSize(11)
+              .fontColor('#E0F7FC')
+              .backgroundColor(this.connStatus === 'CONNECTED' ? '#311216' : '#123548')
+              .borderRadius(0)
+              .border({ width: 1, color: this.connStatus === 'CONNECTED' ? '#DF3E47' : '#2DC4E4' })
+              .onClick(() => {
+                if (!this.client) return;
+                if (this.connStatus === 'CONNECTED' || this.connStatus === 'CONNECTING') {
+                  this.client.disconnect();
+                } else {
+                  this.client.connect(this.bridgeUrl);
+                }
+              })
+          }
+          .width('100%')
+
+          Row({ space: 6 }) {
+            Text(this.connStatus)
+              .fontSize(9.5)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(this.connStatus === 'CONNECTED'
+                ? '#6CE3AA'
+                : (this.connStatus === 'ERROR' ? '#FF8088' : (this.connStatus === 'CONNECTING' ? '#F6BC66' : '#7FA7B8')))
+            Text(this.lastFeedback.length > 0 ? this.lastFeedback : '请填 PC 局域网 IP（不要填 127.0.0.1），并确保防火墙放行 TCP 29430')
+              .fontSize(9.5)
+              .fontColor(this.connStatus === 'ERROR' ? '#FFA8AD' : '#7FA7B8')
+              .layoutWeight(1)
+              .maxLines(1)
+          }
+          .width('100%')
         }
         .width('100%')
       }

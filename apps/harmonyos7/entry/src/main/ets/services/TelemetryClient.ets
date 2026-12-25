@@ -48,41 +48,68 @@ export class TelemetryClient {
     this.callbacks = callbacks;
   }
 
+  private formatError(err: BusinessError | undefined, fallback: string): string {
+    if (!err) {
+      return fallback;
+    }
+    const codePart: string = err.code !== undefined ? `[${err.code}] ` : '';
+    const msgPart: string = err.message && err.message.length > 0 ? err.message : fallback;
+    return `${codePart}${msgPart}`;
+  }
+
   connect(url: string): void {
+    const cleanUrl: string = url.trim();
     this.disconnect();
-    this.callbacks.onStatusChange('CONNECTING', url);
+    if (!cleanUrl.startsWith('ws://') && !cleanUrl.startsWith('wss://')) {
+      this.callbacks.onStatusChange('ERROR', 'URL must start with ws:// or wss://');
+      return;
+    }
+    this.callbacks.onStatusChange('CONNECTING', cleanUrl);
 
     const socket = webSocket.createWebSocket();
     this.ws = socket;
 
     socket.on('open', (err: BusinessError) => {
-      if (err) {
-        this.callbacks.onStatusChange('ERROR', err.message ?? 'open_failed');
+      if (this.ws !== socket) {
         return;
       }
-      this.callbacks.onStatusChange('CONNECTED', url);
+      if (err) {
+        this.callbacks.onStatusChange('ERROR', this.formatError(err, 'open_failed'));
+        return;
+      }
+      this.callbacks.onStatusChange('CONNECTED', cleanUrl);
     });
 
     socket.on('message', (err: BusinessError, value: string | ArrayBuffer) => {
-      if (err || typeof value !== 'string') {
+      if (this.ws !== socket || err || typeof value !== 'string') {
         return;
       }
       this.handleMessage(value);
     });
 
     socket.on('close', () => {
+      if (this.ws !== socket) {
+        return;
+      }
+      this.ws = null;
       this.callbacks.onStatusChange('DISCONNECTED', 'closed');
     });
 
     socket.on('error', (err: BusinessError) => {
+      if (this.ws !== socket) {
+        return;
+      }
       hilog.warn(DOMAIN, TAG, 'WebSocket error: %{public}s', JSON.stringify(err));
-      this.callbacks.onStatusChange('ERROR', err.message ?? 'socket_error');
+      this.callbacks.onStatusChange('ERROR', this.formatError(err, 'socket_error'));
     });
 
-    socket.connect(url, (err: BusinessError) => {
+    socket.connect(cleanUrl, (err: BusinessError) => {
+      if (this.ws !== socket) {
+        return;
+      }
       if (err) {
         hilog.error(DOMAIN, TAG, 'WebSocket connect failed: %{public}s', JSON.stringify(err));
-        this.callbacks.onStatusChange('ERROR', err.message ?? 'connect_failed');
+        this.callbacks.onStatusChange('ERROR', this.formatError(err, 'connect_failed'));
       }
     });
   }
