@@ -4,9 +4,6 @@
 
 ```text
 StarDeck-For-HarmonyOS/
-├── .github/
-│   └── workflows/
-│       └── bridge-ci.yml        # Python Bridge 编译与单元测试 CI
 ├── apps/
 │   └── harmonyos7/              # HarmonyOS 7 (API 26) ArkTS 工程，重点适配 FoldS
 │       ├── AppScope/            # 包名、应用名、M1 分层图标
@@ -17,7 +14,7 @@ StarDeck-For-HarmonyOS/
 │           ├── pages/           # Index 主界面 (展开双栏 MFD / 折叠单列)
 │           └── services/        # TelemetryClient WebSocket 长连接
 ├── assets/
-│   └── brand/                   # M1 (Fold Star) 黑底/白底/透明前景 SVG & PNG
+│   └── brand/                   # M1 (Fold Star) 黑底/白底/透明前景 SVG & PNG + 分享横幅
 ├── bridge/                      # PC 端 Python 桥接服务 (Windows 实机 + macOS Mock)
 │   ├── proto/                   # 本地提取的 Star Citizen .proto / stubs（已 gitignore）
 │   ├── scripts/                 # dump_actions.py / start_mock.bat / build_windows.bat
@@ -26,6 +23,8 @@ StarDeck-For-HarmonyOS/
 │   ├── mock_source.py           # 20 Hz 多船型动态配件仿真源
 │   └── server.py                # 局域网 WebSocket 服务入口
 ├── docs/
+│   ├── ci-template/
+│   │   └── bridge-ci.yml        # GitHub Actions CI 模板（移至 .github/workflows/ 即可启用）
 │   ├── API_CONTRACT.md          # Bridge ↔ HarmonyOS WebSocket JSON 契约
 │   └── MONOREPO_STRUCTURE.md    # 本文档
 ├── .gitignore

@@ -1,13 +1,24 @@
 <div align="center">
+  <img src="assets/brand/social-preview.png" width="100%" alt="StarDeck For HarmonyOS Banner">
+
+  <br/>
+
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/icon-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="assets/brand/icon-light.svg">
-    <img src="assets/brand/icon-dark.svg" width="112" height="112" alt="StarDeck For HarmonyOS Logo">
+    <img src="assets/brand/icon-dark.svg" width="56" height="56" alt="StarDeck For HarmonyOS Logo">
   </picture>
 
   <h1>StarDeck For HarmonyOS</h1>
   <p><strong>HarmonyOS 7 (API 26) foldable companion MFD &amp; telemetry console for Star Citizen</strong></p>
   <p>面向 HarmonyOS 7（重点适配 <strong>FoldS 折叠屏</strong>）的星际公民实时遥测副屏与控制台</p>
+
+  <p>
+    <img src="https://img.shields.io/badge/HarmonyOS-7_(API_26)-000000?style=flat-square" alt="HarmonyOS 7 API 26">
+    <img src="https://img.shields.io/badge/Device-FoldS_Adaptive-111111?style=flat-square" alt="FoldS Adaptive">
+    <img src="https://img.shields.io/badge/Bridge-Python_WebSocket_%2B_gRPC-18181B?style=flat-square" alt="Python Bridge">
+    <img src="https://img.shields.io/badge/License-MIT-27272A?style=flat-square" alt="MIT License">
+  </p>
 </div>
 
 > **Disclaimer / 免责声明**
@@ -68,9 +79,11 @@ python3 server.py --mock --host 0.0.0.0 --port 29430
 
 ```text
 StarDeck-For-HarmonyOS/
-├── assets/brand/        # M1 (Fold Star) dark/light/layered icon SVG & PNG assets
+├── assets/brand/        # M1 (Fold Star) icon SVG/PNG & social-preview banner
 ├── docs/
-│   └── API_CONTRACT.md  # WebSocket JSON contract shared by Python Bridge & HarmonyOS 7 app
+│   ├── API_CONTRACT.md      # WebSocket JSON contract shared by Bridge & HarmonyOS 7 app
+│   ├── MONOREPO_STRUCTURE.md
+│   └── ci-template/         # Ready-to-enable GitHub Actions CI workflow template
 ├── bridge/              # Python Bridge (mock + gRPC adapter scaffold + Windows scripts)
 └── apps/harmonyos7/     # HarmonyOS 7 (API 26) ArkTS project for FoldS
 ```
