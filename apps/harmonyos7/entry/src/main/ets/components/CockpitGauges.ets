@@ -335,6 +335,19 @@ export struct ShieldWireframeGauge {
     this.ctx.stroke();
   }
 
+  private drawFaceArc(cx: number, cy: number, r: number, startDeg: number, endDeg: number, pct: number, lw: number): void {
+    const safePct: number = Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0;
+    const span: number = endDeg - startDeg;
+    const center: number = (startDeg + endDeg) / 2;
+    const fillHalf: number = (span * (safePct / 100)) / 2;
+    // Dim slot track showing 100% capacity
+    this.drawArcDeg(cx, cy, r, startDeg, endDeg, 'rgba(45,196,228,0.16)', lw);
+    // Live proportional bar centered within the face slot
+    if (fillHalf > 0.25) {
+      this.drawArcDeg(cx, cy, r, center - fillHalf, center + fillHalf, this.faceColor(safePct), lw);
+    }
+  }
+
   private redraw(): void {
     if (!this.ready) {
       return;
@@ -359,17 +372,17 @@ export struct ShieldWireframeGauge {
     this.ctx.lineWidth = lw;
     this.ctx.stroke();
 
-    // Adaptive shield faces: 1 (bubble), 2 (front/back), 4 (quadrant)
+    // Adaptive proportional shield faces: 1 (bubble), 2 (front/back), 4 (quadrant)
     if (this.facesPct.length === 1) {
-      this.drawArcDeg(cx, cy, r, 0, 359.5, this.faceColor(this.facesPct[0]), lw);
+      this.drawFaceArc(cx, cy, r, -179.5, 179.5, this.facesPct[0], lw);
     } else if (this.facesPct.length === 2) {
-      this.drawArcDeg(cx, cy, r, -80, 80, this.faceColor(this.facesPct[0]), lw);
-      this.drawArcDeg(cx, cy, r, 100, 260, this.faceColor(this.facesPct[1]), lw);
+      this.drawFaceArc(cx, cy, r, -80, 80, this.facesPct[0], lw);
+      this.drawFaceArc(cx, cy, r, 100, 260, this.facesPct[1], lw);
     } else if (this.facesPct.length >= 4) {
-      this.drawArcDeg(cx, cy, r, -36, 36, this.faceColor(this.facesPct[0]), lw);
-      this.drawArcDeg(cx, cy, r, 144, 216, this.faceColor(this.facesPct[1]), lw);
-      this.drawArcDeg(cx, cy, r, 234, 306, this.faceColor(this.facesPct[2]), lw);
-      this.drawArcDeg(cx, cy, r, 54, 126, this.faceColor(this.facesPct[3]), lw);
+      this.drawFaceArc(cx, cy, r, -36, 36, this.facesPct[0], lw);
+      this.drawFaceArc(cx, cy, r, 144, 216, this.facesPct[1], lw);
+      this.drawFaceArc(cx, cy, r, 234, 306, this.facesPct[2], lw);
+      this.drawFaceArc(cx, cy, r, 54, 126, this.facesPct[3], lw);
     }
 
     // Swept fighter wireframe silhouette centered inside ring

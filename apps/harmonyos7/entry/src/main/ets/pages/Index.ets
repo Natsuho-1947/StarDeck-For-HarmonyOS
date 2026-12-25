@@ -891,8 +891,8 @@ struct Index {
     Column() {
       this.PanelHeader(
         'QDRV / 量子跃迁',
-        this.frame.vehicle.quantum.state,
-        this.frame.vehicle.quantum.state === 'TRAVELING' ? '#2DC4E4' : (this.frame.vehicle.quantum.state === 'ALIGNING' ? '#E89A2C' : '#528096')
+        `${this.frame.vehicle.masterMode}${this.frame.actor.operatorMode === 'QT_NAV' ? '·QT' : ''} · ${this.frame.vehicle.quantum.state}`,
+        this.frame.vehicle.quantum.state === 'TRAVELING' ? '#2DC4E4' : (this.frame.vehicle.quantum.state === 'ALIGNING' ? '#E89A2C' : (this.frame.vehicle.masterMode === 'NAV' ? '#33C784' : '#528096'))
       )
       Column({ space: 5 }) {
         // 5-stage quantum state strip
