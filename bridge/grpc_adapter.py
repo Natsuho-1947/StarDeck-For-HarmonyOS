@@ -302,7 +302,10 @@ def map_proto_frame_to_v2(
             spool_pct = _pct(getattr(qt, "spool_ratio", 0.0))
             calib_pct = _pct(getattr(qt, "calibration_ratio", 0.0))
             qt_state = _enum_name(_QT_STATE_MAP, raw_qt_state, "OFF")
-            if qt_state == "OFF" and (spool_pct > 0.0 or calib_pct > 0.0):
+            in_nav = vehicle["masterMode"] == "NAV"
+            if qt_state == "OFF" and in_nav and (spool_pct > 0.0 or calib_pct > 0.0):
+                qt_state = "ALIGNING"
+            elif qt_state == "IDLE" and in_nav and ((0.0 < spool_pct < 100.0) or (0.0 < calib_pct < 100.0)):
                 qt_state = "ALIGNING"
             vehicle["quantum"] = {
                 "state": qt_state,

@@ -819,7 +819,25 @@ struct Index {
   @Builder
   FlightCard() {
     Column() {
-      this.PanelHeader('FLIGHT / 飞行仪表', `HDG ${Math.round(this.frame.vehicle.flight.headingDeg)}°`)
+      Row() {
+        Row({ space: 6 }) {
+          Row().width(4).height(12).backgroundColor('#2DC4E4')
+          Text('FLIGHT / 飞行仪表')
+            .fontSize(12)
+            .fontWeight(FontWeight.Bold)
+            .fontColor('#69CFE6')
+            .letterSpacing(1.2)
+        }
+        Blank()
+        Text(`HDG ${Math.round(this.frame.vehicle.flight.headingDeg)}°`)
+          .fontSize(11)
+          .fontWeight(FontWeight.Bold)
+          .fontColor('#A6E0ED')
+      }
+      .width('100%')
+      .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+      .backgroundColor('#0A1A26')
+      .border({ width: { bottom: 1 }, color: '#1A3F54' })
       Column({ space: 8 }) {
         // In-game style scrolling compass tape + upward caret & live heading readout
         Column() {
@@ -967,11 +985,25 @@ struct Index {
   @Builder
   QuantumCard() {
     Column() {
-      this.PanelHeader(
-        'QDRV / 量子跃迁',
-        `${this.frame.vehicle.masterMode}${this.frame.actor.operatorMode === 'QT_NAV' ? '·QT' : ''} · ${this.frame.vehicle.quantum.state}`,
-        this.frame.vehicle.quantum.state === 'TRAVELING' ? '#2DC4E4' : (this.frame.vehicle.quantum.state === 'ALIGNING' ? '#E89A2C' : (this.frame.vehicle.masterMode === 'NAV' ? '#33C784' : '#528096'))
-      )
+      Row() {
+        Row({ space: 6 }) {
+          Row().width(4).height(12).backgroundColor('#2DC4E4')
+          Text('QDRV / 量子跃迁')
+            .fontSize(12)
+            .fontWeight(FontWeight.Bold)
+            .fontColor('#69CFE6')
+            .letterSpacing(1.2)
+        }
+        Blank()
+        Text(`${this.frame.vehicle.masterMode}${this.frame.actor.operatorMode === 'QT_NAV' ? '·QT' : ''} · ${this.frame.vehicle.quantum.state}`)
+          .fontSize(11)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(this.frame.vehicle.quantum.state === 'TRAVELING' ? '#2DC4E4' : (this.frame.vehicle.quantum.state === 'ALIGNING' ? '#E89A2C' : (this.frame.vehicle.masterMode === 'NAV' ? '#33C784' : '#528096')))
+      }
+      .width('100%')
+      .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+      .backgroundColor('#0A1A26')
+      .border({ width: { bottom: 1 }, color: '#1A3F54' })
       Column({ space: 5 }) {
         // 5-stage quantum state strip
         Row({ space: 3 }) {
@@ -1031,10 +1063,25 @@ struct Index {
   @Builder
   DefenseCard() {
     Column() {
-      this.PanelHeader(
-        'DEFENSE / 护盾与武器',
-        `HULL ${Math.round(this.frame.vehicle.healthPct)}% · ${this.frame.vehicle.shields.facesPct.length}F`
-      )
+      Row() {
+        Row({ space: 6 }) {
+          Row().width(4).height(12).backgroundColor('#2DC4E4')
+          Text('DEFENSE / 护盾与武器')
+            .fontSize(12)
+            .fontWeight(FontWeight.Bold)
+            .fontColor('#69CFE6')
+            .letterSpacing(1.2)
+        }
+        Blank()
+        Text(`HULL ${Math.round(this.frame.vehicle.healthPct)}% · ${this.frame.vehicle.shields.facesPct.length}F`)
+          .fontSize(11)
+          .fontWeight(FontWeight.Bold)
+          .fontColor('#A6E0ED')
+      }
+      .width('100%')
+      .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+      .backgroundColor('#0A1A26')
+      .border({ width: { bottom: 1 }, color: '#1A3F54' })
       Row({ space: 8 }) {
         // Hero Shield Wireframe Diagram auto-scales to fill panel height & width
         Column() {

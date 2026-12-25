@@ -233,17 +233,49 @@ class TestBridgeV2Contract(unittest.TestCase):
     def test_qt_spool_ratio_promotes_off_to_aligning(self) -> None:
         from grpc_adapter import map_proto_frame_to_v2
 
-        fake_resp = SimpleNamespace(
+        nav_off_spooling = SimpleNamespace(
             vehicle=SimpleNamespace(
                 state=SimpleNamespace(
                     name="Test Ship",
+                    master_mode=SimpleNamespace(mode=1, spooled=True),
                     quantum_travel=SimpleNamespace(state=1, spool_ratio=0.45, calibration_ratio=0.0),
                 )
             )
         )
-        out = map_proto_frame_to_v2(fake_resp, {})
-        self.assertEqual(out["vehicle"]["quantum"]["state"], "ALIGNING")
-        self.assertEqual(out["vehicle"]["quantum"]["spoolPct"], 45.0)
+        self.assertEqual(map_proto_frame_to_v2(nav_off_spooling, {})["vehicle"]["quantum"]["state"], "ALIGNING")
+
+        scm_off_residual = SimpleNamespace(
+            vehicle=SimpleNamespace(
+                state=SimpleNamespace(
+                    name="Test Ship",
+                    master_mode=SimpleNamespace(mode=2, spooled=True),
+                    quantum_travel=SimpleNamespace(state=1, spool_ratio=0.45, calibration_ratio=0.0),
+                )
+            )
+        )
+        self.assertEqual(map_proto_frame_to_v2(scm_off_residual, {})["vehicle"]["quantum"]["state"], "OFF")
+
+        nav_idle_calibrating = SimpleNamespace(
+            vehicle=SimpleNamespace(
+                state=SimpleNamespace(
+                    name="Test Ship",
+                    master_mode=SimpleNamespace(mode=1, spooled=True),
+                    quantum_travel=SimpleNamespace(state=2, spool_ratio=1.0, calibration_ratio=0.5),
+                )
+            )
+        )
+        self.assertEqual(map_proto_frame_to_v2(nav_idle_calibrating, {})["vehicle"]["quantum"]["state"], "ALIGNING")
+
+        nav_idle_ready = SimpleNamespace(
+            vehicle=SimpleNamespace(
+                state=SimpleNamespace(
+                    name="Test Ship",
+                    master_mode=SimpleNamespace(mode=1, spooled=True),
+                    quantum_travel=SimpleNamespace(state=2, spool_ratio=1.0, calibration_ratio=0.0),
+                )
+            )
+        )
+        self.assertEqual(map_proto_frame_to_v2(nav_idle_ready, {})["vehicle"]["quantum"]["state"], "IDLE")
 
     def test_radar_altitude_flt_max_clamps_to_zero(self) -> None:
         from grpc_adapter import map_proto_frame_to_v2
