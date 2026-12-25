@@ -11,6 +11,9 @@ build/
 bridge/proto/*.proto
 bridge/proto/*_pb2.py
 bridge/proto/*_pb2_grpc.py
+bridge/proto/generated/
+bridge/proto/sc/
+bridge/actions.json
 bridge/data/
 !bridge/proto/.gitkeep
 

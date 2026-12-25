@@ -1,0 +1,34 @@
+name: Build Windows Bridge EXE
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        working-directory: bridge
+        run: pip install -r requirements.txt pyinstaller
+      - name: Fetch and compile official SC telemetry proto
+        working-directory: bridge
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path proto/sc/game/telemetry/v1, proto/generated | Out-Null
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/cig-oss/starcitizen-sdk/main/crates/sc-telemetry-proto/proto/sc/game/telemetry/v1/api.proto" -OutFile "proto/sc/game/telemetry/v1/api.proto"
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/cig-oss/starcitizen-sdk/main/crates/sc-telemetry-proto/proto/sc/game/telemetry/v1/types.proto" -OutFile "proto/sc/game/telemetry/v1/types.proto"
+          python -m grpc_tools.protoc -I proto --python_out=proto/generated --grpc_python_out=proto/generated proto/sc/game/telemetry/v1/types.proto proto/sc/game/telemetry/v1/api.proto
+      - name: Package single-file EXE
+        working-directory: bridge
+        run: pyinstaller --onefile --name stardeck-bridge --paths proto/generated --hidden-import sc.game.telemetry.v1.api_pb2 --hidden-import sc.game.telemetry.v1.api_pb2_grpc --hidden-import sc.game.telemetry.v1.types_pb2 server.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stardeck-bridge-windows-exe
+          path: bridge/dist/stardeck-bridge.exe

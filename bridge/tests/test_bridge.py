@@ -5,11 +5,12 @@ from __future__ import annotations
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 BRIDGE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BRIDGE_DIR))
 
-from grpc_adapter import build_auth_metadata
+from grpc_adapter import build_auth_metadata, map_proto_frame_to_v2
 from mock_source import MockTelemetrySource
 from server import build_hello_message, handle_client_command
 
@@ -89,6 +90,115 @@ class TestBridgeV2Contract(unittest.TestCase):
         )
         self.assertTrue(ping["ok"])
         self.assertIn("hold_ms=500", ping["message"])
+
+    def test_map_proto_frame_to_v2_excludes_debug_and_maps_all_sections(self) -> None:
+        fake_resp = SimpleNamespace(
+            vehicle=SimpleNamespace(
+                state=SimpleNamespace(
+                    name="Aegis Gladius",
+                    class_name="AEGS_Gladius",
+                    manufacturer="AEGS",
+                    lights_enabled=True,
+                    health=0.92,
+                    doors=SimpleNamespace(open_state=2, lock_state=2),
+                    annunciators=SimpleNamespace(
+                        pwr=1, wpn=1, thr=1, shld=1, cool=1, qdrv=1, radr=1, prox=2, hit=2, misl=5
+                    ),
+                    master_mode=SimpleNamespace(mode=2, spooled=True),
+                    power=SimpleNamespace(
+                        powerplants=True, engines=True, weapons=True, coolers=False,
+                        life_support=True, gravity_generators=True, sensors=True,
+                        shield_generators=True, shield_emitters=True,
+                    ),
+                    shields=SimpleNamespace(level=0.88, faces=[0.95, 0.85, 0.82, 0.90]),
+                    quantum_travel=SimpleNamespace(
+                        state=4, spool_ratio=1.0, calibration_ratio=1.0,
+                        destination=SimpleNamespace(display_name="Area18"),
+                        eta_seconds=14.2, remaining_distance_m=3200000000.0,
+                    ),
+                    flight=SimpleNamespace(
+                        state=SimpleNamespace(gear=3, vtol=1),
+                        settings=SimpleNamespace(
+                            ifcs_coupled=SimpleNamespace(active=True),
+                            ifcs_esp=SimpleNamespace(active=True),
+                            ifcs_g_safe=SimpleNamespace(active=True),
+                            ifcs_cruise_mode=SimpleNamespace(active=False),
+                            ifcs_speed_limiter=SimpleNamespace(active=True),
+                            ifcs_proximity_assist=SimpleNamespace(active=False),
+                            flight_light_amplification=True,
+                        ),
+                        instruments=SimpleNamespace(
+                            speed=210.5, altitude=1500.0, radar_altitude=320.0,
+                            vertical_speed_indicator=8.4, heading=182.0,
+                            atmospheric_density=0.72, hydrogen_fuel=0.81, quantum_fuel=0.64,
+                            g_meter=SimpleNamespace(current=2.3, max=6.1),
+                            boost=SimpleNamespace(engaged=False, output=0.0, reserves=0.55, critical=False),
+                        ),
+                    ),
+                )
+            ),
+            weapons=SimpleNamespace(
+                preset_name="All Guns",
+                settings=SimpleNamespace(gimbals_locked=True),
+                weapons=[
+                    SimpleNamespace(ready_to_fire=True),
+                    SimpleNamespace(ready_to_fire=True),
+                    SimpleNamespace(ready_to_fire=False),
+                ],
+                countermeasures=[
+                    SimpleNamespace(type=1, amount=44),
+                    SimpleNamespace(type=2, amount=4),
+                ],
+            ),
+            actor=SimpleNamespace(
+                vitals=SimpleNamespace(
+                    health=SimpleNamespace(current=98.0, max=100.0),
+                    oxygen=SimpleNamespace(current=95.0, max=100.0),
+                    hunger=SimpleNamespace(current=70.0, max=100.0),
+                    thirst=SimpleNamespace(current=50.0, max=100.0),
+                    body_temperature=SimpleNamespace(current=36.8),
+                    heart_rate=76.0, gravity=1.0, pressure=1.0, intoxication_level=0,
+                ),
+                environment=SimpleNamespace(
+                    external_temperature=28.0, ambient_radiation_rate=0.03, breathable_atmosphere=True
+                ),
+                state=SimpleNamespace(
+                    player_name="Natsuho", locomotion=3, crew_role=1, operator_mode=2,
+                    crime_stat=0, uec_balance=990000,
+                    location=SimpleNamespace(
+                        hierarchy=[SimpleNamespace(display_name="Stanton"), SimpleNamespace(display_name="ArcCorp")],
+                        jurisdiction=SimpleNamespace(display_name="ArcCorp"),
+                        armistice_zone=True,
+                    ),
+                    tracked_contract=SimpleNamespace(
+                        details=SimpleNamespace(
+                            title="Bounty", current_objective=SimpleNamespace(text="Eliminate target"),
+                            objectives_completed=1, objectives_total=2, ends_at_unix_ms=0,
+                        )
+                    ),
+                ),
+            ),
+            # Pretend GameDebugInfo exists — mapper must ignore it
+            game=SimpleNamespace(debug=SimpleNamespace(fps=99.0)),
+        )
+
+        cache: dict[str, object] = {}
+        out = map_proto_frame_to_v2(fake_resp, cache)
+        self.assertNotIn("debug", out)
+        self.assertEqual(out["vehicle"]["name"], "Aegis Gladius")
+        self.assertEqual(out["vehicle"]["gearState"], "DEPLOYED")
+        self.assertEqual(out["annunciators"]["misl"], "MAJOR_FLASHING")
+        self.assertFalse(out["vehicle"]["powerBool"]["coolers"])
+        self.assertEqual(out["vehicle"]["quantum"]["destination"], "Area18")
+        self.assertEqual(out["vehicle"]["shields"]["facesPct"], [95.0, 85.0, 82.0, 90.0])
+        self.assertEqual(out["weapons"]["readyCount"], 2)
+        self.assertEqual(out["weapons"]["decoyCount"], 44)
+        self.assertEqual(out["actor"]["locationPath"], "Stanton › ArcCorp")
+        self.assertEqual(out["actor"]["contractTitle"], "Bounty")
+        # Subsequent frame without contract.details should reuse cached contract
+        fake_resp.actor.state.tracked_contract = SimpleNamespace(details=None)
+        out2 = map_proto_frame_to_v2(fake_resp, cache)
+        self.assertEqual(out2["actor"]["contractTitle"], "Bounty")
 
 
 if __name__ == "__main__":

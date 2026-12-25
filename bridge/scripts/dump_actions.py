@@ -1,38 +1,63 @@
 #!/usr/bin/env python3
-"""Helper script to dump live Star Citizen ListTriggerableActions on Windows PC.
+"""Dump live Star Citizen ListTriggerableActions to bridge/actions.json on Windows PC.
 
-After placing extracted/compiled `*_pb2.py` and `*_pb2_grpc.py` files into
-`bridge/proto/`, run:
+Usage:
   python bridge/scripts/dump_actions.py --passphrase <SESSION_PASSPHRASE>
+  python bridge/scripts/dump_actions.py --passphrase <SESSION_PASSPHRASE> --tls
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
-PROTO_DIR = Path(__file__).resolve().parent.parent / "proto"
+BRIDGE_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BRIDGE_DIR))
+
+from grpc_adapter import build_auth_metadata, load_generated_stubs
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Inspect Star Citizen Telemetry API endpoints")
+    parser = argparse.ArgumentParser(description="Export Star Citizen ListTriggerableActions")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=2942)
     parser.add_argument("--passphrase", required=True, help="Passphrase from Star Citizen Options")
+    parser.add_argument("--tls", action="store_true", help="Use TLS channel (default: plaintext loopback)")
+    parser.add_argument("--out", default=str(BRIDGE_DIR / "actions.json"))
     args = parser.parse_args()
 
-    stubs = sorted(PROTO_DIR.glob("*_pb2_grpc.py"))
-    if not stubs:
-        print(f"[!] No *_pb2_grpc.py stubs found in: {PROTO_DIR}")
-        print("    1. Extract .proto definitions from your installed Star Citizen client.")
-        print("    2. Generate Python stubs with grpcio-tools into bridge/proto/.")
-        print("    3. Re-run this script to export the exact ListTriggerableActions JSON.")
-        sys.exit(2)
+    import grpc
 
-    print(f"[i] Found stubs: {[p.name for p in stubs]}")
-    print(f"[i] Target endpoint: {args.host}:{args.port} (passphrase length={len(args.passphrase)})")
-    print("[i] Wire your generated service stub class here to call ListTriggerableActions.")
+    api_pb2, api_pb2_grpc = load_generated_stubs()
+    target = f"{args.host}:{args.port}"
+    channel = (
+        grpc.secure_channel(target, grpc.ssl_channel_credentials())
+        if args.tls
+        else grpc.insecure_channel(target)
+    )
+    stub = api_pb2_grpc.GameTelemetryServiceStub(channel)
+    resp = stub.ListTriggerableActions(
+        api_pb2.ListTriggerableActionsRequest(),
+        metadata=build_auth_metadata(args.passphrase),
+        timeout=5.0,
+    )
+
+    actions = [
+        {
+            "action_name": a.action_name,
+            "category": a.category,
+            "holdable": bool(a.holdable),
+        }
+        for a in resp.actions
+    ]
+    out_path = Path(args.out)
+    out_path.write_text(json.dumps(actions, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"[OK] Exported {len(actions)} actions -> {out_path}")
+    for cat in sorted({a["category"] for a in actions}):
+        cnt = sum(1 for a in actions if a["category"] == cat)
+        print(f"  - {cat}: {cnt}")
 
 
 if __name__ == "__main__":

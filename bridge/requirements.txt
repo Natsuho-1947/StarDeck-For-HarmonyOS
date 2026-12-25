@@ -1,6 +1,7 @@
 # Core LAN WebSocket bridge (required for both mock & live modes)
 websockets>=13.0
 
-# Optional for live Star Citizen gRPC Telemetry API (Windows PC)
+# Star Citizen gRPC Telemetry API (Windows PC)
 grpcio>=1.66.0
+grpcio-tools>=1.66.0
 protobuf>=5.27.0

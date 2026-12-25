@@ -138,18 +138,19 @@ async def run_server(args: argparse.Namespace) -> None:
 
     if args.mock or args.mode == "mock":
         source_name = "mock"
-        source = MockTelemetrySource()
+        source: Any = MockTelemetrySource()
     else:
+        source_name = "grpc"
         grpc_source = StarCitizenGrpcSource(
             GrpcConfig(
                 host=args.sc_host,
                 port=args.sc_port,
                 passphrase=args.passphrase,
-                use_tls=not args.insecure,
+                use_tls=args.tls,
             )
         )
         grpc_source.ensure_ready()
-        raise SystemExit(1)
+        source = grpc_source
 
     clients: set[Any] = set()
     stream_hz = max(1, min(20, int(args.hz)))
@@ -201,7 +202,7 @@ async def run_server(args: argparse.Namespace) -> None:
             started = time.monotonic()
             frame = source.step(tick_dt)
             tick += 1
-            if clients and (tick % send_every == 0):
+            if frame is not None and clients and (tick % send_every == 0):
                 encoded = json.dumps(frame, ensure_ascii=False)
                 await asyncio.gather(*(c.send(encoded) for c in list(clients)), return_exceptions=True)
             elapsed = time.monotonic() - started
@@ -209,16 +210,17 @@ async def run_server(args: argparse.Namespace) -> None:
 
     lan_ip = get_lan_ip()
     async with websockets.serve(ws_handler, args.host, args.port):
-        logger.info(
-            "StarDeck Bridge v%s running [%s] | local: ws://127.0.0.1:%d/ws | LAN: ws://%s:%d/ws | %d Hz",
-            BRIDGE_VERSION,
-            source_name,
-            args.port,
-            lan_ip,
-            args.port,
-            stream_hz,
-        )
-        await broadcast_loop()
+        logger.info("============================================================")
+        logger.info("StarDeck Bridge v%s running [%s] (%d Hz)", BRIDGE_VERSION, source_name, stream_hz)
+        logger.info("请在 FoldS 的 LINK 输入框填入: ws://%s:%d/ws", lan_ip, args.port)
+        logger.info("本机测试地址:                 ws://127.0.0.1:%d/ws", args.port)
+        logger.info("============================================================")
+        try:
+            await broadcast_loop()
+        finally:
+            close_fn = getattr(source, "close", None)
+            if callable(close_fn):
+                close_fn()
 
 
 def parse_args() -> argparse.Namespace:
@@ -232,7 +234,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--sc-host", default="127.0.0.1", help="Star Citizen Telemetry API host")
     parser.add_argument("--sc-port", type=int, default=2942, help="Star Citizen Telemetry API port")
     parser.add_argument("--passphrase", default="", help="Game Telemetry session passphrase")
-    parser.add_argument("--insecure", action="store_true", help="Disable TLS (only if local build requires it)")
+    parser.add_argument("--tls", action="store_true", help="Enable TLS for local gRPC (default: plaintext loopback)")
+    parser.add_argument("--insecure", action="store_true", help="Deprecated alias for plaintext loopback (now default)")
     return parser.parse_args()
 
 
