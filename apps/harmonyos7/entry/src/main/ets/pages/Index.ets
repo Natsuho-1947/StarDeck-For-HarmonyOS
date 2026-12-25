@@ -1,3 +1,5 @@
+import { preferences } from '@kit.ArkData';
+import { common } from '@kit.AbilityKit';
 import {
   ActionResultMessage,
   createDefaultFrame,
@@ -32,6 +34,7 @@ struct Index {
   private lastLocomotion: string = 'SEATED';
 
   aboutToAppear(): void {
+    this.loadSavedBridgeUrl();
     this.flashTimer = setInterval(() => {
       this.flashPhase = !this.flashPhase;
     }, 520);
@@ -41,6 +44,7 @@ struct Index {
         this.connStatus = status;
         if (status === 'CONNECTED') {
           this.lastFeedback = `LINK OK ${detail}`;
+          this.saveBridgeUrl(detail);
           this.dismissInputFocus();
           this.showSettings = false;
         } else if (status === 'CONNECTING') {
@@ -90,6 +94,50 @@ struct Index {
     }
     if (this.client) {
       this.client.disconnect();
+    }
+  }
+
+  private getPrefs(): preferences.Preferences | null {
+    try {
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext | undefined;
+      if (!ctx) {
+        return null;
+      }
+      return preferences.getPreferencesSync(ctx, { name: 'stardeck_prefs' });
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  private loadSavedBridgeUrl(): void {
+    const prefs: preferences.Preferences | null = this.getPrefs();
+    if (!prefs) {
+      return;
+    }
+    try {
+      const saved: preferences.ValueType = prefs.getSync('bridge_url', '');
+      if (typeof saved === 'string' && saved.trim().length > 0) {
+        this.bridgeUrl = saved.trim();
+      }
+    } catch (_err) {
+      // Ignore storage read failure
+    }
+  }
+
+  private saveBridgeUrl(url: string): void {
+    const clean: string = url.trim();
+    if (clean.length === 0) {
+      return;
+    }
+    const prefs: preferences.Preferences | null = this.getPrefs();
+    if (!prefs) {
+      return;
+    }
+    try {
+      prefs.putSync('bridge_url', clean);
+      prefs.flush().catch(() => {});
+    } catch (_err) {
+      // Ignore storage write failure
     }
   }
 
@@ -670,6 +718,7 @@ struct Index {
               })
               .onSubmit(() => {
                 this.dismissInputFocus();
+                this.saveBridgeUrl(this.bridgeUrl);
                 if (this.client) {
                   this.client.connect(this.bridgeUrl);
                 }
@@ -689,8 +738,20 @@ struct Index {
                 if (this.connStatus === 'CONNECTED' || this.connStatus === 'CONNECTING') {
                   this.client.disconnect();
                 } else {
+                  this.saveBridgeUrl(this.bridgeUrl);
                   this.client.connect(this.bridgeUrl);
                 }
+              })
+            Button('收起')
+              .height(30)
+              .fontSize(11)
+              .fontColor('#9EC4D4')
+              .backgroundColor('#0B1722')
+              .borderRadius(0)
+              .border({ width: 1, color: '#24526B' })
+              .onClick(() => {
+                this.dismissInputFocus();
+                this.showSettings = false;
               })
           }
           .width('100%')
