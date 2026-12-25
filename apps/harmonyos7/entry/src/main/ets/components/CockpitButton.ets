@@ -3,6 +3,9 @@ export struct CockpitButton {
   @Prop title: string = '';
   @Prop subtitle: string = '';
   @Prop active: boolean = false;
+  // 'off' | 'on' | 'transition' | 'warn' | 'alert'
+  @Prop ledMode: string = 'off';
+  @Prop flashPhase: boolean = false;
   @Prop accent: string = '#2DC4E4';
   @Prop titleSize: number = 13;
   @Prop subSize: number = 10;
@@ -13,98 +16,154 @@ export struct CockpitButton {
 
   @State private pressed: boolean = false;
 
+  private resolvedLedMode(): string {
+    if (this.ledMode !== 'off') {
+      return this.ledMode;
+    }
+    return this.active ? 'on' : 'off';
+  }
+
+  private ledIsLit(): boolean {
+    const mode: string = this.resolvedLedMode();
+    if (this.pressed) {
+      return true;
+    }
+    if (mode === 'on' || mode === 'warn') {
+      return true;
+    }
+    if (mode === 'transition' || mode === 'alert') {
+      return this.flashPhase;
+    }
+    return false;
+  }
+
   private ledColor(): string {
     if (this.pressed) {
       return '#E8FAFF';
     }
-    return this.active ? this.accent : '#1F313D';
+    const mode: string = this.resolvedLedMode();
+    if (mode === 'alert') {
+      return this.flashPhase ? '#FF4D57' : '#3B1115';
+    }
+    if (mode === 'transition') {
+      return this.flashPhase ? '#FFB038' : '#3A2608';
+    }
+    if (mode === 'warn') {
+      return '#E89A2C';
+    }
+    if (mode === 'on') {
+      return this.accent;
+    }
+    // Completely off indicator slit
+    return '#152028';
   }
 
   private capBg(): string {
     if (this.pressed) {
-      return this.active ? '#163D52' : '#101C26';
+      return '#133142';
     }
+    const mode: string = this.resolvedLedMode();
     if (this.isPrimary) {
-      return '#0F3347';
+      return '#0F2E40';
     }
-    if (this.active) {
+    if (mode === 'alert') {
+      return this.flashPhase ? '#2D0E12' : '#160B0E';
+    }
+    if (mode === 'transition' || mode === 'warn') {
+      return '#21180A';
+    }
+    if (mode === 'on') {
       if (this.accent === '#33C784') {
-        return '#0B281E';
+        return '#0B231B';
       }
       if (this.accent === '#E89A2C') {
-        return '#2B1B06';
+        return '#241807';
       }
-      return '#0D293A';
+      return '#0C2433';
     }
-    return '#0B141D';
+    // Keep inactive keycaps clearly legible (never murky/broken dark!)
+    return '#0E1924';
   }
 
-  private capTopBevel(): string {
+  private borderAccent(): string {
+    const mode: string = this.resolvedLedMode();
     if (this.pressed) {
-      return '#050A0F';
+      return '#E8FAFF';
     }
-    if (this.active || this.isPrimary) {
-      return '#486E82';
+    if (mode === 'alert') {
+      return '#DF3E47';
     }
-    return '#213646';
-  }
-
-  private capBottomLip(): string {
-    if (this.pressed) {
-      return '#04080C';
+    if (mode === 'transition' || mode === 'warn') {
+      return '#E89A2C';
     }
-    return this.active ? '#05151E' : '#03070B';
+    if (mode === 'on' || this.isPrimary) {
+      return this.accent;
+    }
+    return '#233A4B';
   }
 
   build() {
-    // Outer recessed mounting bezel (simulates panel cutout)
+    // Outer recessed bezel cutout
     Column() {
-      // Raised physical keycap that depresses on touch
-      Column({ space: this.isPrimary ? 4 : 2 }) {
-        // Integrated aerospace LED indicator slit on top of keycap
+      // Physical raised keycap with TOP-ANCHORED LED slit + centered label
+      Stack({ alignContent: Alignment.Top }) {
+        // Keycap body with centered text (never collides with top LED!)
+        Column({ space: 2 }) {
+          if (this.iconSymbol.length > 0) {
+            Text(this.iconSymbol)
+              .fontSize(this.iconSize)
+              .fontColor(this.pressed ? '#FFFFFF' : this.accent)
+              .lineHeight(this.iconSize + 2)
+          }
+
+          Text(this.title)
+            .fontSize(this.titleSize)
+            .fontWeight(FontWeight.Bold)
+            .letterSpacing(this.isPrimary ? 2.2 : 0.9)
+            .fontColor(this.pressed ? '#FFFFFF' : ((this.resolvedLedMode() !== 'off' || this.isPrimary) ? '#E6FAFF' : '#B5CAD6'))
+            .maxLines(1)
+
+          if (this.subtitle.length > 0) {
+            Text(this.subtitle)
+              .fontSize(this.subSize)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(
+                this.pressed
+                  ? '#C4F2FC'
+                  : (this.resolvedLedMode() === 'transition' || this.resolvedLedMode() === 'warn')
+                    ? '#F6BC66'
+                    : (this.resolvedLedMode() === 'alert'
+                      ? '#FF8A91'
+                      : (this.resolvedLedMode() === 'on' ? this.accent : '#6E8D9E'))
+              )
+              .maxLines(1)
+          }
+        }
+        .width('100%')
+        .height('100%')
+        .padding({ top: 14, bottom: 4, left: 4, right: 4 })
+        .justifyContent(FlexAlign.Center)
+        .alignItems(HorizontalAlign.Center)
+
+        // LED indicator slit strictly anchored at the very TOP edge of the keycap
         Row()
-          .width(this.isPrimary ? '46%' : '38%')
-          .height(this.isPrimary ? 4 : 3.5)
+          .width(this.isPrimary ? '48%' : '42%')
+          .height(this.isPrimary ? 5 : 4)
+          .margin({ top: 6 })
           .backgroundColor(this.ledColor())
           .border({
-            width: 0.5,
-            color: (this.active || this.pressed) ? '#FFFFFF44' : '#0A131A'
+            width: 0.6,
+            color: this.ledIsLit() ? '#FFFFFF55' : '#0B1318'
           })
-          .shadow((this.active || this.pressed) ? {
-            radius: this.pressed ? 10 : 7,
+          .shadow(this.ledIsLit() ? {
+            radius: this.pressed ? 12 : 8,
             color: this.ledColor(),
             offsetX: 0,
             offsetY: 0
           } : { radius: 0, color: '#00000000', offsetX: 0, offsetY: 0 })
-          .margin({ bottom: this.isPrimary ? 2 : 1 })
-
-        if (this.iconSymbol.length > 0) {
-          Text(this.iconSymbol)
-            .fontSize(this.iconSize)
-            .fontColor(this.pressed ? '#FFFFFF' : this.accent)
-            .lineHeight(this.iconSize + 2)
-        }
-
-        Text(this.title)
-          .fontSize(this.titleSize)
-          .fontWeight(FontWeight.Bold)
-          .letterSpacing(this.isPrimary ? 2.2 : 0.9)
-          .fontColor(this.pressed ? '#FFFFFF' : ((this.active || this.isPrimary) ? '#DCF7FD' : '#7EA4B8'))
-          .maxLines(1)
-
-        if (this.subtitle.length > 0) {
-          Text(this.subtitle)
-            .fontSize(this.subSize)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(this.pressed ? '#B8EFFB' : (this.active ? this.accent : '#466778'))
-            .maxLines(1)
-        }
       }
       .width('100%')
       .height('100%')
-      .padding({ top: 3, bottom: 2, left: 4, right: 4 })
-      .justifyContent(FlexAlign.Center)
-      .alignItems(HorizontalAlign.Center)
       .backgroundColor(this.capBg())
       .border({
         width: {
@@ -114,14 +173,14 @@ export struct CockpitButton {
           bottom: this.pressed ? 1 : 4
         },
         color: {
-          top: this.capTopBevel(),
-          left: (this.active || this.isPrimary) ? '#25566E' : '#162A38',
-          right: (this.active || this.isPrimary) ? '#25566E' : '#162A38',
-          bottom: this.capBottomLip()
+          top: this.pressed ? '#050A0F' : this.borderAccent(),
+          left: this.resolvedLedMode() !== 'off' ? '#24526B' : '#1B3040',
+          right: this.resolvedLedMode() !== 'off' ? '#24526B' : '#1B3040',
+          bottom: this.pressed ? '#04080C' : '#03060A'
         }
       })
-      .translate({ x: 0, y: this.pressed ? 2 : 0 })
-      .scale({ x: this.pressed ? 0.975 : 1, y: this.pressed ? 0.975 : 1 })
+      .translate({ x: 0, y: this.pressed ? 2.5 : 0 })
+      .scale({ x: this.pressed ? 0.97 : 1, y: this.pressed ? 0.97 : 1 })
       .animation({ duration: 85, curve: Curve.EaseOut })
     }
     .width('100%')
@@ -130,7 +189,7 @@ export struct CockpitButton {
     .backgroundColor('#02060A')
     .border({
       width: 1,
-      color: this.pressed ? this.accent : ((this.active || this.isPrimary) ? '#1F4B63' : '#10212D')
+      color: this.pressed ? this.accent : '#10212D'
     })
     .onTouch((event: TouchEvent) => {
       if (event.type === TouchType.Down) {

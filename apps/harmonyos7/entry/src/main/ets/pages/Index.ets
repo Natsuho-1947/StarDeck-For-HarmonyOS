@@ -28,6 +28,7 @@ struct Index {
 
   private client: TelemetryClient | null = null;
   private flashTimer: number = -1;
+  private gearTimer: number = -1;
   private lastLocomotion: string = 'SEATED';
 
   aboutToAppear(): void {
@@ -77,6 +78,10 @@ struct Index {
     if (this.flashTimer !== -1) {
       clearInterval(this.flashTimer);
       this.flashTimer = -1;
+    }
+    if (this.gearTimer !== -1) {
+      clearTimeout(this.gearTimer);
+      this.gearTimer = -1;
     }
     if (this.client) {
       this.client.disconnect();
@@ -172,7 +177,17 @@ struct Index {
     let nextNv: boolean = v.ifcs.nightVision;
 
     if (actionId === 'toggle_gear') {
-      nextGear = v.gearState === 'RETRACTED' ? 'DEPLOYED' : 'RETRACTED';
+      if (this.gearTimer !== -1) {
+        clearTimeout(this.gearTimer);
+        this.gearTimer = -1;
+      }
+      const deploying: boolean = v.gearState === 'RETRACTED' || v.gearState === 'RETRACTING';
+      nextGear = deploying ? 'DEPLOYING' : 'RETRACTING';
+      const finalGear: string = deploying ? 'DEPLOYED' : 'RETRACTED';
+      this.gearTimer = setTimeout(() => {
+        this.gearTimer = -1;
+        this.finishOfflineGear(finalGear);
+      }, 1200);
     } else if (actionId === 'toggle_vtol') {
       nextVtol = v.vtolState === 'RETRACTED' ? 'DEPLOYED' : 'RETRACTED';
     } else if (actionId === 'toggle_lights') {
@@ -268,6 +283,35 @@ struct Index {
           levelPct: nextFaces.reduce((a: number, b: number) => a + b, 0) / nextFaces.length,
           facesPct: nextFaces
         },
+        powerBool: v.powerBool
+      },
+      weapons: this.frame.weapons,
+      powerGrid: this.frame.powerGrid,
+      actor: this.frame.actor
+    };
+  }
+
+  private finishOfflineGear(targetState: string): void {
+    const v = this.frame.vehicle;
+    this.frame = {
+      type: this.frame.type,
+      ts: Date.now(),
+      annunciators: this.frame.annunciators,
+      vehicle: {
+        name: v.name,
+        manufacturer: v.manufacturer,
+        healthPct: v.healthPct,
+        lightsOn: v.lightsOn,
+        doorsOpen: v.doorsOpen,
+        doorsLocked: v.doorsLocked,
+        masterMode: v.masterMode,
+        masterModeSpooled: v.masterModeSpooled,
+        gearState: targetState,
+        vtolState: v.vtolState,
+        flight: v.flight,
+        ifcs: v.ifcs,
+        quantum: v.quantum,
+        shields: v.shields,
         powerBool: v.powerBool
       },
       weapons: this.frame.weapons,
@@ -617,19 +661,19 @@ struct Index {
         .backgroundColor('#02070C')
         .border({ width: 1, color: '#143044' })
 
-        // Hero Speed Arc + compact 3x2 auxiliary readout grid
+        // Hero Speed Arc fills its full available space in BOTH landscape and portrait
         Row({ space: 8 }) {
           Column() {
             SpeedArcGauge({
               speedMps: this.frame.vehicle.flight.speedMps,
               scmMps: this.frame.vehicle.flight.scmMps,
               isNav: this.frame.vehicle.masterMode === 'NAV',
-              isQt: this.frame.vehicle.quantum.state === 'TRAVELING',
-              gaugeSize: this.isLandscape ? 176 : 140
+              isQt: this.frame.vehicle.quantum.state === 'TRAVELING'
             })
           }
-          .layoutWeight(1.18)
+          .layoutWeight(1.22)
           .height('100%')
+          .padding(2)
           .justifyContent(FlexAlign.Center)
           .alignItems(HorizontalAlign.Center)
 
@@ -822,16 +866,16 @@ struct Index {
         `HULL ${Math.round(this.frame.vehicle.healthPct)}% · ${this.frame.vehicle.shields.facesPct.length}F`
       )
       Row({ space: 8 }) {
-        // Hero Shield Wireframe Diagram
+        // Hero Shield Wireframe Diagram auto-scales to fill panel height & width
         Column() {
           ShieldWireframeGauge({
             facesPct: this.frame.vehicle.shields.facesPct,
-            hitFlash: this.frame.annunciators.hit === 'MAJOR_FLASHING',
-            gaugeSize: this.isLandscape ? 156 : 122
+            hitFlash: this.frame.annunciators.hit === 'MAJOR_FLASHING'
           })
         }
-        .layoutWeight(1.15)
+        .layoutWeight(1.2)
         .height('100%')
+        .padding(2)
         .justifyContent(FlexAlign.Center)
         .alignItems(HorizontalAlign.Center)
 
@@ -900,23 +944,26 @@ struct Index {
     .border({ width: 1, color: '#1B4358' })
   }
 
-  @Builder
-  TactileBtn(en: string, sub: string, active: boolean, accent: string, actionId: string) {
-    Column() {
-      CockpitButton({
-        title: en,
-        subtitle: sub,
-        active: active,
-        accent: accent,
-        titleSize: this.isLandscape ? 12.5 : 11,
-        subSize: 9.5,
-        onPress: () => {
-          this.handleAction(actionId);
-        }
-      })
+  private gearLedMode(): string {
+    const g: string = this.frame.vehicle.gearState;
+    if (g === 'DEPLOYING' || g === 'RETRACTING') {
+      return 'transition';
     }
-    .layoutWeight(1)
-    .height('100%')
+    if (g === 'DEPLOYED') {
+      return 'on';
+    }
+    return 'off';
+  }
+
+  private gearSubLabel(): string {
+    const g: string = this.frame.vehicle.gearState;
+    if (g === 'RETRACTED') {
+      return 'UP';
+    }
+    if (g === 'DEPLOYED') {
+      return 'DOWN';
+    }
+    return g;
   }
 
   @Builder
@@ -928,60 +975,165 @@ struct Index {
         Row({ space: 6 }) {
           Column({ space: 6 }) {
             Row({ space: 6 }) {
-              this.TactileBtn('GEAR', this.frame.vehicle.gearState === 'RETRACTED' ? 'UP' : (this.frame.vehicle.gearState === 'DEPLOYED' ? 'DOWN' : this.frame.vehicle.gearState), this.frame.vehicle.gearState !== 'RETRACTED', '#33C784', 'toggle_gear')
-              this.TactileBtn('VTOL', this.frame.vehicle.vtolState === 'DEPLOYED' ? 'ON' : 'OFF', this.frame.vehicle.vtolState === 'DEPLOYED', '#2DC4E4', 'toggle_vtol')
+              CockpitButton({
+                title: 'GEAR',
+                subtitle: this.gearSubLabel(),
+                active: this.frame.vehicle.gearState === 'DEPLOYED',
+                ledMode: this.gearLedMode(),
+                flashPhase: this.flashPhase,
+                accent: '#33C784',
+                titleSize: this.isLandscape ? 12.5 : 11,
+                subSize: 9.5,
+                onPress: () => { this.handleAction('toggle_gear'); }
+              }).layoutWeight(1).height('100%')
+
+              CockpitButton({
+                title: 'VTOL',
+                subtitle: this.frame.vehicle.vtolState === 'DEPLOYED' ? 'ON' : 'OFF',
+                active: this.frame.vehicle.vtolState === 'DEPLOYED',
+                ledMode: this.frame.vehicle.vtolState === 'DEPLOYED' ? 'on' : 'off',
+                accent: '#2DC4E4',
+                titleSize: this.isLandscape ? 12.5 : 11,
+                subSize: 9.5,
+                onPress: () => { this.handleAction('toggle_vtol'); }
+              }).layoutWeight(1).height('100%')
             }.layoutWeight(1).width('100%')
 
             Row({ space: 6 }) {
-              this.TactileBtn('LIGHTS', this.frame.vehicle.lightsOn ? 'ON' : 'OFF', this.frame.vehicle.lightsOn, '#2DC4E4', 'toggle_lights')
-              this.TactileBtn('NV', this.frame.vehicle.ifcs.nightVision ? 'ON' : 'OFF', this.frame.vehicle.ifcs.nightVision, '#33C784', 'toggle_nv')
+              CockpitButton({
+                title: 'LIGHTS',
+                subtitle: this.frame.vehicle.lightsOn ? 'ON' : 'OFF',
+                active: this.frame.vehicle.lightsOn,
+                ledMode: this.frame.vehicle.lightsOn ? 'on' : 'off',
+                accent: '#2DC4E4',
+                titleSize: this.isLandscape ? 12.5 : 11,
+                subSize: 9.5,
+                onPress: () => { this.handleAction('toggle_lights'); }
+              }).layoutWeight(1).height('100%')
+
+              CockpitButton({
+                title: 'NV',
+                subtitle: this.frame.vehicle.ifcs.nightVision ? 'ON' : 'OFF',
+                active: this.frame.vehicle.ifcs.nightVision,
+                ledMode: this.frame.vehicle.ifcs.nightVision ? 'on' : 'off',
+                accent: '#33C784',
+                titleSize: this.isLandscape ? 12.5 : 11,
+                subSize: 9.5,
+                onPress: () => { this.handleAction('toggle_nv'); }
+              }).layoutWeight(1).height('100%')
             }.layoutWeight(1).width('100%')
           }.layoutWeight(2).height('100%')
 
           // Large dedicated single-tap aerospace PING pushbutton
-          Column() {
-            CockpitButton({
-              title: 'PING',
-              subtitle: 'SCAN',
-              iconSymbol: '◎',
-              iconSize: 28,
-              titleSize: 15,
-              subSize: 9.5,
-              active: true,
-              accent: '#2DC4E4',
-              isPrimary: true,
-              onPress: () => {
-                this.handleAction('v_invoke_ping', 0);
-              }
-            })
-          }
-          .layoutWeight(1)
-          .height('100%')
+          CockpitButton({
+            title: 'PING',
+            subtitle: 'SCAN',
+            iconSymbol: '◎',
+            iconSize: 28,
+            titleSize: 15,
+            subSize: 9.5,
+            active: true,
+            ledMode: this.frame.annunciators.misl === 'MAJOR_FLASHING' ? 'alert' : 'on',
+            flashPhase: this.flashPhase,
+            accent: '#2DC4E4',
+            isPrimary: true,
+            onPress: () => { this.handleAction('v_invoke_ping', 0); }
+          }).layoutWeight(1).height('100%')
         }
         .layoutWeight(2)
         .width('100%')
 
         Row({ space: 6 }) {
-          this.TactileBtn('DOORS', this.frame.vehicle.doorsOpen ? 'OPEN' : 'SHUT', this.frame.vehicle.doorsOpen, '#E89A2C', 'toggle_doors')
-          this.TactileBtn('LOCK', this.frame.vehicle.doorsLocked ? 'LCKD' : 'FREE', this.frame.vehicle.doorsLocked, '#2DC4E4', 'toggle_lock')
-          this.TactileBtn('MODE', this.frame.vehicle.masterMode, true, this.masterModeColor(), 'cycle_master_mode')
+          CockpitButton({
+            title: 'DOORS',
+            subtitle: this.frame.vehicle.doorsOpen ? 'OPEN' : 'SHUT',
+            active: this.frame.vehicle.doorsOpen,
+            ledMode: this.frame.vehicle.doorsOpen ? 'warn' : 'off',
+            accent: '#E89A2C',
+            titleSize: this.isLandscape ? 12.5 : 11,
+            subSize: 9.5,
+            onPress: () => { this.handleAction('toggle_doors'); }
+          }).layoutWeight(1).height('100%')
+
+          CockpitButton({
+            title: 'LOCK',
+            subtitle: this.frame.vehicle.doorsLocked ? 'LCKD' : 'FREE',
+            active: this.frame.vehicle.doorsLocked,
+            ledMode: this.frame.vehicle.doorsLocked ? 'on' : 'off',
+            accent: '#2DC4E4',
+            titleSize: this.isLandscape ? 12.5 : 11,
+            subSize: 9.5,
+            onPress: () => { this.handleAction('toggle_lock'); }
+          }).layoutWeight(1).height('100%')
+
+          CockpitButton({
+            title: 'MODE',
+            subtitle: this.frame.vehicle.masterMode,
+            active: true,
+            ledMode: this.frame.vehicle.masterModeSpooled ? 'on' : 'transition',
+            flashPhase: this.flashPhase,
+            accent: this.masterModeColor(),
+            titleSize: this.isLandscape ? 12.5 : 11,
+            subSize: 9.5,
+            onPress: () => { this.handleAction('cycle_master_mode'); }
+          }).layoutWeight(1).height('100%')
         }
         .layoutWeight(1)
         .width('100%')
 
-        // IFCS toggles: single-line concise labels in portrait so zero squeezing
+        // IFCS toggles: direct CockpitButton instances with live LEDs
         Row({ space: 5 }) {
-          this.TactileBtn('CPL', this.isLandscape ? '耦合' : '', this.frame.vehicle.ifcs.coupled, '#2DC4E4', 'toggle_coupled')
-          this.TactileBtn('ESP', this.isLandscape ? '精度' : '', this.frame.vehicle.ifcs.esp, '#2DC4E4', 'toggle_esp')
-          this.TactileBtn('G-SAFE', this.isLandscape ? '保护' : '', this.frame.vehicle.ifcs.gSafe, '#2DC4E4', 'toggle_g_safe')
+          CockpitButton({
+            title: 'CPL', subtitle: this.isLandscape ? '耦合' : '',
+            active: this.frame.vehicle.ifcs.coupled,
+            ledMode: this.frame.vehicle.ifcs.coupled ? 'on' : 'off',
+            accent: '#2DC4E4', titleSize: this.isLandscape ? 12 : 11, subSize: 9,
+            onPress: () => { this.handleAction('toggle_coupled'); }
+          }).layoutWeight(1).height('100%')
+
+          CockpitButton({
+            title: 'ESP', subtitle: this.isLandscape ? '精度' : '',
+            active: this.frame.vehicle.ifcs.esp,
+            ledMode: this.frame.vehicle.ifcs.esp ? 'on' : 'off',
+            accent: '#2DC4E4', titleSize: this.isLandscape ? 12 : 11, subSize: 9,
+            onPress: () => { this.handleAction('toggle_esp'); }
+          }).layoutWeight(1).height('100%')
+
+          CockpitButton({
+            title: 'G-SAFE', subtitle: this.isLandscape ? '保护' : '',
+            active: this.frame.vehicle.ifcs.gSafe,
+            ledMode: this.frame.vehicle.ifcs.gSafe ? 'on' : 'off',
+            accent: '#2DC4E4', titleSize: this.isLandscape ? 12 : 11, subSize: 9,
+            onPress: () => { this.handleAction('toggle_g_safe'); }
+          }).layoutWeight(1).height('100%')
         }
         .layoutWeight(0.85)
         .width('100%')
 
         Row({ space: 5 }) {
-          this.TactileBtn('CRUISE', this.isLandscape ? '巡航' : '', this.frame.vehicle.ifcs.cruise, '#2DC4E4', 'toggle_cruise')
-          this.TactileBtn('LIM', this.isLandscape ? '限速' : '', this.frame.vehicle.ifcs.speedLimiter, '#2DC4E4', 'toggle_speed_limiter')
-          this.TactileBtn('PROX', this.isLandscape ? '防撞' : '', this.frame.vehicle.ifcs.proximityAssist, '#2DC4E4', 'toggle_proximity')
+          CockpitButton({
+            title: 'CRUISE', subtitle: this.isLandscape ? '巡航' : '',
+            active: this.frame.vehicle.ifcs.cruise,
+            ledMode: this.frame.vehicle.ifcs.cruise ? 'on' : 'off',
+            accent: '#2DC4E4', titleSize: this.isLandscape ? 12 : 11, subSize: 9,
+            onPress: () => { this.handleAction('toggle_cruise'); }
+          }).layoutWeight(1).height('100%')
+
+          CockpitButton({
+            title: 'LIM', subtitle: this.isLandscape ? '限速' : '',
+            active: this.frame.vehicle.ifcs.speedLimiter,
+            ledMode: this.frame.vehicle.ifcs.speedLimiter ? 'on' : 'off',
+            accent: '#2DC4E4', titleSize: this.isLandscape ? 12 : 11, subSize: 9,
+            onPress: () => { this.handleAction('toggle_speed_limiter'); }
+          }).layoutWeight(1).height('100%')
+
+          CockpitButton({
+            title: 'PROX', subtitle: this.isLandscape ? '防撞' : '',
+            active: this.frame.vehicle.ifcs.proximityAssist,
+            ledMode: this.frame.vehicle.ifcs.proximityAssist ? 'on' : 'off',
+            accent: '#2DC4E4', titleSize: this.isLandscape ? 12 : 11, subSize: 9,
+            onPress: () => { this.handleAction('toggle_proximity'); }
+          }).layoutWeight(1).height('100%')
         }
         .layoutWeight(0.85)
         .width('100%')
@@ -994,25 +1146,6 @@ struct Index {
     .height('100%')
     .backgroundColor('#060D15')
     .border({ width: 1, color: '#1B4358' })
-  }
-
-  @Builder
-  BreakerBtn(key: string, en: string, zh: string) {
-    Column() {
-      CockpitButton({
-        title: en,
-        subtitle: `${zh} · ${this.getPowerBool(key) ? 'ON' : 'OFF'}`,
-        active: this.getPowerBool(key),
-        accent: '#2DC4E4',
-        titleSize: 14,
-        subSize: 10.5,
-        onPress: () => {
-          this.handleTogglePowerBool(key);
-        }
-      })
-    }
-    .layoutWeight(1)
-    .height('100%')
   }
 
   @Builder
@@ -1035,19 +1168,21 @@ struct Index {
         this.PanelHeader('BREAKERS / 9路总开关', 'V1 BOOL')
         Column({ space: 6 }) {
           Row({ space: 6 }) {
-            this.BreakerBtn('powerplants', 'PWR PLT', '发电')
-            this.BreakerBtn('engines', 'ENG', '引擎')
-            this.BreakerBtn('weapons', 'WPN', '武器')
+            CockpitButton({ title: 'PWR PLT', subtitle: `发电 · ${this.frame.vehicle.powerBool.powerplants ? 'ON' : 'OFF'}`, active: this.frame.vehicle.powerBool.powerplants, ledMode: this.frame.vehicle.powerBool.powerplants ? 'on' : 'off', accent: '#33C784', titleSize: 14, subSize: 10.5, onPress: () => { this.handleTogglePowerBool('powerplants'); } }).layoutWeight(1).height('100%')
+            CockpitButton({ title: 'ENG', subtitle: `引擎 · ${this.frame.vehicle.powerBool.engines ? 'ON' : 'OFF'}`, active: this.frame.vehicle.powerBool.engines, ledMode: this.frame.vehicle.powerBool.engines ? 'on' : 'off', accent: '#2DC4E4', titleSize: 14, subSize: 10.5, onPress: () => { this.handleTogglePowerBool('engines'); } }).layoutWeight(1).height('100%')
+            CockpitButton({ title: 'WPN', subtitle: `武器 · ${this.frame.vehicle.powerBool.weapons ? 'ON' : 'OFF'}`, active: this.frame.vehicle.powerBool.weapons, ledMode: this.frame.vehicle.powerBool.weapons ? 'on' : 'off', accent: '#2DC4E4', titleSize: 14, subSize: 10.5, onPress: () => { this.handleTogglePowerBool('weapons'); } }).layoutWeight(1).height('100%')
           }.layoutWeight(1).width('100%')
+
           Row({ space: 6 }) {
-            this.BreakerBtn('coolers', 'COOL', '冷却')
-            this.BreakerBtn('lifeSupport', 'LIFE', '维生')
-            this.BreakerBtn('gravityGenerators', 'GRAV', '重力')
+            CockpitButton({ title: 'COOL', subtitle: `冷却 · ${this.frame.vehicle.powerBool.coolers ? 'ON' : 'OFF'}`, active: this.frame.vehicle.powerBool.coolers, ledMode: this.frame.vehicle.powerBool.coolers ? 'on' : 'transition', flashPhase: this.flashPhase, accent: '#2DC4E4', titleSize: 14, subSize: 10.5, onPress: () => { this.handleTogglePowerBool('coolers'); } }).layoutWeight(1).height('100%')
+            CockpitButton({ title: 'LIFE', subtitle: `维生 · ${this.frame.vehicle.powerBool.lifeSupport ? 'ON' : 'OFF'}`, active: this.frame.vehicle.powerBool.lifeSupport, ledMode: this.frame.vehicle.powerBool.lifeSupport ? 'on' : 'warn', accent: '#33C784', titleSize: 14, subSize: 10.5, onPress: () => { this.handleTogglePowerBool('lifeSupport'); } }).layoutWeight(1).height('100%')
+            CockpitButton({ title: 'GRAV', subtitle: `重力 · ${this.frame.vehicle.powerBool.gravityGenerators ? 'ON' : 'OFF'}`, active: this.frame.vehicle.powerBool.gravityGenerators, ledMode: this.frame.vehicle.powerBool.gravityGenerators ? 'on' : 'off', accent: '#2DC4E4', titleSize: 14, subSize: 10.5, onPress: () => { this.handleTogglePowerBool('gravityGenerators'); } }).layoutWeight(1).height('100%')
           }.layoutWeight(1).width('100%')
+
           Row({ space: 6 }) {
-            this.BreakerBtn('sensors', 'RADR', '雷达')
-            this.BreakerBtn('shieldGenerators', 'SHLD G', '盾源')
-            this.BreakerBtn('shieldEmitters', 'SHLD E', '盾发')
+            CockpitButton({ title: 'RADR', subtitle: `雷达 · ${this.frame.vehicle.powerBool.sensors ? 'ON' : 'OFF'}`, active: this.frame.vehicle.powerBool.sensors, ledMode: this.frame.vehicle.powerBool.sensors ? 'on' : 'off', accent: '#2DC4E4', titleSize: 14, subSize: 10.5, onPress: () => { this.handleTogglePowerBool('sensors'); } }).layoutWeight(1).height('100%')
+            CockpitButton({ title: 'SHLD G', subtitle: `盾源 · ${this.frame.vehicle.powerBool.shieldGenerators ? 'ON' : 'OFF'}`, active: this.frame.vehicle.powerBool.shieldGenerators, ledMode: this.frame.vehicle.powerBool.shieldGenerators ? 'on' : 'off', accent: '#2DC4E4', titleSize: 14, subSize: 10.5, onPress: () => { this.handleTogglePowerBool('shieldGenerators'); } }).layoutWeight(1).height('100%')
+            CockpitButton({ title: 'SHLD E', subtitle: `盾发 · ${this.frame.vehicle.powerBool.shieldEmitters ? 'ON' : 'OFF'}`, active: this.frame.vehicle.powerBool.shieldEmitters, ledMode: this.frame.vehicle.powerBool.shieldEmitters ? 'on' : 'off', accent: '#2DC4E4', titleSize: 14, subSize: 10.5, onPress: () => { this.handleTogglePowerBool('shieldEmitters'); } }).layoutWeight(1).height('100%')
           }.layoutWeight(1).width('100%')
         }
         .layoutWeight(1).width('100%').padding(8)
