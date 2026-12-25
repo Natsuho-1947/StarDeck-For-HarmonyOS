@@ -285,10 +285,16 @@ def map_proto_frame_to_v2(
         if _has(st, "quantum_travel"):
             qt = st.quantum_travel
             dest_name = getattr(qt.destination, "display_name", "") if _has(qt, "destination") else ""
+            raw_qt_state = int(getattr(qt, "state", 0) or 0)
+            spool_pct = _pct(getattr(qt, "spool_ratio", 0.0))
+            calib_pct = _pct(getattr(qt, "calibration_ratio", 0.0))
+            qt_state = _enum_name(_QT_STATE_MAP, raw_qt_state, "OFF")
+            if qt_state == "OFF" and (spool_pct > 0.0 or calib_pct > 0.0):
+                qt_state = "ALIGNING"
             vehicle["quantum"] = {
-                "state": _enum_name(_QT_STATE_MAP, getattr(qt, "state", 0), "OFF"),
-                "spoolPct": _pct(getattr(qt, "spool_ratio", 0.0)),
-                "calibrationPct": _pct(getattr(qt, "calibration_ratio", 0.0)),
+                "state": qt_state,
+                "spoolPct": spool_pct,
+                "calibrationPct": calib_pct,
                 "destination": dest_name,
                 "etaSec": round(float(getattr(qt, "eta_seconds", 0.0) or 0.0), 1),
                 "remainingDistanceM": round(float(getattr(qt, "remaining_distance_m", 0.0) or 0.0), 0),
@@ -505,6 +511,8 @@ class StarCitizenGrpcSource:
         self._last_contract: dict[str, Any] = {}
         self._latest_frame: dict[str, Any] | None = None
         self._last_actions_refresh: float = 0.0
+        self._last_qt_diag: tuple[Any, ...] | None = None
+        self._logged_vitals_once: bool = False
 
     @property
     def capabilities(self) -> dict[str, bool]:
@@ -587,11 +595,51 @@ class StarCitizenGrpcSource:
                     if self._stop.is_set():
                         break
                     mapped = map_proto_frame_to_v2(resp, self._last_contract)
+                    self._log_diagnostics(resp, mapped)
                     with self._lock:
                         self._latest_frame = mapped
             except Exception as exc:
                 logger.warning("TelemetryStream disconnected (%s). Retrying in 2s...", exc)
                 time.sleep(2.0)
+
+    def _log_diagnostics(self, resp: Any, mapped: dict[str, Any]) -> None:
+        # Log QT state transitions once per change so live SC quirks are visible without spam
+        has_qt = _has(resp, "vehicle") and _has(resp.vehicle, "state") and _has(resp.vehicle.state, "quantum_travel")
+        raw_qt_state = int(getattr(resp.vehicle.state.quantum_travel, "state", -1)) if has_qt else -1
+        q = mapped["vehicle"]["quantum"]
+        qt_sig = (
+            has_qt,
+            raw_qt_state,
+            mapped["vehicle"]["masterMode"],
+            mapped["actor"]["operatorMode"],
+            q["state"],
+            int(q["spoolPct"] // 25),
+            int(q["calibrationPct"] // 25),
+        )
+        if qt_sig != self._last_qt_diag:
+            self._last_qt_diag = qt_sig
+            logger.info(
+                "[QT] has_qt=%s raw_state=%d mapped=%s master=%s op=%s spool=%.1f%% calib=%.1f%%",
+                has_qt,
+                raw_qt_state,
+                q["state"],
+                mapped["vehicle"]["masterMode"],
+                mapped["actor"]["operatorMode"],
+                q["spoolPct"],
+                q["calibrationPct"],
+            )
+        if not self._logged_vitals_once and _has(resp, "actor") and _has(resp.actor, "vitals"):
+            self._logged_vitals_once = True
+            vt = resp.actor.vitals
+            logger.info(
+                "[VITALS] hp=%.1f/%.1f o2=%.1f/%.1f hr=%.1f temp=%.1f",
+                float(getattr(getattr(vt, "health", None), "current", 0.0) or 0.0),
+                float(getattr(getattr(vt, "health", None), "max", 0.0) or 0.0),
+                float(getattr(getattr(vt, "oxygen", None), "current", 0.0) or 0.0),
+                float(getattr(getattr(vt, "oxygen", None), "max", 0.0) or 0.0),
+                float(getattr(vt, "heart_rate", 0.0) or 0.0),
+                float(getattr(getattr(vt, "body_temperature", None), "current", 0.0) or 0.0),
+            )
 
     def _resolve_action(self, action_id: str) -> str:
         with self._lock:

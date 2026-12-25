@@ -230,6 +230,21 @@ class TestBridgeV2Contract(unittest.TestCase):
         self.assertFalse(ok_cool)
         self.assertIn("unsupported_in_sc_v1", msg_cool)
 
+    def test_qt_spool_ratio_promotes_off_to_aligning(self) -> None:
+        from grpc_adapter import map_proto_frame_to_v2
+
+        fake_resp = SimpleNamespace(
+            vehicle=SimpleNamespace(
+                state=SimpleNamespace(
+                    name="Test Ship",
+                    quantum_travel=SimpleNamespace(state=1, spool_ratio=0.45, calibration_ratio=0.0),
+                )
+            )
+        )
+        out = map_proto_frame_to_v2(fake_resp, {})
+        self.assertEqual(out["vehicle"]["quantum"]["state"], "ALIGNING")
+        self.assertEqual(out["vehicle"]["quantum"]["spoolPct"], 45.0)
+
 
 if __name__ == "__main__":
     unittest.main()
