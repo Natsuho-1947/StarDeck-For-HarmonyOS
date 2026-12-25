@@ -243,17 +243,17 @@ export function createDebugShipFrame(presetIndex: number): TelemetryFrame {
     defense: { shieldPct: 92.0, shieldRegenPctPerSec: 5.2, shieldState: 'ONLINE', armorPct: 96.5, hullPct: 100 },
     power: {
       totalBudget: 14,
-      usedBudget: 14,
+      usedBudget: 12,
       pool: [
-        { id: 'weapons', label: '武器', current: 3, baseRequired: 1, max: 4, tempPct: 38, healthPct: 100, powered: true },
-        { id: 'shields', label: '护盾', current: 4, baseRequired: 2, max: 6, tempPct: 45, healthPct: 99, powered: true },
+        { id: 'weapons', label: '武器', current: 2, baseRequired: 1, max: 4, tempPct: 34, healthPct: 100, powered: true },
+        { id: 'shields', label: '护盾', current: 3, baseRequired: 2, max: 6, tempPct: 40, healthPct: 99, powered: true },
         { id: 'thrusters', label: '推进', current: 3, baseRequired: 1, max: 4, tempPct: 42, healthPct: 100, powered: true },
         { id: 'coolers', label: '冷却器', current: 2, baseRequired: 1, max: 3, tempPct: 29, healthPct: 100, powered: true },
         { id: 'radar', label: '雷达', current: 1, baseRequired: 1, max: 2, tempPct: 26, healthPct: 100, powered: true },
         { id: 'quantum', label: '量子引擎', current: 1, baseRequired: 1, max: 3, tempPct: 24, healthPct: 100, powered: true }
       ]
     },
-    engineering: { fusesOk: 3, fusesTotal: 3, coolantTempPct: 34, powerDrawPct: 100, alerts: [] },
+    engineering: { fusesOk: 3, fusesTotal: 3, coolantTempPct: 33, powerDrawPct: 86, alerts: [] },
     vitals: { healthPct: 100, oxygenPct: 98, crimeStat: 0 }
   };
 }

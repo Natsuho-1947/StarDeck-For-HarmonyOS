@@ -59,8 +59,8 @@ def _build_ship_presets() -> list[dict[str, Any]]:
             "fuses_total": 3,
             "scm_base": 230.0,
             "pools": [
-                PipPool(id="weapons", label="武器", current=3, base_required=1, max_pips=4, temp_pct=33.0),
-                PipPool(id="shields", label="护盾", current=4, base_required=2, max_pips=6, temp_pct=42.0),
+                PipPool(id="weapons", label="武器", current=2, base_required=1, max_pips=4, temp_pct=31.0),
+                PipPool(id="shields", label="护盾", current=3, base_required=2, max_pips=6, temp_pct=39.0),
                 PipPool(id="thrusters", label="推进", current=3, base_required=1, max_pips=4, temp_pct=38.0),
                 PipPool(id="coolers", label="冷却器", current=2, base_required=1, max_pips=3, temp_pct=29.0),
                 PipPool(id="radar", label="雷达", current=1, base_required=1, max_pips=2, temp_pct=26.0),

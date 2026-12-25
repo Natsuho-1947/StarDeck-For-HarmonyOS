@@ -8,6 +8,7 @@ export struct PowerPipsPanel {
   @Prop canControl: boolean = false;
   @Prop isDebugMode: boolean = false;
   onSetPip: (poolId: string, target: number) => void = (_poolId: string, _target: number) => {};
+  onAdjustPip: (poolId: string, delta: number) => void = (_poolId: string, _delta: number) => {};
 
   private buildIndices(maxPips: number): number[] {
     const out: number[] = [];
@@ -35,6 +36,18 @@ export struct PowerPipsPanel {
   private remainingBudget(): number {
     const left: number = this.totalBudget - this.usedBudget;
     return left > 0 ? left : 0;
+  }
+
+  private rowKey(pool: PipPoolItem): string {
+    const rem: number = this.remainingBudget() > 0 ? 1 : 0;
+    const ctrl: number = this.canControl ? 1 : 0;
+    return `${pool.id}-${pool.max}-${pool.current}-${pool.powered ? 1 : 0}-${Math.round(pool.tempPct)}-${rem}-${ctrl}`;
+  }
+
+  private pipKey(pool: PipPoolItem, level: number): string {
+    const active: number = level <= pool.current ? 1 : 0;
+    const hot: number = pool.tempPct >= 72 ? 1 : 0;
+    return `${pool.id}-${pool.max}-${level}-${active}-${hot}`;
   }
 
   build() {
@@ -92,7 +105,7 @@ export struct PowerPipsPanel {
             .width('100%')
 
             // Left: adaptive pip bar (scales smoothly from 2 up to 12+ pips)
-            // Right: dedicated - / + stepper buttons for error-free touch control
+            // Right: dedicated - / + stepper buttons using delta to avoid stale closures
             Row({ space: 8 }) {
               Row({ space: pool.max > 8 ? 3 : 5 }) {
                 ForEach(this.buildIndices(pool.max), (level: number) => {
@@ -112,7 +125,7 @@ export struct PowerPipsPanel {
                       const nextTarget: number = (level === pool.current && level > 0) ? level - 1 : level;
                       this.onSetPip(pool.id, nextTarget);
                     })
-                }, (level: number) => `${pool.id}-${pool.max}-${level}`)
+                }, (level: number) => this.pipKey(pool, level))
               }
               .layoutWeight(1)
               .alignItems(VerticalAlign.Center)
@@ -130,9 +143,7 @@ export struct PowerPipsPanel {
                     .borderRadius(9)
                     .border({ width: 1, color: pool.current > 0 ? '#334155' : '#18202C' })
                     .onClick(() => {
-                      if (pool.current > 0) {
-                        this.onSetPip(pool.id, pool.current - 1);
-                      }
+                      this.onAdjustPip(pool.id, -1);
                     })
 
                   Button('+')
@@ -149,9 +160,7 @@ export struct PowerPipsPanel {
                       color: (pool.current < pool.max && this.remainingBudget() > 0) ? '#FFFFFF' : '#18202C'
                     })
                     .onClick(() => {
-                      if (pool.current < pool.max && this.remainingBudget() > 0) {
-                        this.onSetPip(pool.id, pool.current + 1);
-                      }
+                      this.onAdjustPip(pool.id, 1);
                     })
                 }
               }
@@ -164,7 +173,7 @@ export struct PowerPipsPanel {
           .backgroundColor('#090C12')
           .borderRadius(12)
           .border({ width: 1, color: '#1E2633' })
-        }, (pool: PipPoolItem) => `${pool.id}-${pool.max}`)
+        }, (pool: PipPoolItem) => this.rowKey(pool))
       }
       .width('100%')
 

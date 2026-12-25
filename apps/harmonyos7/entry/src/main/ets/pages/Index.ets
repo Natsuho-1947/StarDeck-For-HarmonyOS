@@ -77,6 +77,34 @@ struct Index {
     }
   }
 
+  private handleAdjustPip(poolId: string, delta: number): void {
+    let current: number = 0;
+    let maxPips: number = 0;
+    let found: boolean = false;
+    for (let i = 0; i < this.frame.power.pool.length; i++) {
+      const p: PipPoolItem = this.frame.power.pool[i];
+      if (p.id === poolId) {
+        current = p.current;
+        maxPips = p.max;
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      return;
+    }
+    const target: number = current + delta;
+    if (target < 0) {
+      this.lastFeedback = `[DEBUG] 已到达最小 0 格`;
+      return;
+    }
+    if (target > maxPips) {
+      this.lastFeedback = `[DEBUG] 已到达该配件上限 ${maxPips} 格`;
+      return;
+    }
+    this.handleSetPip(poolId, target);
+  }
+
   private handleSetPip(poolId: string, target: number): void {
     if (this.connStatus === 'CONNECTED' && this.client) {
       this.client.setPip(poolId, target);
@@ -693,6 +721,9 @@ struct Index {
                   isDebugMode: this.debugMode,
                   onSetPip: (poolId: string, target: number) => {
                     this.handleSetPip(poolId, target);
+                  },
+                  onAdjustPip: (poolId: string, delta: number) => {
+                    this.handleAdjustPip(poolId, delta);
                   }
                 })
               }
@@ -711,6 +742,9 @@ struct Index {
               isDebugMode: this.debugMode,
               onSetPip: (poolId: string, target: number) => {
                 this.handleSetPip(poolId, target);
+              },
+              onAdjustPip: (poolId: string, delta: number) => {
+                this.handleAdjustPip(poolId, delta);
               }
             })
             this.ActionsCard()

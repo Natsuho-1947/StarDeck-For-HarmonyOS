@@ -53,20 +53,26 @@ class TestBridgeContract(unittest.TestCase):
         self.assertEqual(self.source.total_budget, 32)
 
     def test_set_pip_enforces_budget_and_shield_offline(self) -> None:
-        # Sabre: budget=14, current sum=14 -> increasing shields from 4 to 5 exceeds budget
+        # Sabre: budget=14, current sum=12 -> shields can rise from 3 to 5 immediately
+        ok_first = handle_client_command(
+            self.source, {"type": "set_pip", "reqId": "r0", "poolId": "shields", "target": 5}
+        )
+        self.assertTrue(ok_first["ok"])
+
+        # Now sum=14 (full) -> increasing weapons from 2 to 3 exceeds budget
         over = handle_client_command(
-            self.source, {"type": "set_pip", "reqId": "r1", "poolId": "shields", "target": 5}
+            self.source, {"type": "set_pip", "reqId": "r1", "poolId": "weapons", "target": 3}
         )
         self.assertFalse(over["ok"])
         self.assertEqual(over["message"], "budget_exceeded")
 
-        # Free 1 pip from weapons (3->2), then shields can rise (4->5)
+        # Free 1 pip from weapons (2->1), then shields can rise (5->6)
         free = handle_client_command(
-            self.source, {"type": "set_pip", "reqId": "r2", "poolId": "weapons", "target": 2}
+            self.source, {"type": "set_pip", "reqId": "r2", "poolId": "weapons", "target": 1}
         )
         self.assertTrue(free["ok"])
         ok = handle_client_command(
-            self.source, {"type": "set_pip", "reqId": "r3", "poolId": "shields", "target": 5}
+            self.source, {"type": "set_pip", "reqId": "r3", "poolId": "shields", "target": 6}
         )
         self.assertTrue(ok["ok"])
 
