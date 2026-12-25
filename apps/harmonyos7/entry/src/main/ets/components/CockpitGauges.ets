@@ -78,7 +78,7 @@ export struct SpeedArcGauge {
     this.ctx.beginPath();
     this.ctx.arc(cx, cy, r, startRad, startRad + sweepRad, false);
     this.ctx.strokeStyle = 'rgba(45,196,228,0.16)';
-    this.ctx.lineWidth = 6;
+    this.ctx.lineWidth = Math.max(6, Math.round(w * 0.055));
     this.ctx.lineCap = 'butt';
     this.ctx.stroke();
 
@@ -88,7 +88,7 @@ export struct SpeedArcGauge {
     this.ctx.beginPath();
     this.ctx.arc(cx, cy, r, startRad, startRad + sweepRad * ratio, false);
     this.ctx.strokeStyle = this.isNav ? '#33C784' : '#2DC4E4';
-    this.ctx.lineWidth = 6;
+    this.ctx.lineWidth = Math.max(6, Math.round(w * 0.055));
     this.ctx.stroke();
 
     // Center readout in exact same coordinate space
@@ -148,7 +148,7 @@ export struct ShieldWireframeGauge {
     this.ctx.beginPath();
     this.ctx.arc(cx, cy, r, s, e, false);
     this.ctx.strokeStyle = col;
-    this.ctx.lineWidth = 4.5;
+    this.ctx.lineWidth = Math.max(5, Math.round(cx * 0.095));
     this.ctx.stroke();
   }
 
@@ -171,7 +171,7 @@ export struct ShieldWireframeGauge {
     this.ctx.beginPath();
     this.ctx.arc(cx, cy, r, 0, Math.PI * 2);
     this.ctx.strokeStyle = 'rgba(45,196,228,0.14)';
-    this.ctx.lineWidth = 4.5;
+    this.ctx.lineWidth = Math.max(5, Math.round(w * 0.048));
     this.ctx.stroke();
 
     // Adaptive shield faces: 1 (bubble), 2 (front/back), 4 (quadrant)

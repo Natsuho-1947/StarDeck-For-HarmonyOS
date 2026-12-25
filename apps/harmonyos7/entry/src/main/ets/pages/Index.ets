@@ -616,109 +616,116 @@ struct Index {
         .backgroundColor('#02070C')
         .border({ width: 1, color: '#143044' })
 
-        // Speed arc + 3x2 rich data grid (ALT / RAD / VSI / G / ATM / ROLE)
-        Row({ space: 10 }) {
-          SpeedArcGauge({
-            speedMps: this.frame.vehicle.flight.speedMps,
-            scmMps: this.frame.vehicle.flight.scmMps,
-            isNav: this.frame.vehicle.masterMode === 'NAV',
-            isQt: this.frame.vehicle.quantum.state === 'TRAVELING',
-            gaugeSize: this.isLandscape ? 132 : 112
-          })
-
-          Column({ space: 6 }) {
-            Row({ space: 6 }) {
-              Column({ space: 2 }) {
-                Text('ALT 海高').fontSize(10).fontColor('#5B8FA6')
-                Text(`${Math.round(this.frame.vehicle.flight.altitudeM)}m`).fontSize(16).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
-              }
-              .layoutWeight(1).height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Start).padding({ left: 8, right: 6 })
-              .backgroundColor('#03080D').border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
-
-              Column({ space: 2 }) {
-                Text('RAD 雷高').fontSize(10).fontColor('#5B8FA6')
-                Text(`${Math.round(this.frame.vehicle.flight.radarAltitudeM)}m`).fontSize(16).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
-              }
-              .layoutWeight(1).height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Start).padding({ left: 8, right: 6 })
-              .backgroundColor('#03080D').border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
-            }
-            .layoutWeight(1).width('100%')
-
-            Row({ space: 6 }) {
-              Column({ space: 2 }) {
-                Text('VSI 升降').fontSize(10).fontColor('#5B8FA6')
-                Text(`${this.frame.vehicle.flight.vsiMps >= 0 ? '+' : ''}${this.frame.vehicle.flight.vsiMps.toFixed(1)}`)
-                  .fontSize(16).fontWeight(FontWeight.Bold).fontColor('#5CD9A2')
-              }
-              .layoutWeight(1).height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Start).padding({ left: 8, right: 6 })
-              .backgroundColor('#03080D').border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
-
-              Column({ space: 2 }) {
-                Text('G / PEAK').fontSize(10).fontColor('#5B8FA6')
-                Text(`${this.frame.vehicle.flight.gCurrent.toFixed(1)}/${this.frame.vehicle.flight.gPeak.toFixed(1)}`)
-                  .fontSize(16).fontWeight(FontWeight.Bold).fontColor('#F0AD4E')
-              }
-              .layoutWeight(1).height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Start).padding({ left: 8, right: 6 })
-              .backgroundColor('#03080D').border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
-            }
-            .layoutWeight(1).width('100%')
-
-            Row({ space: 6 }) {
-              Column({ space: 2 }) {
-                Text('ATM 大气').fontSize(10).fontColor('#5B8FA6')
-                Text(`${this.frame.vehicle.flight.atmosphericDensity.toFixed(2)}`)
-                  .fontSize(15).fontWeight(FontWeight.Bold).fontColor('#BEEBF5')
-              }
-              .layoutWeight(1).height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Start).padding({ left: 8, right: 6 })
-              .backgroundColor('#03080D').border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
-
-              Column({ space: 2 }) {
-                Text('ROLE 岗位').fontSize(10).fontColor('#5B8FA6')
-                Text(this.frame.actor.crewRole)
-                  .fontSize(15).fontWeight(FontWeight.Bold).fontColor('#2DC4E4')
-              }
-              .layoutWeight(1).height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Start).padding({ left: 8, right: 6 })
-              .backgroundColor('#03080D').border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
-            }
-            .layoutWeight(1).width('100%')
+        // Hero Speed Arc + compact 3x2 auxiliary readout grid
+        Row({ space: 8 }) {
+          Column() {
+            SpeedArcGauge({
+              speedMps: this.frame.vehicle.flight.speedMps,
+              scmMps: this.frame.vehicle.flight.scmMps,
+              isNav: this.frame.vehicle.masterMode === 'NAV',
+              isQt: this.frame.vehicle.quantum.state === 'TRAVELING',
+              gaugeSize: this.isLandscape ? 176 : 140
+            })
           }
-          .layoutWeight(1).height('100%')
+          .layoutWeight(1.18)
+          .height('100%')
+          .justifyContent(FlexAlign.Center)
+          .alignItems(HorizontalAlign.Center)
+
+          Column({ space: 4 }) {
+            Row({ space: 4 }) {
+              Column({ space: 1 }) {
+                Text('ALT 海高').fontSize(9).fontColor('#5B8FA6')
+                Text(`${Math.round(this.frame.vehicle.flight.altitudeM)}m`).fontSize(13).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
+              }
+              .layoutWeight(1).justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Start).padding({ left: 6, right: 4, top: 4, bottom: 4 })
+              .backgroundColor('#03080D').border({ width: { left: 2, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
+
+              Column({ space: 1 }) {
+                Text('RAD 雷高').fontSize(9).fontColor('#5B8FA6')
+                Text(`${Math.round(this.frame.vehicle.flight.radarAltitudeM)}m`).fontSize(13).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
+              }
+              .layoutWeight(1).justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Start).padding({ left: 6, right: 4, top: 4, bottom: 4 })
+              .backgroundColor('#03080D').border({ width: { left: 2, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
+            }
+            .width('100%')
+
+            Row({ space: 4 }) {
+              Column({ space: 1 }) {
+                Text('VSI 升降').fontSize(9).fontColor('#5B8FA6')
+                Text(`${this.frame.vehicle.flight.vsiMps >= 0 ? '+' : ''}${this.frame.vehicle.flight.vsiMps.toFixed(1)}`)
+                  .fontSize(13).fontWeight(FontWeight.Bold).fontColor('#5CD9A2')
+              }
+              .layoutWeight(1).justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Start).padding({ left: 6, right: 4, top: 4, bottom: 4 })
+              .backgroundColor('#03080D').border({ width: { left: 2, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
+
+              Column({ space: 1 }) {
+                Text('G / PEAK').fontSize(9).fontColor('#5B8FA6')
+                Text(`${this.frame.vehicle.flight.gCurrent.toFixed(1)}/${this.frame.vehicle.flight.gPeak.toFixed(1)}`)
+                  .fontSize(13).fontWeight(FontWeight.Bold).fontColor('#F0AD4E')
+              }
+              .layoutWeight(1).justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Start).padding({ left: 6, right: 4, top: 4, bottom: 4 })
+              .backgroundColor('#03080D').border({ width: { left: 2, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
+            }
+            .width('100%')
+
+            Row({ space: 4 }) {
+              Column({ space: 1 }) {
+                Text('ATM 大气').fontSize(9).fontColor('#5B8FA6')
+                Text(`${this.frame.vehicle.flight.atmosphericDensity.toFixed(2)}`)
+                  .fontSize(13).fontWeight(FontWeight.Bold).fontColor('#BEEBF5')
+              }
+              .layoutWeight(1).justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Start).padding({ left: 6, right: 4, top: 4, bottom: 4 })
+              .backgroundColor('#03080D').border({ width: { left: 2, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
+
+              Column({ space: 1 }) {
+                Text('ROLE 岗位').fontSize(9).fontColor('#5B8FA6')
+                Text(this.frame.actor.crewRole)
+                  .fontSize(12).fontWeight(FontWeight.Bold).fontColor('#2DC4E4')
+              }
+              .layoutWeight(1).justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Start).padding({ left: 6, right: 4, top: 4, bottom: 4 })
+              .backgroundColor('#03080D').border({ width: { left: 2, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
+            }
+            .width('100%')
+          }
+          .layoutWeight(0.82)
+          .justifyContent(FlexAlign.Center)
         }
         .layoutWeight(1)
         .width('100%')
         .alignItems(VerticalAlign.Center)
 
-        // Segmented HYD / QTF / BST bars
-        Row({ space: 6 }) {
-          Column({ space: 4 }) {
+        // Compact segmented HYD / QTF / BST bars
+        Row({ space: 5 }) {
+          Column({ space: 3 }) {
             Row() {
-              Text('HYD 氢燃料').fontSize(10).fontColor('#6CA4BA')
+              Text('HYD').fontSize(9.5).fontColor('#6CA4BA')
               Blank()
-              Text(`${Math.round(this.frame.vehicle.flight.hydrogenPct)}%`).fontSize(12).fontWeight(FontWeight.Bold).fontColor('#BEEBF5')
+              Text(`${Math.round(this.frame.vehicle.flight.hydrogenPct)}%`).fontSize(11).fontWeight(FontWeight.Bold).fontColor('#BEEBF5')
             }.width('100%')
-            SegmentedHudBar({ percent: this.frame.vehicle.flight.hydrogenPct, segments: 10, barColor: '#2DC4E4', barHeight: 8 })
+            SegmentedHudBar({ percent: this.frame.vehicle.flight.hydrogenPct, segments: 10, barColor: '#2DC4E4', barHeight: 6 })
           }
-          .layoutWeight(1).padding(7).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
+          .layoutWeight(1).padding(5).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
 
-          Column({ space: 4 }) {
+          Column({ space: 3 }) {
             Row() {
-              Text('QTF 量子').fontSize(10).fontColor('#6CA4BA')
+              Text('QTF').fontSize(9.5).fontColor('#6CA4BA')
               Blank()
-              Text(`${Math.round(this.frame.vehicle.flight.quantumPct)}%`).fontSize(12).fontWeight(FontWeight.Bold).fontColor('#BEEBF5')
+              Text(`${Math.round(this.frame.vehicle.flight.quantumPct)}%`).fontSize(11).fontWeight(FontWeight.Bold).fontColor('#BEEBF5')
             }.width('100%')
-            SegmentedHudBar({ percent: this.frame.vehicle.flight.quantumPct, segments: 10, barColor: '#38AEE8', barHeight: 8 })
+            SegmentedHudBar({ percent: this.frame.vehicle.flight.quantumPct, segments: 10, barColor: '#38AEE8', barHeight: 6 })
           }
-          .layoutWeight(1).padding(7).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
+          .layoutWeight(1).padding(5).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
 
-          Column({ space: 4 }) {
+          Column({ space: 3 }) {
             Row() {
-              Text('BST 加力').fontSize(10).fontColor('#A87A2A')
+              Text('BST').fontSize(9.5).fontColor('#A87A2A')
               Blank()
-              Text(`${Math.round(this.frame.vehicle.flight.boostReservesPct)}%`).fontSize(12).fontWeight(FontWeight.Bold).fontColor('#F0AD4E')
+              Text(`${Math.round(this.frame.vehicle.flight.boostReservesPct)}%`).fontSize(11).fontWeight(FontWeight.Bold).fontColor('#F0AD4E')
             }.width('100%')
-            SegmentedHudBar({ percent: this.frame.vehicle.flight.boostReservesPct, segments: 10, barColor: '#E89A2C', barHeight: 8 })
+            SegmentedHudBar({ percent: this.frame.vehicle.flight.boostReservesPct, segments: 10, barColor: '#E89A2C', barHeight: 6 })
           }
-          .layoutWeight(1).padding(7).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
+          .layoutWeight(1).padding(5).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
         }
         .width('100%')
       }
@@ -753,9 +760,9 @@ struct Index {
         this.frame.vehicle.quantum.state,
         this.frame.vehicle.quantum.state === 'TRAVELING' ? '#2DC4E4' : (this.frame.vehicle.quantum.state === 'ALIGNING' ? '#E89A2C' : '#528096')
       )
-      Column({ space: 8 }) {
+      Column({ space: 5 }) {
         // 5-stage quantum state strip
-        Row({ space: 4 }) {
+        Row({ space: 3 }) {
           this.QuantumStatePill('OFF', this.frame.vehicle.quantum.state === 'OFF', '#64748B')
           this.QuantumStatePill('IDLE', this.frame.vehicle.quantum.state === 'IDLE', '#33C784')
           this.QuantumStatePill('ALIGN', this.frame.vehicle.quantum.state === 'ALIGNING', '#E89A2C')
@@ -764,41 +771,41 @@ struct Index {
         }.width('100%')
 
         Row() {
-          Column({ space: 2 }) {
-            Text('NAV TARGET 目的地').fontSize(10).fontColor('#5B8FA6')
+          Column({ space: 1 }) {
+            Text('NAV TARGET').fontSize(9).fontColor('#5B8FA6')
             Text(this.frame.vehicle.quantum.destination.length > 0 ? this.frame.vehicle.quantum.destination : 'NO LOCK')
-              .fontSize(18).fontWeight(FontWeight.Bold).fontColor('#D8F5FC').maxLines(1)
+              .fontSize(15).fontWeight(FontWeight.Bold).fontColor('#D8F5FC').maxLines(1)
           }.alignItems(HorizontalAlign.Start)
           Blank()
-          Column({ space: 2 }) {
-            Text(this.frame.vehicle.quantum.state === 'TRAVELING' ? 'ETA 到达' : 'DIST 距离').fontSize(10).fontColor('#5B8FA6')
+          Column({ space: 1 }) {
+            Text(this.frame.vehicle.quantum.state === 'TRAVELING' ? 'ETA' : 'DIST').fontSize(9).fontColor('#5B8FA6')
             Text(this.frame.vehicle.quantum.state === 'TRAVELING'
               ? `${Math.round(this.frame.vehicle.quantum.etaSec)}s`
               : `${(this.frame.vehicle.quantum.remainingDistanceM / 1000000000).toFixed(1)}M km`)
-              .fontSize(18).fontWeight(FontWeight.Bold)
+              .fontSize(15).fontWeight(FontWeight.Bold)
               .fontColor(this.frame.vehicle.quantum.state === 'TRAVELING' ? '#2DC4E4' : '#BEEBF5')
           }.alignItems(HorizontalAlign.End)
-        }.width('100%').padding({ top: 4, bottom: 4 })
+        }.width('100%')
 
         Blank()
 
-        Row({ space: 8 }) {
-          Text('SPOOL 充能').width(64).fontSize(10.5).fontColor('#6CA4BA')
-          SegmentedHudBar({ percent: this.frame.vehicle.quantum.spoolPct, segments: 14, barColor: '#2DC4E4', barHeight: 10 })
+        Row({ space: 6 }) {
+          Text('SPOOL').width(42).fontSize(9.5).fontColor('#6CA4BA')
+          SegmentedHudBar({ percent: this.frame.vehicle.quantum.spoolPct, segments: 14, barColor: '#2DC4E4', barHeight: 7 })
             .layoutWeight(1)
-          Text(`${Math.round(this.frame.vehicle.quantum.spoolPct)}%`).width(36).fontSize(11).fontWeight(FontWeight.Bold).textAlign(TextAlign.End).fontColor('#BEEBF5')
+          Text(`${Math.round(this.frame.vehicle.quantum.spoolPct)}%`).width(32).fontSize(10).fontWeight(FontWeight.Bold).textAlign(TextAlign.End).fontColor('#BEEBF5')
         }.width('100%')
 
-        Row({ space: 8 }) {
-          Text('CALIB 校准').width(64).fontSize(10.5).fontColor('#A87A2A')
-          SegmentedHudBar({ percent: this.frame.vehicle.quantum.calibrationPct, segments: 14, barColor: '#E89A2C', barHeight: 10 })
+        Row({ space: 6 }) {
+          Text('CALIB').width(42).fontSize(9.5).fontColor('#A87A2A')
+          SegmentedHudBar({ percent: this.frame.vehicle.quantum.calibrationPct, segments: 14, barColor: '#E89A2C', barHeight: 7 })
             .layoutWeight(1)
-          Text(`${Math.round(this.frame.vehicle.quantum.calibrationPct)}%`).width(36).fontSize(11).fontWeight(FontWeight.Bold).textAlign(TextAlign.End).fontColor('#F0AD4E')
+          Text(`${Math.round(this.frame.vehicle.quantum.calibrationPct)}%`).width(32).fontSize(10).fontWeight(FontWeight.Bold).textAlign(TextAlign.End).fontColor('#F0AD4E')
         }.width('100%')
       }
       .layoutWeight(1)
       .width('100%')
-      .padding(10)
+      .padding(8)
     }
     .width('100%')
     .height('100%')
@@ -813,64 +820,73 @@ struct Index {
         'DEFENSE / 护盾与武器',
         `HULL ${Math.round(this.frame.vehicle.healthPct)}% · ${this.frame.vehicle.shields.facesPct.length}F`
       )
-      Row({ space: 12 }) {
-        ShieldWireframeGauge({
-          facesPct: this.frame.vehicle.shields.facesPct,
-          hitFlash: this.frame.annunciators.hit === 'MAJOR_FLASHING',
-          gaugeSize: this.isLandscape ? 114 : 92
-        })
+      Row({ space: 8 }) {
+        // Hero Shield Wireframe Diagram
+        Column() {
+          ShieldWireframeGauge({
+            facesPct: this.frame.vehicle.shields.facesPct,
+            hitFlash: this.frame.annunciators.hit === 'MAJOR_FLASHING',
+            gaugeSize: this.isLandscape ? 156 : 122
+          })
+        }
+        .layoutWeight(1.15)
+        .height('100%')
+        .justifyContent(FlexAlign.Center)
+        .alignItems(HorizontalAlign.Center)
 
-        Column({ space: 8 }) {
+        // Compact auxiliary defense/weapon/contract column
+        Column({ space: 5 }) {
           Row() {
             Text(`SHLD ${Math.round(this.frame.vehicle.shields.levelPct)}%`)
-              .fontSize(16).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
+              .fontSize(14).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
             Blank()
-            Text(this.frame.weapons.gimbalsLocked ? 'GIMB LOCK' : 'GIMB FREE')
-              .fontSize(9.5).fontWeight(FontWeight.Bold).fontColor('#F0AD4E')
-              .padding({ left: 6, right: 6, top: 2, bottom: 2 }).backgroundColor('#241705').border({ width: 1, color: '#8A5B14' })
+            Text(this.frame.weapons.gimbalsLocked ? 'GIMB' : 'FREE')
+              .fontSize(9).fontWeight(FontWeight.Bold).fontColor('#F0AD4E')
+              .padding({ left: 5, right: 5, top: 2, bottom: 2 }).backgroundColor('#241705').border({ width: 1, color: '#8A5B14' })
           }
           .width('100%')
 
           Row() {
-            Text(this.frame.weapons.presetName).fontSize(11).fontWeight(FontWeight.Bold).fontColor('#89C2D4')
+            Text(this.frame.weapons.presetName).fontSize(10).fontWeight(FontWeight.Bold).fontColor('#89C2D4')
             Blank()
-            Text(`${this.frame.weapons.readyCount}/${this.frame.weapons.totalCount} WPN RDY`).fontSize(11).fontWeight(FontWeight.Bold).fontColor('#5CD9A2')
+            Text(`${this.frame.weapons.readyCount}/${this.frame.weapons.totalCount} RDY`).fontSize(10).fontWeight(FontWeight.Bold).fontColor('#5CD9A2')
           }
           .width('100%')
-          .padding({ bottom: 4 })
+          .padding({ bottom: 3 })
           .border({ width: { bottom: 1 }, color: '#18364A' })
 
-          Row({ space: 8 }) {
+          Row({ space: 5 }) {
             Row() {
-              Text('DCY 热诱').fontSize(10.5).fontColor('#A87A2A')
+              Text('DCY').fontSize(9.5).fontColor('#A87A2A')
               Blank()
-              Text(`${this.frame.weapons.decoyCount}`).fontSize(16).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
+              Text(`${this.frame.weapons.decoyCount}`).fontSize(13).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
             }
-            .layoutWeight(1).padding({ left: 8, right: 8, top: 6, bottom: 6 })
+            .layoutWeight(1).padding({ left: 6, right: 6, top: 4, bottom: 4 })
             .backgroundColor('#03080D').border({ width: 1, color: '#143044' })
 
             Row() {
-              Text('NSE 干扰').fontSize(10.5).fontColor('#5B8FA6')
+              Text('NSE').fontSize(9.5).fontColor('#5B8FA6')
               Blank()
-              Text(`${this.frame.weapons.noiseCount}`).fontSize(16).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
+              Text(`${this.frame.weapons.noiseCount}`).fontSize(13).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
             }
-            .layoutWeight(1).padding({ left: 8, right: 8, top: 6, bottom: 6 })
+            .layoutWeight(1).padding({ left: 6, right: 6, top: 4, bottom: 4 })
             .backgroundColor('#03080D').border({ width: 1, color: '#143044' })
           }.width('100%')
 
-          Column({ space: 3 }) {
+          Column({ space: 2 }) {
             Row() {
-              Text(`OBJ · ${this.frame.actor.contractCompleted}/${this.frame.actor.contractTotal} · ${this.frame.actor.contractTitle}`)
-                .fontSize(10).fontColor('#7DB6CB').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).layoutWeight(1)
-              Text(`T-${Math.round(this.frame.actor.contractEtaSec / 60)}m`).fontSize(10).fontColor('#E89A2C')
+              Text(`OBJ ${this.frame.actor.contractCompleted}/${this.frame.actor.contractTotal}`)
+                .fontSize(9.5).fontColor('#7DB6CB').layoutWeight(1).maxLines(1)
+              Text(`T-${Math.round(this.frame.actor.contractEtaSec / 60)}m`).fontSize(9.5).fontColor('#E89A2C')
             }.width('100%')
             SegmentedHudBar({
               percent: this.frame.actor.contractTotal > 0 ? (this.frame.actor.contractCompleted / this.frame.actor.contractTotal) * 100 : 0,
-              segments: 12, barColor: '#E89A2C', barHeight: 5
+              segments: 10, barColor: '#E89A2C', barHeight: 4
             })
           }.width('100%')
         }
-        .layoutWeight(1)
+        .layoutWeight(0.85)
+        .justifyContent(FlexAlign.Center)
       }
       .layoutWeight(1)
       .width('100%')
@@ -1179,15 +1195,15 @@ struct Index {
       } else if (this.activePage === 'foot') {
         this.FootPage()
       } else if (this.isLandscape) {
-        // 3420x2160 & 2160x1574: 3-column battle deck, zero scroll
+        // 3420x2160 & 2160x1574: 3-column battle deck, hero speed & shield prioritized
         Row({ space: 6 }) {
           Column({ space: 6 }) {
-            Column() { this.FlightCard() }.layoutWeight(1.22).width('100%')
-            Column() { this.QuantumCard() }.layoutWeight(0.78).width('100%')
-          }.layoutWeight(1).height('100%')
+            Column() { this.FlightCard() }.layoutWeight(1.36).width('100%')
+            Column() { this.QuantumCard() }.layoutWeight(0.64).width('100%')
+          }.layoutWeight(1.06).height('100%')
 
           Column({ space: 6 }) {
-            Column() { this.DefenseCard() }.layoutWeight(0.78).width('100%')
+            Column() { this.DefenseCard() }.layoutWeight(1.00).width('100%')
             Column() {
               PowerPipsPanel({
                 pools: this.frame.powerGrid.pool,
@@ -1199,21 +1215,21 @@ struct Index {
                   this.handleAdjustPip(poolId, delta);
                 }
               })
-            }.layoutWeight(1.22).width('100%')
-          }.layoutWeight(1).height('100%')
+            }.layoutWeight(1.00).width('100%')
+          }.layoutWeight(1.02).height('100%')
 
-          Column() { this.ControlsCard() }.layoutWeight(1).height('100%')
+          Column() { this.ControlsCard() }.layoutWeight(0.92).height('100%')
         }
         .layoutWeight(1)
         .width('100%')
       } else {
-        // 2160x3420 portrait: 4-tier vertical stack, zero scroll
+        // 2160x3420 portrait: 4-tier vertical stack, hero speed & shield emphasized
         Column({ space: 6 }) {
-          Column() { this.FlightCard() }.layoutWeight(1.06).width('100%')
+          Column() { this.FlightCard() }.layoutWeight(1.18).width('100%')
           Row({ space: 6 }) {
-            Column() { this.QuantumCard() }.layoutWeight(1).height('100%')
-            Column() { this.DefenseCard() }.layoutWeight(1).height('100%')
-          }.layoutWeight(0.70).width('100%')
+            Column() { this.QuantumCard() }.layoutWeight(0.88).height('100%')
+            Column() { this.DefenseCard() }.layoutWeight(1.12).height('100%')
+          }.layoutWeight(0.82).width('100%')
           Column() {
             PowerPipsPanel({
               pools: this.frame.powerGrid.pool,
@@ -1225,8 +1241,8 @@ struct Index {
                 this.handleAdjustPip(poolId, delta);
               }
             })
-          }.layoutWeight(0.98).width('100%')
-          Column() { this.ControlsCard() }.layoutWeight(1.26).width('100%')
+          }.layoutWeight(0.88).width('100%')
+          Column() { this.ControlsCard() }.layoutWeight(1.12).width('100%')
         }
         .layoutWeight(1)
         .width('100%')
