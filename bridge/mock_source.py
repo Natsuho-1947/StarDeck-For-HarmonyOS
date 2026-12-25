@@ -195,6 +195,10 @@ class MockTelemetrySource:
         return list(MOCK_ACTIONS)
 
     def set_power_bool(self, key: str, value: bool) -> tuple[bool, str]:
+        if key == "shields":
+            self.power_bool["shieldGenerators"] = bool(value)
+            self.power_bool["shieldEmitters"] = bool(value)
+            return True, "ok"
         if key not in self.power_bool:
             return False, "unknown_power_key"
         self.power_bool[key] = bool(value)

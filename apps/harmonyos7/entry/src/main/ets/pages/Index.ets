@@ -390,6 +390,7 @@ struct Index {
     if (key === 'lifeSupport') return p.lifeSupport;
     if (key === 'gravityGenerators') return p.gravityGenerators;
     if (key === 'sensors') return p.sensors;
+    if (key === 'shields') return p.shieldGenerators || p.shieldEmitters;
     if (key === 'shieldGenerators') return p.shieldGenerators;
     return p.shieldEmitters;
   }
@@ -409,8 +410,8 @@ struct Index {
       lifeSupport: key === 'lifeSupport' ? nextVal : p.lifeSupport,
       gravityGenerators: key === 'gravityGenerators' ? nextVal : p.gravityGenerators,
       sensors: key === 'sensors' ? nextVal : p.sensors,
-      shieldGenerators: key === 'shieldGenerators' ? nextVal : p.shieldGenerators,
-      shieldEmitters: key === 'shieldEmitters' ? nextVal : p.shieldEmitters
+      shieldGenerators: (key === 'shieldGenerators' || key === 'shields') ? nextVal : p.shieldGenerators,
+      shieldEmitters: (key === 'shieldEmitters' || key === 'shields') ? nextVal : p.shieldEmitters
     };
     const v = this.frame.vehicle;
     this.frame = {
@@ -1326,6 +1327,41 @@ struct Index {
   }
 
   @Builder
+  ReadOnlyBreakerTile(title: string, zh: string, isOn: boolean) {
+    Column({ space: 2 }) {
+      Row() {
+        Row()
+          .width(12)
+          .height(3)
+          .backgroundColor(isOn ? '#2DC4E4' : '#243542')
+        Blank()
+        Text('RO')
+          .fontSize(8.5)
+          .fontWeight(FontWeight.Bold)
+          .fontColor('#5B7585')
+          .padding({ left: 3, right: 3, top: 1, bottom: 1 })
+          .border({ width: 1, color: '#274050' })
+      }
+      .width('100%')
+
+      Text(title)
+        .fontSize(12)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(isOn ? '#A6DCEB' : '#586F7D')
+      Text(`${zh} · ${isOn ? 'ON' : 'OFF'}`)
+        .fontSize(9.5)
+        .fontColor(isOn ? '#5FB7CC' : '#4B5F6B')
+    }
+    .layoutWeight(1)
+    .height('100%')
+    .padding({ left: 7, right: 7, top: 6, bottom: 6 })
+    .justifyContent(FlexAlign.SpaceBetween)
+    .alignItems(HorizontalAlign.Start)
+    .backgroundColor('#040A10')
+    .border({ width: 1, color: isOn ? '#1B4358' : '#13222C' })
+  }
+
+  @Builder
   PowerPage() {
     Row({ space: 8 }) {
       Column({ space: 6 }) {
@@ -1369,32 +1405,138 @@ struct Index {
         }.width('100%')
       }.layoutWeight(7).height('100%')
 
-      Column() {
-        this.PanelHeader('BREAKERS / 9路总开关', 'V1 BOOL')
-        Column({ space: 6 }) {
-          Row({ space: 6 }) {
-            CockpitButton({ title: 'PWR PLT', subtitle: `发电 · ${this.frame.vehicle.powerBool.powerplants ? 'ON' : 'OFF'}`, active: this.frame.vehicle.powerBool.powerplants, ledMode: this.frame.vehicle.powerBool.powerplants ? 'on' : 'alert', flashPhase: this.flashPhase, accent: '#2DC4E4', titleSize: 14, subSize: 10.5, onPress: () => { this.handleTogglePowerBool('powerplants'); } }).layoutWeight(1).height('100%')
-            CockpitButton({ title: 'ENG', subtitle: `引擎 · ${this.frame.vehicle.powerBool.engines ? 'ON' : 'OFF'}`, active: this.frame.vehicle.powerBool.engines, ledMode: this.frame.vehicle.powerBool.engines ? 'on' : 'off', accent: '#2DC4E4', titleSize: 14, subSize: 10.5, onPress: () => { this.handleTogglePowerBool('engines'); } }).layoutWeight(1).height('100%')
-            CockpitButton({ title: 'WPN', subtitle: `武器 · ${this.frame.vehicle.powerBool.weapons ? 'ON' : 'OFF'}`, active: this.frame.vehicle.powerBool.weapons, ledMode: this.frame.vehicle.powerBool.weapons ? 'on' : 'off', accent: '#2DC4E4', titleSize: 14, subSize: 10.5, onPress: () => { this.handleTogglePowerBool('weapons'); } }).layoutWeight(1).height('100%')
-          }.layoutWeight(1).width('100%')
+      Column({ space: 6 }) {
+        // 4 real controllable V1 power switches (SHLD G + SHLD E merged)
+        Column() {
+          this.PanelHeader('POWER / 实机电源开关', 'LIVE CTRL')
+          Column({ space: 6 }) {
+            Row({ space: 6 }) {
+              CockpitButton({
+                title: 'PWR PLT',
+                subtitle: `发电 · ${this.frame.vehicle.powerBool.powerplants ? 'ON' : 'OFF'}`,
+                active: this.frame.vehicle.powerBool.powerplants,
+                ledMode: this.frame.vehicle.powerBool.powerplants ? 'on' : 'alert',
+                flashPhase: this.flashPhase,
+                accent: '#2DC4E4',
+                titleSize: 14,
+                subSize: 10.5,
+                onPress: () => { this.handleTogglePowerBool('powerplants'); }
+              }).layoutWeight(1).height('100%')
 
-          Row({ space: 6 }) {
-            CockpitButton({ title: 'COOL', subtitle: `冷却 · ${this.frame.vehicle.powerBool.coolers ? 'ON' : 'OFF'}`, active: this.frame.vehicle.powerBool.coolers, ledMode: this.frame.vehicle.powerBool.coolers ? 'on' : 'transition', flashPhase: this.flashPhase, accent: '#2DC4E4', titleSize: 14, subSize: 10.5, onPress: () => { this.handleTogglePowerBool('coolers'); } }).layoutWeight(1).height('100%')
-            CockpitButton({ title: 'LIFE', subtitle: `维生 · ${this.frame.vehicle.powerBool.lifeSupport ? 'ON' : 'OFF'}`, active: this.frame.vehicle.powerBool.lifeSupport, ledMode: this.frame.vehicle.powerBool.lifeSupport ? 'on' : 'warn', accent: '#2DC4E4', titleSize: 14, subSize: 10.5, onPress: () => { this.handleTogglePowerBool('lifeSupport'); } }).layoutWeight(1).height('100%')
-            CockpitButton({ title: 'GRAV', subtitle: `重力 · ${this.frame.vehicle.powerBool.gravityGenerators ? 'ON' : 'OFF'}`, active: this.frame.vehicle.powerBool.gravityGenerators, ledMode: this.frame.vehicle.powerBool.gravityGenerators ? 'on' : 'off', accent: '#2DC4E4', titleSize: 14, subSize: 10.5, onPress: () => { this.handleTogglePowerBool('gravityGenerators'); } }).layoutWeight(1).height('100%')
-          }.layoutWeight(1).width('100%')
+              CockpitButton({
+                title: 'ENG',
+                subtitle: `引擎 · ${this.frame.vehicle.powerBool.engines ? 'ON' : 'OFF'}`,
+                active: this.frame.vehicle.powerBool.engines,
+                ledMode: this.frame.vehicle.powerBool.engines ? 'on' : 'off',
+                accent: '#2DC4E4',
+                titleSize: 14,
+                subSize: 10.5,
+                onPress: () => { this.handleTogglePowerBool('engines'); }
+              }).layoutWeight(1).height('100%')
+            }.layoutWeight(1).width('100%')
 
-          Row({ space: 6 }) {
-            CockpitButton({ title: 'RADR', subtitle: `雷达 · ${this.frame.vehicle.powerBool.sensors ? 'ON' : 'OFF'}`, active: this.frame.vehicle.powerBool.sensors, ledMode: this.frame.vehicle.powerBool.sensors ? 'on' : 'off', accent: '#2DC4E4', titleSize: 14, subSize: 10.5, onPress: () => { this.handleTogglePowerBool('sensors'); } }).layoutWeight(1).height('100%')
-            CockpitButton({ title: 'SHLD G', subtitle: `盾源 · ${this.frame.vehicle.powerBool.shieldGenerators ? 'ON' : 'OFF'}`, active: this.frame.vehicle.powerBool.shieldGenerators, ledMode: this.frame.vehicle.powerBool.shieldGenerators ? 'on' : 'off', accent: '#2DC4E4', titleSize: 14, subSize: 10.5, onPress: () => { this.handleTogglePowerBool('shieldGenerators'); } }).layoutWeight(1).height('100%')
-            CockpitButton({ title: 'SHLD E', subtitle: `盾发 · ${this.frame.vehicle.powerBool.shieldEmitters ? 'ON' : 'OFF'}`, active: this.frame.vehicle.powerBool.shieldEmitters, ledMode: this.frame.vehicle.powerBool.shieldEmitters ? 'on' : 'off', accent: '#2DC4E4', titleSize: 14, subSize: 10.5, onPress: () => { this.handleTogglePowerBool('shieldEmitters'); } }).layoutWeight(1).height('100%')
-          }.layoutWeight(1).width('100%')
+            Row({ space: 6 }) {
+              CockpitButton({
+                title: 'WPN',
+                subtitle: `武器 · ${this.frame.vehicle.powerBool.weapons ? 'ON' : 'OFF'}`,
+                active: this.frame.vehicle.powerBool.weapons,
+                ledMode: this.frame.vehicle.powerBool.weapons ? 'on' : 'off',
+                accent: '#2DC4E4',
+                titleSize: 14,
+                subSize: 10.5,
+                onPress: () => { this.handleTogglePowerBool('weapons'); }
+              }).layoutWeight(1).height('100%')
+
+              CockpitButton({
+                title: 'SHLD',
+                subtitle: `G:${this.frame.vehicle.powerBool.shieldGenerators ? 'ON' : 'OFF'} · E:${this.frame.vehicle.powerBool.shieldEmitters ? 'ON' : 'OFF'}`,
+                active: this.frame.vehicle.powerBool.shieldGenerators || this.frame.vehicle.powerBool.shieldEmitters,
+                ledMode: (this.frame.vehicle.powerBool.shieldGenerators && this.frame.vehicle.powerBool.shieldEmitters)
+                  ? 'on'
+                  : ((this.frame.vehicle.powerBool.shieldGenerators || this.frame.vehicle.powerBool.shieldEmitters) ? 'warn' : 'off'),
+                accent: '#2DC4E4',
+                titleSize: 14,
+                subSize: 9.5,
+                onPress: () => { this.handleTogglePowerBool('shields'); }
+              }).layoutWeight(1).height('100%')
+            }.layoutWeight(1).width('100%')
+          }
+          .layoutWeight(1).width('100%').padding(8)
         }
-        .layoutWeight(1).width('100%').padding(8)
+        .layoutWeight(1.45).width('100%')
+        .backgroundColor('#060D15')
+        .border({ width: 1, color: '#1B4358' })
+
+        // 4 real read-only V1 telemetry status tiles (no write triggers in SC API v1)
+        Column() {
+          this.PanelHeader('SUBSYSTEMS / 只读状态', 'V1 RO')
+          Row({ space: 6 }) {
+            this.ReadOnlyBreakerTile('COOL', '冷却', this.frame.vehicle.powerBool.coolers)
+            this.ReadOnlyBreakerTile('LIFE', '维生', this.frame.vehicle.powerBool.lifeSupport)
+            this.ReadOnlyBreakerTile('GRAV', '重力', this.frame.vehicle.powerBool.gravityGenerators)
+            this.ReadOnlyBreakerTile('RADR', '雷达', this.frame.vehicle.powerBool.sensors)
+          }
+          .layoutWeight(1).width('100%').padding(8)
+        }
+        .layoutWeight(0.85).width('100%')
+        .backgroundColor('#060D15')
+        .border({ width: 1, color: '#163245' })
+
+        // 4 verified live single-tap SC actions (no hold required)
+        Column() {
+          this.PanelHeader('QUICK / 实机单击指令', 'SINGLE TAP')
+          Row({ space: 6 }) {
+            CockpitButton({
+              title: 'READY',
+              subtitle: '起飞准备',
+              active: false,
+              ledMode: 'off',
+              accent: '#33C784',
+              titleSize: 12.5,
+              subSize: 9.5,
+              onPress: () => { this.handleAction('flight_ready'); }
+            }).layoutWeight(1).height('100%')
+
+            CockpitButton({
+              title: 'ATC',
+              subtitle: '呼叫塔台',
+              active: false,
+              ledMode: 'off',
+              accent: '#2DC4E4',
+              titleSize: 12.5,
+              subSize: 9.5,
+              onPress: () => { this.handleAction('atc_request'); }
+            }).layoutWeight(1).height('100%')
+
+            CockpitButton({
+              title: 'DOCK',
+              subtitle: '请求对接',
+              active: false,
+              ledMode: 'off',
+              accent: '#2DC4E4',
+              titleSize: 12.5,
+              subSize: 9.5,
+              onPress: () => { this.handleAction('docking_request'); }
+            }).layoutWeight(1).height('100%')
+
+            CockpitButton({
+              title: 'RST G',
+              subtitle: '重置G峰',
+              active: false,
+              ledMode: 'off',
+              accent: '#E89A2C',
+              titleSize: 12.5,
+              subSize: 9.5,
+              onPress: () => { this.handleAction('reset_gmeter'); }
+            }).layoutWeight(1).height('100%')
+          }
+          .layoutWeight(1).width('100%').padding(8)
+        }
+        .layoutWeight(0.95).width('100%')
+        .backgroundColor('#060D15')
+        .border({ width: 1, color: '#1B4358' })
       }
       .layoutWeight(5).height('100%')
-      .backgroundColor('#060D15')
-      .border({ width: 1, color: '#1B4358' })
     }
     .layoutWeight(1)
     .width('100%')
