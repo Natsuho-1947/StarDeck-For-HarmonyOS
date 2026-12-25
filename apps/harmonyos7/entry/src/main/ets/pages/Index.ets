@@ -9,6 +9,7 @@ import {
 import { TelemetryClient } from '../services/TelemetryClient';
 import { PowerPipsPanel } from '../components/PowerPipsPanel';
 import { SegmentedHudBar, ShieldWireframeGauge, SpeedArcGauge } from '../components/CockpitGauges';
+import { CockpitButton } from '../components/CockpitButton';
 
 @Entry
 @Component
@@ -901,24 +902,21 @@ struct Index {
 
   @Builder
   TactileBtn(en: string, sub: string, active: boolean, accent: string, actionId: string) {
-    Column({ space: 2 }) {
-      Text(en).fontSize(this.isLandscape ? 13 : 11.5).fontWeight(FontWeight.Bold).letterSpacing(1.0)
-        .fontColor(active ? '#DCF7FD' : '#7FA7B8')
-      if (sub.length > 0) {
-        Text(sub).fontSize(10).fontColor(active ? accent : '#4A6E82')
-      }
+    Column() {
+      CockpitButton({
+        title: en,
+        subtitle: sub,
+        active: active,
+        accent: accent,
+        titleSize: this.isLandscape ? 12.5 : 11,
+        subSize: 9.5,
+        onPress: () => {
+          this.handleAction(actionId);
+        }
+      })
     }
     .layoutWeight(1)
     .height('100%')
-    .justifyContent(FlexAlign.Center)
-    .backgroundColor(active ? '#0E2A3A' : '#08121B')
-    .border({
-      width: { top: active ? 2.5 : 1, left: 1, right: 1, bottom: 1 },
-      color: active ? accent : '#1A3B4E'
-    })
-    .onClick(() => {
-      this.handleAction(actionId);
-    })
   }
 
   @Builder
@@ -940,19 +938,25 @@ struct Index {
             }.layoutWeight(1).width('100%')
           }.layoutWeight(2).height('100%')
 
-          // Large dedicated single-tap PING button
-          Column({ space: 4 }) {
-            Text('◎').fontSize(26).fontColor('#2DC4E4')
-            Text('PING').fontSize(15).fontWeight(FontWeight.Bold).fontColor('#DCF7FD').letterSpacing(2.4)
+          // Large dedicated single-tap aerospace PING pushbutton
+          Column() {
+            CockpitButton({
+              title: 'PING',
+              subtitle: 'SCAN',
+              iconSymbol: '◎',
+              iconSize: 28,
+              titleSize: 15,
+              subSize: 9.5,
+              active: true,
+              accent: '#2DC4E4',
+              isPrimary: true,
+              onPress: () => {
+                this.handleAction('v_invoke_ping', 0);
+              }
+            })
           }
           .layoutWeight(1)
           .height('100%')
-          .justifyContent(FlexAlign.Center)
-          .backgroundColor('#0D2E40')
-          .border({ width: { top: 2.5, left: 1.5, right: 1.5, bottom: 1.5 }, color: '#2DC4E4' })
-          .onClick(() => {
-            this.handleAction('v_invoke_ping', 0);
-          })
         }
         .layoutWeight(2)
         .width('100%')
@@ -994,23 +998,21 @@ struct Index {
 
   @Builder
   BreakerBtn(key: string, en: string, zh: string) {
-    Column({ space: 4 }) {
-      Text(en).fontSize(15).fontWeight(FontWeight.Bold).letterSpacing(1.1)
-        .fontColor(this.getPowerBool(key) ? '#DCF7FD' : '#4C6878')
-      Text(`${zh} · ${this.getPowerBool(key) ? 'ON' : 'OFF'}`)
-        .fontSize(11).fontColor(this.getPowerBool(key) ? '#2DC4E4' : '#3A5362')
+    Column() {
+      CockpitButton({
+        title: en,
+        subtitle: `${zh} · ${this.getPowerBool(key) ? 'ON' : 'OFF'}`,
+        active: this.getPowerBool(key),
+        accent: '#2DC4E4',
+        titleSize: 14,
+        subSize: 10.5,
+        onPress: () => {
+          this.handleTogglePowerBool(key);
+        }
+      })
     }
     .layoutWeight(1)
     .height('100%')
-    .justifyContent(FlexAlign.Center)
-    .backgroundColor(this.getPowerBool(key) ? '#0D2B3B' : '#070E16')
-    .border({
-      width: { top: this.getPowerBool(key) ? 2.5 : 1, left: 1, right: 1, bottom: 1 },
-      color: this.getPowerBool(key) ? '#2DC4E4' : '#183344'
-    })
-    .onClick(() => {
-      this.handleTogglePowerBool(key);
-    })
   }
 
   @Builder
@@ -1148,10 +1150,22 @@ struct Index {
           .layoutWeight(1).width('100%').padding(14).justifyContent(FlexAlign.Center)
           .alignItems(HorizontalAlign.Start).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
 
-          Button('◎  PING')
-            .width('100%').height(52).fontSize(15).fontWeight(FontWeight.Bold).letterSpacing(2.5)
-            .fontColor('#DCF7FD').backgroundColor('#0D2E40').borderRadius(0).border({ width: { top: 2.5, left: 1.5, right: 1.5, bottom: 1.5 }, color: '#2DC4E4' })
-            .onClick(() => this.handleAction('v_invoke_ping', 0))
+          Column() {
+            CockpitButton({
+              title: 'PING',
+              iconSymbol: '◎',
+              iconSize: 18,
+              titleSize: 14,
+              active: true,
+              accent: '#2DC4E4',
+              isPrimary: true,
+              onPress: () => {
+                this.handleAction('v_invoke_ping', 0);
+              }
+            })
+          }
+          .width('100%')
+          .height(54)
         }.layoutWeight(1).width('100%').padding(10)
       }.layoutWeight(1).height('100%').backgroundColor('#060D15').border({ width: 1, color: '#1B4358' })
     }
