@@ -1,37 +1,56 @@
 @echo off
-chcp 65001 >nul
 setlocal
+chcp 65001 >nul
+set "PYTHONUTF8=1"
 cd /d "%~dp0\.."
 
 echo ========================================================
-echo   StarDeck For HarmonyOS — Windows 实机桥接器
+echo   StarDeck For HarmonyOS - Windows Live Bridge
 echo ========================================================
 echo.
 
 if not exist ".venv\Scripts\python.exe" (
-    echo [1/3] 创建 Python 虚拟环境...
+    echo [1/3] Creating Python virtual environment...
     python -m venv .venv
+    if errorlevel 1 (
+        echo [ERROR] Failed to create venv. Install Python 3.12 and check "Add Python to PATH".
+        pause
+        exit /b 1
+    )
 )
-call ".venv\Scripts\activate.bat"
-echo [2/3] 检查依赖...
-pip install -q -r requirements.txt
+
+set "VENV_PY=.venv\Scripts\python.exe"
+echo [2/3] Checking Python dependencies...
+"%VENV_PY%" -m pip install -q -r requirements.txt
+if errorlevel 1 (
+    echo [ERROR] pip install failed. Check network or Python version - 3.12 recommended.
+    pause
+    exit /b 1
+)
 
 if not exist "proto\generated\sc\game\telemetry\v1\api_pb2_grpc.py" (
-    echo [!] 未检测到已编译的 gRPC Stub，正在自动调用 compile_proto.bat...
-    call scripts\compile_proto.bat
+    echo [!] gRPC stubs not found. Running compile_proto.bat ...
+    call "scripts\compile_proto.bat" --nopause
+    if errorlevel 1 (
+        echo [ERROR] Cannot start bridge without compiled proto stubs.
+        pause
+        exit /b 1
+    )
 )
 
-set /p SC_PASS="请输入星际公民 Options - Comms 里的 Telemetry Passphrase 口令: "
+set "SC_PASS="
+set /p SC_PASS="Enter Star Citizen Telemetry Passphrase (Options - Comms): "
 if "%SC_PASS%"=="" (
-    echo [ERROR] 口令不能为空！
+    echo [ERROR] Passphrase cannot be empty.
     pause
     exit /b 1
 )
 
 echo.
-echo [3/3] 提示: 若 FoldS 连不上，请以管理员身份执行一次防火墙放行:
+echo [3/3] Tip: If FoldS cannot connect, run once in Admin PowerShell:
 echo   netsh advfirewall firewall add rule name="StarDeck Bridge" dir=in action=allow protocol=TCP localport=29430
 echo.
 
-python server.py --mode grpc --passphrase "%SC_PASS%" --host 0.0.0.0 --port 29430 --hz 10
+"%VENV_PY%" server.py --mode grpc --passphrase "%SC_PASS%" --host 0.0.0.0 --port 29430 --hz 10
 pause
+exit /b 0
