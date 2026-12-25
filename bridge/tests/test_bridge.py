@@ -1,4 +1,4 @@
-"""Unit tests for StarDeck Python Bridge mock simulation & command contract."""
+"""Unit tests for StarDeck Python Bridge v0.2 contract & gRPC auth helper."""
 
 from __future__ import annotations
 
@@ -9,97 +9,86 @@ from pathlib import Path
 BRIDGE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BRIDGE_DIR))
 
+from grpc_adapter import build_auth_metadata
 from mock_source import MockTelemetrySource
 from server import build_hello_message, handle_client_command
 
 
-class TestBridgeContract(unittest.TestCase):
+class TestBridgeV2Contract(unittest.TestCase):
     def setUp(self) -> None:
         self.source = MockTelemetrySource()
 
-    def test_hello_payload_matches_contract(self) -> None:
+    def test_grpc_auth_metadata_bearer_case(self) -> None:
+        meta = build_auth_metadata("secret-123")
+        self.assertEqual(meta, [("authorization", "Bearer secret-123")])
+
+    def test_hello_matches_v2_contract(self) -> None:
         hello = build_hello_message("mock", self.source, 10)
-        self.assertEqual(hello["type"], "hello")
-        self.assertEqual(hello["protocolVersion"], "0.1")
-        self.assertEqual(hello["streamHz"], 10)
-        self.assertTrue(hello["capabilities"]["directPipControl"])
-        self.assertTrue(any(a["id"] == "cycle_ship" for a in hello["actions"]))
+        self.assertEqual(hello["protocolVersion"], "0.2")
+        self.assertTrue(hello["capabilities"]["powerBoolState"])
+        self.assertTrue(hello["capabilities"]["holdableActions"])
+        ping_act = next(a for a in hello["actions"] if a["id"] == "v_invoke_ping")
+        self.assertTrue(ping_act["holdable"])
 
-    def test_telemetry_frame_has_dynamic_subsystems_and_armor(self) -> None:
+    def test_telemetry_contains_sc_v1_sections_without_perf_debug(self) -> None:
         frame = self.source.step(0.05)
-        self.assertEqual(frame["type"], "telemetry")
-        self.assertIn("armorPct", frame["defense"])
-        self.assertIn("shieldPct", frame["defense"])
-        pool_ids = [p["id"] for p in frame["power"]["pool"]]
-        for expected in ("weapons", "shields", "thrusters", "coolers", "radar", "quantum"):
-            self.assertIn(expected, pool_ids)
+        self.assertNotIn("debug", frame)
+        self.assertEqual(len(frame["annunciators"]), 10)
+        self.assertIn("radarAltitudeM", frame["vehicle"]["flight"])
+        self.assertIn("vsiMps", frame["vehicle"]["flight"])
+        self.assertIn("headingDeg", frame["vehicle"]["flight"])
+        self.assertIn("destination", frame["vehicle"]["quantum"])
+        self.assertEqual(len(frame["vehicle"]["shields"]["facesPct"]), 4)
+        self.assertEqual(len(frame["vehicle"]["powerBool"]), 9)
+        self.assertEqual(frame["weapons"]["decoyCount"], 48)
+        self.assertIn("uecBalance", frame["actor"])
 
-    def test_cycle_ship_changes_budget_and_pool_sizes(self) -> None:
-        first_ship = self.source.ship_name
-        # Sabre -> Cutlass Black
-        r1 = handle_client_command(
-            self.source, {"type": "trigger_action", "reqId": "s1", "actionId": "cycle_ship"}
+    def test_power_bool_and_power_grid(self) -> None:
+        res = handle_client_command(
+            self.source,
+            {"type": "set_power_bool", "reqId": "p1", "key": "coolers", "value": False},
         )
-        self.assertTrue(r1["ok"])
-        self.assertNotEqual(self.source.ship_name, first_ship)
-        self.assertIn("life_support", [p.id for p in self.source.pools])
+        self.assertTrue(res["ok"])
+        frame = self.source.step(0.05)
+        self.assertEqual(frame["annunciators"]["cool"], "MINOR_FLASHING")
 
-        # Cutlass Black -> Polaris (12 shield pips!)
-        handle_client_command(
-            self.source, {"type": "trigger_action", "reqId": "s2", "actionId": "cycle_ship"}
+        # Default Sabre budget=16, used=14 -> +2 allowed
+        ok = handle_client_command(
+            self.source, {"type": "set_pip", "reqId": "p2", "poolId": "shields", "target": 6}
         )
-        shields = next(p for p in self.source.pools if p.id == "shields")
-        self.assertEqual(shields.max_pips, 12)
-        self.assertEqual(self.source.total_budget, 32)
-
-    def test_set_pip_enforces_budget_and_shield_offline(self) -> None:
-        # Sabre: budget=14, current sum=12 -> shields can rise from 3 to 5 immediately
-        ok_first = handle_client_command(
-            self.source, {"type": "set_pip", "reqId": "r0", "poolId": "shields", "target": 5}
-        )
-        self.assertTrue(ok_first["ok"])
-
-        # Now sum=14 (full) -> increasing weapons from 2 to 3 exceeds budget
+        self.assertTrue(ok["ok"])
         over = handle_client_command(
-            self.source, {"type": "set_pip", "reqId": "r1", "poolId": "weapons", "target": 3}
+            self.source, {"type": "set_pip", "reqId": "p3", "poolId": "weapons", "target": 4}
         )
         self.assertFalse(over["ok"])
         self.assertEqual(over["message"], "budget_exceeded")
 
-        # Free 1 pip from weapons (2->1), then shields can rise (5->6)
-        free = handle_client_command(
-            self.source, {"type": "set_pip", "reqId": "r2", "poolId": "weapons", "target": 1}
+    def test_gear_transition_and_locomotion_and_missile(self) -> None:
+        g = handle_client_command(
+            self.source, {"type": "trigger_action", "reqId": "g1", "actionId": "toggle_gear"}
         )
-        self.assertTrue(free["ok"])
-        ok = handle_client_command(
-            self.source, {"type": "set_pip", "reqId": "r3", "poolId": "shields", "target": 6}
-        )
-        self.assertTrue(ok["ok"])
+        self.assertTrue(g["ok"])
+        self.assertEqual(self.source.gear_state, "DEPLOYING")
+        self.source.step(1.5)
+        self.assertEqual(self.source.gear_state, "DEPLOYED")
 
-        # Dropping shields below baseRequired (2) sets shieldState OFFLINE
-        drop = handle_client_command(
-            self.source, {"type": "set_pip", "reqId": "r4", "poolId": "shields", "target": 1}
+        m = handle_client_command(
+            self.source, {"type": "trigger_action", "reqId": "m1", "actionId": "toggle_missile"}
         )
-        self.assertTrue(drop["ok"])
-        frame = self.source.step(0.05)
-        self.assertEqual(frame["defense"]["shieldState"], "OFFLINE")
+        self.assertTrue(m["ok"])
+        self.assertEqual(self.source.step(0.05)["annunciators"]["misl"], "MAJOR_FLASHING")
 
-    def test_actions_and_ping(self) -> None:
-        res_gear = handle_client_command(
-            self.source, {"type": "trigger_action", "reqId": "a1", "actionId": "toggle_landing_gear"}
+        loc = handle_client_command(
+            self.source, {"type": "trigger_action", "reqId": "l1", "actionId": "toggle_locomotion"}
         )
-        self.assertTrue(res_gear["ok"])
-        self.assertTrue(self.source.landing_gear_down)
+        self.assertTrue(loc["ok"])
+        self.assertEqual(self.source.locomotion, "ON_FOOT")
 
-        res_bad = handle_client_command(
-            self.source, {"type": "trigger_action", "reqId": "a2", "actionId": "auto_aim"}
+        ping = handle_client_command(
+            self.source, {"type": "trigger_action", "reqId": "pg", "actionId": "v_invoke_ping", "holdMs": 500}
         )
-        self.assertFalse(res_bad["ok"])
-        self.assertEqual(res_bad["message"], "unknown_action")
-
-        pong = handle_client_command(self.source, {"type": "ping", "clientTs": 12345})
-        self.assertEqual(pong["type"], "pong")
-        self.assertEqual(pong["clientTs"], 12345)
+        self.assertTrue(ping["ok"])
+        self.assertIn("hold_ms=500", ping["message"])
 
 
 if __name__ == "__main__":

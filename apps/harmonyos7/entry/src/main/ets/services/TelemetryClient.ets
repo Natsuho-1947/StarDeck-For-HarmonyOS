@@ -22,6 +22,14 @@ interface TriggerActionCommand {
   type: string;
   reqId: string;
   actionId: string;
+  holdMs: number;
+}
+
+interface SetPowerBoolCommand {
+  type: string;
+  reqId: string;
+  key: string;
+  value: boolean;
 }
 
 interface SetPipCommand {
@@ -91,12 +99,24 @@ export class TelemetryClient {
     this.callbacks.onStatusChange('DISCONNECTED', 'idle');
   }
 
-  triggerAction(actionId: string): void {
+  triggerAction(actionId: string, holdMs: number = 0): void {
     this.reqCounter += 1;
     const cmd: TriggerActionCommand = {
       type: 'trigger_action',
       reqId: `req-${this.reqCounter}`,
-      actionId: actionId
+      actionId: actionId,
+      holdMs: holdMs
+    };
+    this.sendRaw(JSON.stringify(cmd));
+  }
+
+  setPowerBool(key: string, value: boolean): void {
+    this.reqCounter += 1;
+    const cmd: SetPowerBoolCommand = {
+      type: 'set_power_bool',
+      reqId: `req-${this.reqCounter}`,
+      key: key,
+      value: value
     };
     this.sendRaw(JSON.stringify(cmd));
   }
@@ -137,7 +157,7 @@ export class TelemetryClient {
         this.callbacks.onActionResult(result);
       }
     } catch (err) {
-      hilog.warn(DOMAIN, TAG, 'Failed to parse message');
+      hilog.warn(DOMAIN, TAG, 'Failed to parse telemetry message');
     }
   }
 }

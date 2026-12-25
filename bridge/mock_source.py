@@ -1,4 +1,4 @@
-"""Simulated Star Citizen telemetry source for macOS / offline DevEco testing."""
+"""Simulated Star Citizen sc.game.telemetry.v1 source for macOS / offline testing."""
 
 from __future__ import annotations
 
@@ -7,30 +7,51 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
-VALID_MODES = ("ON_FOOT", "FLIGHT", "ENGINEERING", "MINING", "SALVAGE", "SCANNING")
-
 MOCK_ACTIONS: list[dict[str, Any]] = [
-    {"id": "toggle_landing_gear", "label": "起落架", "group": "flight", "enabled": True},
-    {"id": "toggle_lights", "label": "外灯", "group": "flight", "enabled": True},
-    {"id": "toggle_coupled", "label": "耦合模式", "group": "flight", "enabled": True},
-    {"id": "toggle_master_mode", "label": "SCM / NAV", "group": "flight", "enabled": True},
-    {"id": "toggle_qt", "label": "量子跃迁", "group": "flight", "enabled": True},
-    {"id": "cycle_ship", "label": "切换测试船", "group": "debug", "enabled": True},
-    {"id": "cycle_mode", "label": "切换场景", "group": "debug", "enabled": True},
-    {"id": "simulate_hit", "label": "模拟受击", "group": "engineering", "enabled": True},
-    {"id": "repair_fuse", "label": "复位保险丝", "group": "engineering", "enabled": True},
+    {"id": "toggle_gear", "label": "GEAR", "category": "flight", "holdable": False, "enabled": True},
+    {"id": "toggle_vtol", "label": "VTOL", "category": "flight", "holdable": False, "enabled": True},
+    {"id": "toggle_lights", "label": "LIGHTS", "category": "vehicle", "holdable": False, "enabled": True},
+    {"id": "toggle_nv", "label": "NV", "category": "flight", "holdable": False, "enabled": True},
+    {"id": "toggle_doors", "label": "DOORS", "category": "vehicle", "holdable": False, "enabled": True},
+    {"id": "toggle_lock", "label": "LOCK", "category": "vehicle", "holdable": False, "enabled": True},
+    {"id": "cycle_master_mode", "label": "MODE", "category": "flight", "holdable": False, "enabled": True},
+    {"id": "v_invoke_ping", "label": "PING", "category": "scanner", "holdable": True, "enabled": True},
+    {"id": "toggle_coupled", "label": "CPL", "category": "ifcs", "holdable": False, "enabled": True},
+    {"id": "toggle_esp", "label": "ESP", "category": "ifcs", "holdable": False, "enabled": True},
+    {"id": "toggle_g_safe", "label": "G-SAFE", "category": "ifcs", "holdable": False, "enabled": True},
+    {"id": "toggle_cruise", "label": "CRUISE", "category": "ifcs", "holdable": False, "enabled": True},
+    {"id": "toggle_speed_limiter", "label": "LIM", "category": "ifcs", "holdable": False, "enabled": True},
+    {"id": "toggle_proximity", "label": "PROX", "category": "ifcs", "holdable": False, "enabled": True},
+    {"id": "cycle_qt", "label": "QT DEMO", "category": "debug", "holdable": False, "enabled": True},
+    {"id": "toggle_missile", "label": "MISL DEMO", "category": "debug", "holdable": False, "enabled": True},
+    {"id": "simulate_hit", "label": "HIT DEMO", "category": "debug", "holdable": False, "enabled": True},
+    {"id": "toggle_locomotion", "label": "ON-FOOT", "category": "debug", "holdable": False, "enabled": True},
+    {"id": "cycle_ship", "label": "SHIP", "category": "debug", "holdable": False, "enabled": True},
 ]
+
+QT_ORDER = ("OFF", "IDLE", "ALIGNING", "TRAVELING", "COOLDOWN")
+MASTER_MODES = ("SCM", "NAV", "STEALTH")
+POWER_BOOL_KEYS = (
+    "powerplants",
+    "engines",
+    "weapons",
+    "coolers",
+    "lifeSupport",
+    "gravityGenerators",
+    "sensors",
+    "shieldGenerators",
+    "shieldEmitters",
+)
 
 
 @dataclass
 class PipPool:
     id: str
     label: str
+    short: str
     current: int
     base_required: int
     max_pips: int
-    temp_pct: float = 34.0
-    health_pct: float = 100.0
 
     @property
     def powered(self) -> bool:
@@ -40,66 +61,59 @@ class PipPool:
         return {
             "id": self.id,
             "label": self.label,
+            "short": self.short,
             "current": self.current,
             "baseRequired": self.base_required,
             "max": self.max_pips,
-            "tempPct": round(self.temp_pct, 1),
-            "healthPct": round(self.health_pct, 1),
             "powered": self.powered,
         }
 
 
-def _build_ship_presets() -> list[dict[str, Any]]:
+def _ship_presets() -> list[dict[str, Any]]:
     return [
         {
-            "name": "Aegis Sabre",
+            "name": "SABRE MK II",
             "manufacturer": "AEGS",
-            "callsign": "UEE-042",
-            "total_budget": 14,
-            "fuses_total": 3,
-            "scm_base": 230.0,
+            "scm": 230.0,
+            "faces": [94.0, 89.0, 78.0, 92.0],
+            "budget": 16,
             "pools": [
-                PipPool(id="weapons", label="武器", current=2, base_required=1, max_pips=4, temp_pct=31.0),
-                PipPool(id="shields", label="护盾", current=3, base_required=2, max_pips=6, temp_pct=39.0),
-                PipPool(id="thrusters", label="推进", current=3, base_required=1, max_pips=4, temp_pct=38.0),
-                PipPool(id="coolers", label="冷却器", current=2, base_required=1, max_pips=3, temp_pct=29.0),
-                PipPool(id="radar", label="雷达", current=1, base_required=1, max_pips=2, temp_pct=26.0),
-                PipPool(id="quantum", label="量子引擎", current=1, base_required=1, max_pips=3, temp_pct=24.0),
+                PipPool("weapons", "武器", "WPN", 3, 1, 5),
+                PipPool("shields", "护盾", "SHLD", 4, 2, 6),
+                PipPool("thrusters", "推进", "THR", 3, 1, 5),
+                PipPool("coolers", "冷却", "COOL", 2, 1, 3),
+                PipPool("radar", "雷达", "RADR", 1, 1, 2),
+                PipPool("life", "维生", "LIFE", 1, 1, 3),
             ],
         },
         {
-            "name": "Drake Cutlass Black",
+            "name": "CUTLASS BLACK",
             "manufacturer": "DRAK",
-            "callsign": "OUT-219",
-            "total_budget": 18,
-            "fuses_total": 4,
-            "scm_base": 195.0,
+            "scm": 195.0,
+            "faces": [91.0, 86.0],
+            "budget": 18,
             "pools": [
-                PipPool(id="weapons", label="武器", current=3, base_required=1, max_pips=5, temp_pct=35.0),
-                PipPool(id="shields", label="护盾", current=4, base_required=2, max_pips=5, temp_pct=44.0),
-                PipPool(id="thrusters", label="推进", current=3, base_required=1, max_pips=5, temp_pct=41.0),
-                PipPool(id="coolers", label="冷却器", current=2, base_required=1, max_pips=4, temp_pct=30.0),
-                PipPool(id="radar", label="雷达", current=1, base_required=1, max_pips=2, temp_pct=27.0),
-                PipPool(id="life_support", label="生命维持", current=2, base_required=1, max_pips=3, temp_pct=25.0),
-                PipPool(id="quantum", label="量子引擎", current=1, base_required=1, max_pips=4, temp_pct=24.0),
+                PipPool("weapons", "武器", "WPN", 3, 1, 5),
+                PipPool("shields", "护盾", "SHLD", 4, 2, 5),
+                PipPool("thrusters", "推进", "THR", 3, 1, 5),
+                PipPool("coolers", "冷却", "COOL", 2, 1, 4),
+                PipPool("radar", "雷达", "RADR", 1, 1, 2),
+                PipPool("life", "维生", "LIFE", 2, 1, 3),
             ],
         },
         {
-            "name": "RSI Polaris",
+            "name": "POLARIS",
             "manufacturer": "RSI",
-            "callsign": "CAP-007",
-            "total_budget": 32,
-            "fuses_total": 8,
-            "scm_base": 152.0,
+            "scm": 152.0,
+            "faces": [96.0],
+            "budget": 30,
             "pools": [
-                PipPool(id="weapons", label="武器", current=6, base_required=2, max_pips=10, temp_pct=38.0),
-                PipPool(id="shields", label="护盾", current=8, base_required=3, max_pips=12, temp_pct=49.0),
-                PipPool(id="thrusters", label="推进", current=5, base_required=2, max_pips=8, temp_pct=42.0),
-                PipPool(id="coolers", label="冷却器", current=4, base_required=2, max_pips=6, temp_pct=32.0),
-                PipPool(id="radar", label="雷达", current=2, base_required=1, max_pips=4, temp_pct=28.0),
-                PipPool(id="life_support", label="生命维持", current=2, base_required=1, max_pips=4, temp_pct=26.0),
-                PipPool(id="quantum", label="量子引擎", current=2, base_required=1, max_pips=6, temp_pct=24.0),
-                PipPool(id="gravity", label="重力发生器", current=1, base_required=1, max_pips=3, temp_pct=22.0),
+                PipPool("weapons", "武器", "WPN", 6, 2, 10),
+                PipPool("shields", "护盾", "SHLD", 8, 3, 12),
+                PipPool("thrusters", "推进", "THR", 5, 2, 8),
+                PipPool("coolers", "冷却", "COOL", 4, 2, 6),
+                PipPool("radar", "雷达", "RADR", 2, 1, 4),
+                PipPool("life", "维生", "LIFE", 2, 1, 4),
             ],
         },
     ]
@@ -107,77 +121,87 @@ def _build_ship_presets() -> list[dict[str, Any]]:
 
 @dataclass
 class MockTelemetrySource:
-    """Generates realistic 20 Hz ship telemetry with dynamic multi-ship Power Pips."""
+    """Generates v0.2 telemetry frames mirroring sc.game.telemetry.v1."""
 
-    mode: str = "FLIGHT"
     ship_index: int = 0
-    total_budget: int = 14
-    landing_gear_down: bool = False
+    ship_name: str = "SABRE MK II"
+    manufacturer: str = "AEGS"
+    scm_mps: float = 230.0
+    health_pct: float = 96.0
     lights_on: bool = True
-    coupled: bool = True
+    doors_open: bool = False
+    doors_locked: bool = True
     master_mode: str = "SCM"
-    qt_active: bool = False
-    qt_countdown_sec: float = 0.0
-    hydrogen_pct: float = 86.4
-    quantum_pct: float = 72.8
-    shield_pct: float = 92.0
-    armor_pct: float = 96.5
-    hull_pct: float = 100.0
-    fuses_ok: int = 3
-    fuses_total: int = 3
-    ship_name: str = "Aegis Sabre"
-    ship_manufacturer: str = "AEGS"
-    ship_callsign: str = "UEE-042"
-    scm_base: float = 230.0
-    _t: float = 0.0
+    master_mode_spooled: bool = True
+    gear_state: str = "RETRACTED"
+    gear_timer: float = 0.0
+    vtol_state: str = "RETRACTED"
+    hydrogen_pct: float = 82.0
+    quantum_pct: float = 67.0
+    boost_reserves_pct: float = 58.0
+    qt_state: str = "ALIGNING"
+    qt_spool_pct: float = 78.0
+    qt_calib_pct: float = 64.0
+    qt_eta_sec: float = 18.0
+    qt_distance_m: float = 12_600_000_000.0
+    faces_pct: list[float] = field(default_factory=lambda: [94.0, 89.0, 78.0, 92.0])
+    missile_alert: bool = False
+    hit_timer: float = 0.0
+    locomotion: str = "SEATED"
+    total_budget: int = 16
     pools: list[PipPool] = field(default_factory=list)
+    power_bool: dict[str, bool] = field(
+        default_factory=lambda: {k: True for k in POWER_BOOL_KEYS}
+    )
+    ifcs: dict[str, bool] = field(
+        default_factory=lambda: {
+            "coupled": True,
+            "esp": True,
+            "gSafe": True,
+            "cruise": False,
+            "speedLimiter": True,
+            "proximityAssist": True,
+            "nightVision": False,
+        }
+    )
+    _t: float = 0.0
 
     def __post_init__(self) -> None:
         if not self.pools:
-            self._apply_ship_preset(self.ship_index)
+            self._apply_ship(self.ship_index)
 
-    def _apply_ship_preset(self, index: int) -> None:
-        presets = _build_ship_presets()
-        preset = presets[index % len(presets)]
-        self.ship_index = index % len(presets)
-        self.ship_name = preset["name"]
-        self.ship_manufacturer = preset["manufacturer"]
-        self.ship_callsign = preset["callsign"]
-        self.total_budget = preset["total_budget"]
-        self.fuses_total = preset["fuses_total"]
-        self.fuses_ok = preset["fuses_total"]
-        self.scm_base = preset["scm_base"]
-        self.pools = preset["pools"]
-        self.shield_pct = 94.0
-        self.armor_pct = 97.5
+    def _apply_ship(self, idx: int) -> None:
+        presets = _ship_presets()
+        p = presets[idx % len(presets)]
+        self.ship_index = idx % len(presets)
+        self.ship_name = p["name"]
+        self.manufacturer = p["manufacturer"]
+        self.scm_mps = p["scm"]
+        self.faces_pct = list(p["faces"])
+        self.total_budget = p["budget"]
+        self.pools = p["pools"]
 
     @property
     def capabilities(self) -> dict[str, bool]:
         return {
             "writeActions": True,
-            "directPipControl": True,
-            "armorTelemetry": True,
+            "holdableActions": True,
+            "powerBoolState": True,
+            "powerGridControl": True,
         }
 
     @property
     def actions(self) -> list[dict[str, Any]]:
         return list(MOCK_ACTIONS)
 
-    def _get_pool(self, pool_id: str) -> PipPool | None:
-        for pool in self.pools:
-            if pool.id == pool_id:
-                return pool
-        return None
-
-    def set_mode(self, mode: str) -> tuple[bool, str]:
-        upper = mode.upper()
-        if upper not in VALID_MODES:
-            return False, f"invalid_mode:{mode}"
-        self.mode = upper
+    def set_power_bool(self, key: str, value: bool) -> tuple[bool, str]:
+        if key not in self.power_bool:
+            return False, "unknown_power_key"
+        self.power_bool[key] = bool(value)
         return True, "ok"
 
     def set_pip(self, pool_id: str, target: int) -> tuple[bool, str]:
-        pool = self._get_pool(pool_id)
+        pool = next((p for p in self.pools if p.id == pool_id), None)
         if pool is None:
             return False, "unknown_pool"
         if not isinstance(target, int) or target < 0 or target > pool.max_pips:
@@ -188,163 +212,237 @@ class MockTelemetrySource:
         pool.current = target
         return True, "ok"
 
-    def trigger_action(self, action_id: str) -> tuple[bool, str]:
-        if action_id == "toggle_landing_gear":
-            self.landing_gear_down = not self.landing_gear_down
+    def trigger_action(self, action_id: str, hold_ms: int = 0) -> tuple[bool, str]:
+        if action_id == "toggle_gear":
+            if self.gear_state in ("RETRACTED", "RETRACTING"):
+                self.gear_state = "DEPLOYING"
+                self.gear_timer = 1.4
+            else:
+                self.gear_state = "RETRACTING"
+                self.gear_timer = 1.4
+            return True, self.gear_state
+        if action_id == "toggle_vtol":
+            self.vtol_state = "DEPLOYED" if self.vtol_state == "RETRACTED" else "RETRACTED"
             return True, "ok"
         if action_id == "toggle_lights":
             self.lights_on = not self.lights_on
             return True, "ok"
+        if action_id == "toggle_nv":
+            self.ifcs["nightVision"] = not self.ifcs["nightVision"]
+            return True, "ok"
+        if action_id == "toggle_doors":
+            self.doors_open = not self.doors_open
+            return True, "ok"
+        if action_id == "toggle_lock":
+            self.doors_locked = not self.doors_locked
+            return True, "ok"
+        if action_id == "cycle_master_mode":
+            idx = MASTER_MODES.index(self.master_mode)
+            self.master_mode = MASTER_MODES[(idx + 1) % len(MASTER_MODES)]
+            return True, self.master_mode
+        if action_id == "v_invoke_ping":
+            return True, f"ping_sent(hold_ms={min(max(0, hold_ms), 10000)})"
         if action_id == "toggle_coupled":
-            self.coupled = not self.coupled
+            self.ifcs["coupled"] = not self.ifcs["coupled"]
             return True, "ok"
-        if action_id == "toggle_master_mode":
-            self.master_mode = "NAV" if self.master_mode == "SCM" else "SCM"
+        if action_id == "toggle_esp":
+            self.ifcs["esp"] = not self.ifcs["esp"]
             return True, "ok"
-        if action_id == "toggle_qt":
-            self.qt_active = not self.qt_active
-            self.qt_countdown_sec = 18.0 if self.qt_active else 0.0
-            if self.qt_active:
-                self.master_mode = "NAV"
+        if action_id == "toggle_g_safe":
+            self.ifcs["gSafe"] = not self.ifcs["gSafe"]
             return True, "ok"
-        if action_id == "cycle_ship":
-            self._apply_ship_preset(self.ship_index + 1)
-            return True, f"ship:{self.ship_name}"
-        if action_id == "cycle_mode":
-            idx = VALID_MODES.index(self.mode)
-            self.mode = VALID_MODES[(idx + 1) % len(VALID_MODES)]
+        if action_id == "toggle_cruise":
+            self.ifcs["cruise"] = not self.ifcs["cruise"]
+            return True, "ok"
+        if action_id == "toggle_speed_limiter":
+            self.ifcs["speedLimiter"] = not self.ifcs["speedLimiter"]
+            return True, "ok"
+        if action_id == "toggle_proximity":
+            self.ifcs["proximityAssist"] = not self.ifcs["proximityAssist"]
+            return True, "ok"
+        if action_id == "cycle_qt":
+            idx = QT_ORDER.index(self.qt_state)
+            self.qt_state = QT_ORDER[(idx + 1) % len(QT_ORDER)]
+            if self.qt_state == "ALIGNING":
+                self.qt_spool_pct = 78.0
+                self.qt_calib_pct = 64.0
+            elif self.qt_state == "TRAVELING":
+                self.qt_spool_pct = 100.0
+                self.qt_calib_pct = 100.0
+                self.qt_eta_sec = 18.0
+                self.qt_distance_m = 4_200_000_000.0
+            elif self.qt_state in ("OFF", "IDLE"):
+                self.qt_spool_pct = 0.0
+                self.qt_calib_pct = 0.0
+            return True, self.qt_state
+        if action_id == "toggle_missile":
+            self.missile_alert = not self.missile_alert
             return True, "ok"
         if action_id == "simulate_hit":
-            self.shield_pct = max(0.0, self.shield_pct - 24.0)
-            if self.shield_pct < 20.0:
-                self.armor_pct = max(0.0, self.armor_pct - 6.5)
-                if self.fuses_ok > 1:
-                    self.fuses_ok -= 1
+            self.hit_timer = 1.4
+            self.faces_pct[0] = max(12.0, self.faces_pct[0] - 28.0)
             return True, "ok"
-        if action_id == "repair_fuse":
-            self.fuses_ok = self.fuses_total
-            self.armor_pct = min(100.0, self.armor_pct + 5.0)
-            return True, "ok"
+        if action_id == "toggle_locomotion":
+            self.locomotion = "ON_FOOT" if self.locomotion == "SEATED" else "SEATED"
+            return True, self.locomotion
+        if action_id == "cycle_ship":
+            self._apply_ship(self.ship_index + 1)
+            return True, self.ship_name
         return False, "unknown_action"
 
     def step(self, dt: float) -> dict[str, Any]:
         self._t += dt
 
-        shields = self._get_pool("shields")
-        thrusters = self._get_pool("thrusters")
-        coolers = self._get_pool("coolers")
-        life_support = self._get_pool("life_support")
-        assert shields and thrusters
+        if self.gear_timer > 0.0:
+            self.gear_timer = max(0.0, self.gear_timer - dt)
+            if self.gear_timer == 0.0:
+                if self.gear_state == "DEPLOYING":
+                    self.gear_state = "DEPLOYED"
+                elif self.gear_state == "RETRACTING":
+                    self.gear_state = "RETRACTED"
 
-        cooling_factor = 1.0 if coolers is None else max(0.5, coolers.current / max(1, coolers.base_required))
+        if self.hit_timer > 0.0:
+            self.hit_timer = max(0.0, self.hit_timer - dt)
 
-        # Shield recharge scales directly with pips allocated above base segment
-        shield_regen = 0.0
-        if not shields.powered:
-            shield_state = "OFFLINE"
-            self.shield_pct = max(0.0, self.shield_pct - 3.5 * dt)
-        else:
-            extra = max(0, shields.current - shields.base_required)
-            shield_regen = 1.4 + extra * 1.9
-            if self.shield_pct < 99.5:
-                self.shield_pct = min(100.0, self.shield_pct + shield_regen * dt)
-                shield_state = "CHARGING"
+        # Regenerate shields slowly when shield generator & emitter are online
+        if self.power_bool["shieldGenerators"] and self.power_bool["shieldEmitters"]:
+            self.faces_pct = [min(100.0, f + 2.4 * dt) for f in self.faces_pct]
+
+        shield_level = sum(self.faces_pct) / len(self.faces_pct)
+
+        if self.qt_state == "TRAVELING":
+            self.qt_eta_sec = max(0.0, self.qt_eta_sec - dt)
+            self.qt_distance_m = max(0.0, self.qt_distance_m - 230_000_000.0 * dt)
+            self.quantum_pct = max(5.0, self.quantum_pct - 0.14 * dt)
+            if self.qt_eta_sec <= 0.0:
+                self.qt_state = "COOLDOWN"
+
+        speed_mps = 0.0
+        if self.locomotion == "SEATED":
+            if self.qt_state == "TRAVELING":
+                speed_mps = 218000.0
+            elif self.master_mode == "NAV":
+                speed_mps = 960.0 + math.sin(self._t * 0.7) * 28.0
+            elif self.gear_state == "DEPLOYED":
+                speed_mps = 18.0 + math.sin(self._t * 0.6) * 4.0
             else:
-                shield_state = "ONLINE"
-        if self.shield_pct < 35.0 and shields.powered:
-            shield_state = "DAMAGED"
+                speed_mps = self.scm_mps * 0.90 + math.sin(self._t * 1.1) * 14.0
 
-        # Dynamic temperatures based on allocation load vs cooler ratio
-        for pool in self.pools:
-            ratio = pool.current / max(1, pool.max_pips)
-            target_temp = (22.0 + ratio * 66.0) / (0.72 + 0.28 * cooling_factor)
-            pool.temp_pct += (min(100.0, target_temp) - pool.temp_pct) * min(1.0, dt * 1.4)
+        heading_deg = (247.0 + math.sin(self._t * 0.25) * 6.0) % 360.0
+        altitude_m = 4.0 if self.gear_state == "DEPLOYED" else 1842.0 + math.sin(self._t * 0.4) * 120.0
+        radar_alt_m = max(2.0, altitude_m - 1430.0)
+        vsi_mps = math.cos(self._t * 0.4) * 12.4
+        g_cur = 2.1 + abs(math.sin(self._t * 0.8)) * 0.9
 
-        # Quantum travel countdown simulation
-        if self.qt_active:
-            self.qt_countdown_sec = max(0.0, self.qt_countdown_sec - dt)
-            self.quantum_pct = max(0.0, self.quantum_pct - 0.18 * dt)
-            if self.qt_countdown_sec <= 0.0:
-                self.qt_active = False
-        else:
-            self.hydrogen_pct = max(5.0, self.hydrogen_pct - 0.015 * dt)
-
-        # Flight speed oscillates realistically with thruster pips
-        base_scm = self.scm_base + (thrusters.current - thrusters.base_required) * 12.0
-        if self.mode == "ON_FOOT":
-            speed_mps = 0.0
-        elif self.qt_active:
-            speed_mps = 1280.0 + math.sin(self._t * 3.0) * 12.0
-        elif self.master_mode == "NAV":
-            speed_mps = 680.0 + math.sin(self._t * 0.9) * 35.0
-        elif self.landing_gear_down:
-            speed_mps = max(0.0, 22.0 + math.sin(self._t * 0.7) * 8.0)
-        else:
-            speed_mps = max(0.0, base_scm * 0.76 + math.sin(self._t * 1.2) * 28.0)
-
-        altitude_m = max(0.0, 1480.0 + math.sin(self._t * 0.45) * 320.0) if not self.landing_gear_down else 4.0
+        annunciators = {
+            "pwr": "NOMINAL" if self.power_bool["powerplants"] else "OFF",
+            "wpn": "NOMINAL" if self.power_bool["weapons"] else "OFF",
+            "thr": "NOMINAL" if self.power_bool["engines"] else "OFF",
+            "shld": (
+                "OFF"
+                if not self.power_bool["shieldGenerators"]
+                else ("MAJOR_FLASHING" if self.hit_timer > 0.0 else "NOMINAL")
+            ),
+            "cool": "NOMINAL" if self.power_bool["coolers"] else "MINOR_FLASHING",
+            "qdrv": (
+                "OFF"
+                if self.qt_state == "OFF"
+                else ("MINOR_ON" if self.qt_state == "COOLDOWN" else "NOMINAL")
+            ),
+            "radr": "NOMINAL" if self.power_bool["sensors"] else "OFF",
+            "prox": "OFF",
+            "hit": "MAJOR_FLASHING" if self.hit_timer > 0.0 else "OFF",
+            "misl": "MAJOR_FLASHING" if self.missile_alert else "OFF",
+        }
 
         used_budget = sum(p.current for p in self.pools)
-        alerts: list[str] = []
-        if not shields.powered:
-            alerts.append("SHIELDS_OFFLINE")
-        if coolers is not None and not coolers.powered:
-            alerts.append("COOLERS_OFFLINE")
-        if life_support is not None and not life_support.powered:
-            alerts.append("LIFE_SUPPORT_LOW")
-        if any(p.temp_pct >= 75.0 for p in self.pools):
-            alerts.append("COMPONENT_TEMP_HIGH")
-        if self.fuses_ok < self.fuses_total:
-            alerts.append("FUSE_BLOWN")
-        if self.armor_pct < 60.0:
-            alerts.append("ARMOR_CRITICAL")
-
-        avg_temp = sum(p.temp_pct for p in self.pools) / len(self.pools)
 
         return {
             "type": "telemetry",
             "ts": int(time.time() * 1000),
-            "mode": self.mode,
-            "ship": {
+            "annunciators": annunciators,
+            "vehicle": {
                 "name": self.ship_name,
-                "manufacturer": self.ship_manufacturer,
-                "callsign": self.ship_callsign,
-            },
-            "flight": {
-                "speedMps": round(speed_mps, 1),
-                "scmMps": round(base_scm, 1),
-                "altitudeM": round(altitude_m, 0),
-                "hydrogenPct": round(self.hydrogen_pct, 1),
-                "quantumPct": round(self.quantum_pct, 1),
-                "qtActive": self.qt_active,
-                "qtCountdownSec": round(self.qt_countdown_sec, 1),
-                "landingGearDown": self.landing_gear_down,
+                "manufacturer": self.manufacturer,
+                "healthPct": round(self.health_pct, 1),
                 "lightsOn": self.lights_on,
-                "coupled": self.coupled,
+                "doorsOpen": self.doors_open,
+                "doorsLocked": self.doors_locked,
                 "masterMode": self.master_mode,
+                "masterModeSpooled": self.master_mode_spooled,
+                "gearState": self.gear_state,
+                "vtolState": self.vtol_state,
+                "flight": {
+                    "speedMps": round(speed_mps, 1),
+                    "scmMps": round(self.scm_mps, 1),
+                    "altitudeM": round(altitude_m, 0),
+                    "radarAltitudeM": round(radar_alt_m, 0),
+                    "vsiMps": round(vsi_mps, 1),
+                    "headingDeg": round(heading_deg, 1),
+                    "gCurrent": round(g_cur, 1),
+                    "gPeak": 5.8,
+                    "atmosphericDensity": 0.84,
+                    "hydrogenPct": round(self.hydrogen_pct, 1),
+                    "quantumPct": round(self.quantum_pct, 1),
+                    "boostEngaged": False,
+                    "boostOutputPct": 0.0,
+                    "boostReservesPct": round(self.boost_reserves_pct, 1),
+                    "boostCritical": self.boost_reserves_pct < 15.0,
+                },
+                "ifcs": dict(self.ifcs),
+                "quantum": {
+                    "state": self.qt_state,
+                    "spoolPct": round(self.qt_spool_pct, 1),
+                    "calibrationPct": round(self.qt_calib_pct, 1),
+                    "destination": "DAYMAR · OM-4" if self.qt_state != "OFF" else "",
+                    "etaSec": round(self.qt_eta_sec, 1),
+                    "remainingDistanceM": round(self.qt_distance_m, 0),
+                },
+                "shields": {
+                    "levelPct": round(shield_level, 1),
+                    "facesPct": [round(f, 1) for f in self.faces_pct],
+                },
+                "powerBool": dict(self.power_bool),
             },
-            "defense": {
-                "shieldPct": round(self.shield_pct, 1),
-                "shieldRegenPctPerSec": round(shield_regen, 1),
-                "shieldState": shield_state,
-                "armorPct": round(self.armor_pct, 1),
-                "hullPct": round(self.hull_pct, 1),
+            "weapons": {
+                "presetName": "ALL WPN",
+                "readyCount": 4 if self.power_bool["weapons"] else 0,
+                "totalCount": 4,
+                "gimbalsLocked": True,
+                "decoyCount": 48,
+                "noiseCount": 5,
             },
-            "power": {
+            "powerGrid": {
                 "totalBudget": self.total_budget,
                 "usedBudget": used_budget,
                 "pool": [p.to_dict() for p in self.pools],
             },
-            "engineering": {
-                "fusesOk": self.fuses_ok,
-                "fusesTotal": self.fuses_total,
-                "coolantTempPct": round(avg_temp, 1),
-                "powerDrawPct": round((used_budget / max(1, self.total_budget)) * 100.0, 1),
-                "alerts": alerts,
-            },
-            "vitals": {
-                "healthPct": 100,
-                "oxygenPct": 98 if (life_support is None or life_support.powered) else 64,
+            "actor": {
+                "playerName": "CITIZEN",
+                "locomotion": self.locomotion,
+                "crewRole": "PILOT" if self.locomotion == "SEATED" else "NONE",
+                "operatorMode": "FLIGHT" if self.locomotion == "SEATED" else "NONE",
+                "healthPct": 100.0,
+                "oxygenPct": 98.0,
+                "hungerPct": 76.0,
+                "thirstPct": 42.0,
+                "bodyTempC": 36.7,
+                "heartRateBpm": 74.0,
+                "gravityG": 1.0,
+                "pressureAtm": 1.0,
+                "intoxLevel": 0,
+                "externalTempC": 31.0,
+                "radiationRate": 0.02,
+                "breathable": True,
+                "locationPath": "Stanton › Hurston › Lorville",
+                "jurisdiction": "Hurston Dynamics",
+                "armisticeZone": True,
                 "crimeStat": 0,
+                "uecBalance": 1428500,
+                "contractTitle": "Priority Courier: Area18",
+                "contractObjective": "Deliver 3/5 boxes to Riker Memorial",
+                "contractCompleted": 3,
+                "contractTotal": 5,
+                "contractEtaSec": 1452,
             },
         }

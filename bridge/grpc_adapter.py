@@ -1,11 +1,12 @@
 """Star Citizen official local gRPC Telemetry API adapter (127.0.0.1:2942).
 
-NOTE:
-- CIG embeds compiled Protobuf descriptors inside StarCitizen.exe rather than
-  distributing raw `.proto` files in this repository.
-- Run locally on your Windows gaming PC after placing extracted/generated
-  `*_pb2.py` and `*_pb2_grpc.py` modules into `bridge/proto/` (gitignored).
-- This adapter enforces the exact same interface as `MockTelemetrySource`.
+Aligned with official `cig-oss/starcitizen-sdk` (`sc.game.telemetry.v1`):
+- Metadata authentication: `("authorization", f"Bearer {passphrase}")`
+  ("Bearer " is case-sensitive per api.proto comments.)
+- RPCs:
+  - `TelemetryStream(TelemetryStreamRequest) -> stream TelemetryStreamResponse`
+  - `ListTriggerableActions(ListTriggerableActionsRequest) -> ListTriggerableActionsResponse`
+  - `TriggerGameAction(TriggerGameActionRequest{action_name, hold_ms}) -> TriggerGameActionResponse`
 """
 
 from __future__ import annotations
@@ -22,12 +23,18 @@ class GrpcConfig:
     use_tls: bool = True
 
 
-class StarCitizenGrpcSource:
-    """Scaffold adapter for live Star Citizen Telemetry API.
+def build_auth_metadata(passphrase: str) -> list[tuple[str, str]]:
+    """Build gRPC metadata required by GameTelemetryService."""
+    return [("authorization", f"Bearer {passphrase}")]
 
-    Once `bridge/proto/` contains the compiled gRPC stubs for your installed
-    Star Citizen version, wire `TelemetryStream`, `ListTriggerableActions`,
-    and `TriggerGameAction` inside `connect()` / `read_frame()` / `trigger_action()`.
+
+class StarCitizenGrpcSource:
+    """Adapter scaffold for live Star Citizen v1 gRPC Telemetry API.
+
+    Compile `api.proto` and `types.proto` from `cig-oss/starcitizen-sdk`
+    (or locally extracted client descriptors) into `bridge/proto/` with
+    `grpcio-tools`, then map `TelemetryStreamResponse` fields to
+    `docs/API_CONTRACT.md` v0.2 format (excluding `GameDebugInfo`).
     """
 
     def __init__(self, config: GrpcConfig) -> None:
@@ -38,8 +45,9 @@ class StarCitizenGrpcSource:
     def capabilities(self) -> dict[str, bool]:
         return {
             "writeActions": True,
-            "directPipControl": False,  # Flip only after verifying ListTriggerableActions
-            "armorTelemetry": True,
+            "holdableActions": True,
+            "powerBoolState": True,
+            "powerGridControl": False,  # Official v1 proto exposes bool switches only
         }
 
     @property
@@ -50,8 +58,9 @@ class StarCitizenGrpcSource:
         if not self.config.passphrase:
             raise RuntimeError(
                 "Missing --passphrase. Enable Game Telemetry inside Star Citizen "
-                "(Options -> Comms, FOIP, VR & Head Tracking) and pass the session passphrase."
+                "(Options -> Comms, FOIP, VR & Head Tracking) and pass the passphrase."
             )
+        _ = build_auth_metadata(self.config.passphrase)
         try:
             import grpc  # noqa: F401
         except ImportError as exc:
@@ -60,16 +69,16 @@ class StarCitizenGrpcSource:
             ) from exc
 
         raise NotImplementedError(
-            "Live gRPC proto stubs are not mapped yet. Place your locally extracted "
-            "Star Citizen .proto stubs under bridge/proto/, run scripts/dump_actions.py "
-            "on Windows, and map TelemetryStream fields into docs/API_CONTRACT.md format."
+            "gRPC Python stubs are not compiled in bridge/proto/ yet. Compile "
+            "sc/game/telemetry/v1/{api,types}.proto using grpcio-tools locally "
+            "and wire TelemetryStream / ListTriggerableActions / TriggerGameAction."
         )
 
-    def trigger_action(self, action_id: str) -> tuple[bool, str]:
-        return False, f"grpc_not_connected:{action_id}"
+    def trigger_action(self, action_id: str, hold_ms: int = 0) -> tuple[bool, str]:
+        return False, f"grpc_not_connected:{action_id}:{hold_ms}"
+
+    def set_power_bool(self, key: str, value: bool) -> tuple[bool, str]:
+        return False, f"power_bool_not_wired:{key}:{value}"
 
     def set_pip(self, pool_id: str, target: int) -> tuple[bool, str]:
         return False, "pip_control_unsupported"
-
-    def set_mode(self, mode: str) -> tuple[bool, str]:
-        return False, "mode_override_mock_only"

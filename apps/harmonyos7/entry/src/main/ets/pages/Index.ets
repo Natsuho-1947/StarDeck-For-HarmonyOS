@@ -1,767 +1,1176 @@
 import {
-  ActionItem,
   ActionResultMessage,
-  createDebugShipFrame,
-  createPlaceholderFrame,
-  DEBUG_MODES,
+  createDefaultFrame,
   HelloMessage,
   PipPoolItem,
+  PowerBoolState,
   TelemetryFrame
 } from '../models/TelemetryModels';
 import { TelemetryClient } from '../services/TelemetryClient';
 import { PowerPipsPanel } from '../components/PowerPipsPanel';
+import { SegmentedHudBar, ShieldWireframeGauge, SpeedArcGauge } from '../components/CockpitGauges';
 
 @Entry
 @Component
 struct Index {
   @State bridgeUrl: string = 'ws://127.0.0.1:29430/ws';
   @State showSettings: boolean = false;
-  @State debugMode: boolean = false;
-  @State debugShipIdx: number = 0;
+  @State showDebug: boolean = false;
   @State connStatus: string = 'DISCONNECTED';
   @State sourceName: string = 'offline';
-  @State lastFeedback: string = '未连接 Bridge — 可点右上 DEBUG 离线演练多船型与 -/+ 能量格';
-  @State directPipControl: boolean = false;
-  @State actions: ActionItem[] = [];
-  @State frame: TelemetryFrame = createPlaceholderFrame();
-  @State isUnfoldedWide: boolean = false;
+  @State powerGridControl: boolean = true;
+  @State activePage: string = 'mfd'; // 'mfd' | 'power' | 'foot'
+  @State isLandscape: boolean = true;
+  @State lastFeedback: string = '';
+  @State frame: TelemetryFrame = createDefaultFrame();
+  @State flashPhase: boolean = false;
 
   private client: TelemetryClient | null = null;
+  private flashTimer: number = -1;
+  private lastLocomotion: string = 'SEATED';
 
   aboutToAppear(): void {
+    this.flashTimer = setInterval(() => {
+      this.flashPhase = !this.flashPhase;
+    }, 520);
+
     this.client = new TelemetryClient({
       onStatusChange: (status: string, detail: string) => {
         this.connStatus = status;
         if (status === 'CONNECTED') {
-          this.lastFeedback = `已连接 ${detail}`;
+          this.lastFeedback = `LINK OK ${detail}`;
         } else if (status === 'ERROR') {
-          this.lastFeedback = `连接异常：${detail}`;
+          this.lastFeedback = `LINK ERR ${detail}`;
         } else if (status === 'DISCONNECTED') {
           this.sourceName = 'offline';
+          this.powerGridControl = true;
         }
       },
       onHello: (hello: HelloMessage) => {
         this.sourceName = hello.source;
-        this.directPipControl = hello.capabilities.directPipControl;
-        this.actions = hello.actions;
-        if (hello.source === 'mock') {
-          this.debugMode = true;
-        }
-        this.lastFeedback = `握手成功 · ${hello.source.toUpperCase()} (${hello.streamHz}Hz)`;
+        this.powerGridControl = hello.capabilities.powerGridControl;
+        this.lastFeedback = `${hello.source.toUpperCase()} v${hello.protocolVersion} · ${hello.streamHz}Hz`;
       },
       onTelemetry: (nextFrame: TelemetryFrame) => {
         this.frame = nextFrame;
+        // Auto-switch between Ship MFD and ON-FOOT when player enters/leaves seat
+        const loc: string = nextFrame.actor.locomotion;
+        if (loc !== this.lastLocomotion) {
+          this.lastLocomotion = loc;
+          if (loc === 'ON_FOOT' || loc === 'EVA') {
+            this.activePage = 'foot';
+          } else if (loc === 'SEATED' && this.activePage === 'foot') {
+            this.activePage = 'mfd';
+          }
+        }
       },
       onActionResult: (result: ActionResultMessage) => {
-        this.lastFeedback = result.ok
-          ? `指令完成：${result.actionId}`
-          : `指令失败：${result.actionId} (${result.message})`;
+        if (!result.ok) {
+          this.lastFeedback = `${result.actionId}: ${result.message}`;
+        }
       }
     });
   }
 
   aboutToDisappear(): void {
+    if (this.flashTimer !== -1) {
+      clearInterval(this.flashTimer);
+      this.flashTimer = -1;
+    }
     if (this.client) {
       this.client.disconnect();
     }
   }
 
-  private toggleDebugMode(): void {
-    this.debugMode = !this.debugMode;
-    if (this.debugMode && this.connStatus !== 'CONNECTED') {
-      this.frame = createDebugShipFrame(this.debugShipIdx);
-      this.lastFeedback = `已进入本地 DEBUG · ${this.frame.ship.name}（${this.frame.power.pool.length} 配件）`;
-    } else if (!this.debugMode && this.connStatus !== 'CONNECTED') {
-      this.frame = createPlaceholderFrame();
-      this.lastFeedback = '已退出本地 DEBUG';
+  private lampBorderTop(status: string): string {
+    if (status === 'NOMINAL') {
+      return '#33C784';
     }
+    if (status === 'MINOR_FLASHING') {
+      return this.flashPhase ? '#E89A2C' : '#5E3D0F';
+    }
+    if (status === 'MINOR_ON') {
+      return '#E89A2C';
+    }
+    if (status === 'MAJOR_FLASHING') {
+      return this.flashPhase ? '#FF5D66' : '#5A1318';
+    }
+    if (status === 'MAJOR_ON') {
+      return '#DF3E47';
+    }
+    return '#2A3F4E';
+  }
+
+  private lampBg(status: string): string {
+    if (status === 'NOMINAL') {
+      return '#0B2119';
+    }
+    if (status === 'MINOR_FLASHING') {
+      return this.flashPhase ? '#332006' : '#160E03';
+    }
+    if (status === 'MINOR_ON') {
+      return '#261805';
+    }
+    if (status === 'MAJOR_FLASHING') {
+      return this.flashPhase ? '#4A1015' : '#1B0608';
+    }
+    if (status === 'MAJOR_ON') {
+      return '#340B0F';
+    }
+    return '#060C12';
+  }
+
+  private lampText(status: string): string {
+    if (status === 'NOMINAL') {
+      return '#6CE3AA';
+    }
+    if (status === 'MINOR_FLASHING' || status === 'MINOR_ON') {
+      return '#F6BC66';
+    }
+    if (status === 'MAJOR_FLASHING' || status === 'MAJOR_ON') {
+      return '#FFE4E6';
+    }
+    return '#415A6B';
+  }
+
+  private masterModeColor(): string {
+    if (this.frame.vehicle.masterMode === 'NAV') {
+      return '#33C784';
+    }
+    if (this.frame.vehicle.masterMode === 'STEALTH') {
+      return '#E89A2C';
+    }
+    return '#2DC4E4';
+  }
+
+  private handleAction(actionId: string, holdMs: number = 0): void {
+    if (this.connStatus === 'CONNECTED' && this.client) {
+      this.client.triggerAction(actionId, holdMs);
+      return;
+    }
+    // Offline interactive preview updates so FoldS works even without PC connected
+    const v = this.frame.vehicle;
+    let nextGear: string = v.gearState;
+    let nextVtol: string = v.vtolState;
+    let nextLights: boolean = v.lightsOn;
+    let nextDoors: boolean = v.doorsOpen;
+    let nextLocked: boolean = v.doorsLocked;
+    let nextMode: string = v.masterMode;
+    let nextQtState: string = v.quantum.state;
+    let nextSpool: number = v.quantum.spoolPct;
+    let nextCalib: number = v.quantum.calibrationPct;
+    let nextMisl: string = this.frame.annunciators.misl;
+    let nextHit: string = this.frame.annunciators.hit;
+    let nextFaces: number[] = v.shields.facesPct.slice();
+    let nextCpl: boolean = v.ifcs.coupled;
+    let nextEsp: boolean = v.ifcs.esp;
+    let nextGSafe: boolean = v.ifcs.gSafe;
+    let nextCruise: boolean = v.ifcs.cruise;
+    let nextLim: boolean = v.ifcs.speedLimiter;
+    let nextProx: boolean = v.ifcs.proximityAssist;
+    let nextNv: boolean = v.ifcs.nightVision;
+
+    if (actionId === 'toggle_gear') {
+      nextGear = v.gearState === 'RETRACTED' ? 'DEPLOYED' : 'RETRACTED';
+    } else if (actionId === 'toggle_vtol') {
+      nextVtol = v.vtolState === 'RETRACTED' ? 'DEPLOYED' : 'RETRACTED';
+    } else if (actionId === 'toggle_lights') {
+      nextLights = !v.lightsOn;
+    } else if (actionId === 'toggle_nv') {
+      nextNv = !v.ifcs.nightVision;
+    } else if (actionId === 'toggle_doors') {
+      nextDoors = !v.doorsOpen;
+    } else if (actionId === 'toggle_lock') {
+      nextLocked = !v.doorsLocked;
+    } else if (actionId === 'cycle_master_mode') {
+      nextMode = v.masterMode === 'SCM' ? 'NAV' : (v.masterMode === 'NAV' ? 'STEALTH' : 'SCM');
+    } else if (actionId === 'toggle_coupled') {
+      nextCpl = !v.ifcs.coupled;
+    } else if (actionId === 'toggle_esp') {
+      nextEsp = !v.ifcs.esp;
+    } else if (actionId === 'toggle_g_safe') {
+      nextGSafe = !v.ifcs.gSafe;
+    } else if (actionId === 'toggle_cruise') {
+      nextCruise = !v.ifcs.cruise;
+    } else if (actionId === 'toggle_speed_limiter') {
+      nextLim = !v.ifcs.speedLimiter;
+    } else if (actionId === 'toggle_proximity') {
+      nextProx = !v.ifcs.proximityAssist;
+    } else if (actionId === 'cycle_qt') {
+      if (nextQtState === 'OFF') {
+        nextQtState = 'IDLE'; nextSpool = 0; nextCalib = 0;
+      } else if (nextQtState === 'IDLE') {
+        nextQtState = 'ALIGNING'; nextSpool = 78; nextCalib = 64;
+      } else if (nextQtState === 'ALIGNING') {
+        nextQtState = 'TRAVELING'; nextSpool = 100; nextCalib = 100;
+      } else if (nextQtState === 'TRAVELING') {
+        nextQtState = 'COOLDOWN'; nextSpool = 20; nextCalib = 0;
+      } else {
+        nextQtState = 'OFF'; nextSpool = 0; nextCalib = 0;
+      }
+    } else if (actionId === 'toggle_missile') {
+      nextMisl = nextMisl === 'MAJOR_FLASHING' ? 'OFF' : 'MAJOR_FLASHING';
+    } else if (actionId === 'simulate_hit') {
+      nextHit = nextHit === 'MAJOR_FLASHING' ? 'OFF' : 'MAJOR_FLASHING';
+      if (nextFaces.length > 0) {
+        nextFaces[0] = nextFaces[0] > 40 ? nextFaces[0] - 28 : 94;
+      }
+    } else if (actionId === 'v_invoke_ping') {
+      this.lastFeedback = 'PING SENT';
+    }
+
+    this.frame = {
+      type: this.frame.type,
+      ts: Date.now(),
+      annunciators: {
+        pwr: this.frame.annunciators.pwr,
+        wpn: this.frame.annunciators.wpn,
+        thr: this.frame.annunciators.thr,
+        shld: nextHit === 'MAJOR_FLASHING' ? 'MAJOR_FLASHING' : this.frame.annunciators.shld,
+        cool: this.frame.annunciators.cool,
+        qdrv: nextQtState === 'OFF' ? 'OFF' : (nextQtState === 'COOLDOWN' ? 'MINOR_ON' : 'NOMINAL'),
+        radr: this.frame.annunciators.radr,
+        prox: this.frame.annunciators.prox,
+        hit: nextHit,
+        misl: nextMisl
+      },
+      vehicle: {
+        name: v.name,
+        manufacturer: v.manufacturer,
+        healthPct: v.healthPct,
+        lightsOn: nextLights,
+        doorsOpen: nextDoors,
+        doorsLocked: nextLocked,
+        masterMode: nextMode,
+        masterModeSpooled: v.masterModeSpooled,
+        gearState: nextGear,
+        vtolState: nextVtol,
+        flight: v.flight,
+        ifcs: {
+          coupled: nextCpl,
+          esp: nextEsp,
+          gSafe: nextGSafe,
+          cruise: nextCruise,
+          speedLimiter: nextLim,
+          proximityAssist: nextProx,
+          nightVision: nextNv
+        },
+        quantum: {
+          state: nextQtState,
+          spoolPct: nextSpool,
+          calibrationPct: nextCalib,
+          destination: nextQtState === 'OFF' ? '' : 'DAYMAR · OM-4',
+          etaSec: v.quantum.etaSec,
+          remainingDistanceM: v.quantum.remainingDistanceM
+        },
+        shields: {
+          levelPct: nextFaces.reduce((a: number, b: number) => a + b, 0) / nextFaces.length,
+          facesPct: nextFaces
+        },
+        powerBool: v.powerBool
+      },
+      weapons: this.frame.weapons,
+      powerGrid: this.frame.powerGrid,
+      actor: this.frame.actor
+    };
+  }
+
+  private getPowerBool(key: string): boolean {
+    const p: PowerBoolState = this.frame.vehicle.powerBool;
+    if (key === 'powerplants') return p.powerplants;
+    if (key === 'engines') return p.engines;
+    if (key === 'weapons') return p.weapons;
+    if (key === 'coolers') return p.coolers;
+    if (key === 'lifeSupport') return p.lifeSupport;
+    if (key === 'gravityGenerators') return p.gravityGenerators;
+    if (key === 'sensors') return p.sensors;
+    if (key === 'shieldGenerators') return p.shieldGenerators;
+    return p.shieldEmitters;
+  }
+
+  private handleTogglePowerBool(key: string): void {
+    const nextVal: boolean = !this.getPowerBool(key);
+    if (this.connStatus === 'CONNECTED' && this.client) {
+      this.client.setPowerBool(key, nextVal);
+      return;
+    }
+    const p: PowerBoolState = this.frame.vehicle.powerBool;
+    const nextBool: PowerBoolState = {
+      powerplants: key === 'powerplants' ? nextVal : p.powerplants,
+      engines: key === 'engines' ? nextVal : p.engines,
+      weapons: key === 'weapons' ? nextVal : p.weapons,
+      coolers: key === 'coolers' ? nextVal : p.coolers,
+      lifeSupport: key === 'lifeSupport' ? nextVal : p.lifeSupport,
+      gravityGenerators: key === 'gravityGenerators' ? nextVal : p.gravityGenerators,
+      sensors: key === 'sensors' ? nextVal : p.sensors,
+      shieldGenerators: key === 'shieldGenerators' ? nextVal : p.shieldGenerators,
+      shieldEmitters: key === 'shieldEmitters' ? nextVal : p.shieldEmitters
+    };
+    const v = this.frame.vehicle;
+    this.frame = {
+      type: this.frame.type,
+      ts: Date.now(),
+      annunciators: {
+        pwr: nextBool.powerplants ? 'NOMINAL' : 'OFF',
+        wpn: nextBool.weapons ? 'NOMINAL' : 'OFF',
+        thr: nextBool.engines ? 'NOMINAL' : 'OFF',
+        shld: nextBool.shieldGenerators ? 'NOMINAL' : 'OFF',
+        cool: nextBool.coolers ? 'NOMINAL' : 'MINOR_FLASHING',
+        qdrv: this.frame.annunciators.qdrv,
+        radr: nextBool.sensors ? 'NOMINAL' : 'OFF',
+        prox: this.frame.annunciators.prox,
+        hit: this.frame.annunciators.hit,
+        misl: this.frame.annunciators.misl
+      },
+      vehicle: {
+        name: v.name, manufacturer: v.manufacturer, healthPct: v.healthPct,
+        lightsOn: v.lightsOn, doorsOpen: v.doorsOpen, doorsLocked: v.doorsLocked,
+        masterMode: v.masterMode, masterModeSpooled: v.masterModeSpooled,
+        gearState: v.gearState, vtolState: v.vtolState,
+        flight: v.flight, ifcs: v.ifcs, quantum: v.quantum, shields: v.shields,
+        powerBool: nextBool
+      },
+      weapons: {
+        presetName: this.frame.weapons.presetName,
+        readyCount: nextBool.weapons ? this.frame.weapons.totalCount : 0,
+        totalCount: this.frame.weapons.totalCount,
+        gimbalsLocked: this.frame.weapons.gimbalsLocked,
+        decoyCount: this.frame.weapons.decoyCount,
+        noiseCount: this.frame.weapons.noiseCount
+      },
+      powerGrid: this.frame.powerGrid,
+      actor: this.frame.actor
+    };
   }
 
   private handleAdjustPip(poolId: string, delta: number): void {
-    let current: number = 0;
-    let maxPips: number = 0;
-    let found: boolean = false;
-    for (let i = 0; i < this.frame.power.pool.length; i++) {
-      const p: PipPoolItem = this.frame.power.pool[i];
+    let usedOther: number = 0;
+    let found: PipPoolItem | null = null;
+    for (let i = 0; i < this.frame.powerGrid.pool.length; i++) {
+      const p: PipPoolItem = this.frame.powerGrid.pool[i];
       if (p.id === poolId) {
-        current = p.current;
-        maxPips = p.max;
-        found = true;
-        break;
+        found = p;
+      } else {
+        usedOther += p.current;
       }
     }
     if (!found) {
       return;
     }
-    const target: number = current + delta;
-    if (target < 0) {
-      this.lastFeedback = `[DEBUG] 已到达最小 0 格`;
+    const target: number = found.current + delta;
+    if (target < 0 || target > found.max) {
       return;
     }
-    if (target > maxPips) {
-      this.lastFeedback = `[DEBUG] 已到达该配件上限 ${maxPips} 格`;
-      return;
-    }
-    this.handleSetPip(poolId, target);
-  }
-
-  private handleSetPip(poolId: string, target: number): void {
     if (this.connStatus === 'CONNECTED' && this.client) {
-      this.client.setPip(poolId, target);
-      return;
-    }
-    if (!this.debugMode) {
-      return;
-    }
-    // Local offline Debug recalculation (no Mac Bridge needed)
-    let usedOther: number = 0;
-    let poolFound: PipPoolItem | null = null;
-    for (let i = 0; i < this.frame.power.pool.length; i++) {
-      const p: PipPoolItem = this.frame.power.pool[i];
-      if (p.id === poolId) {
-        poolFound = p;
-      } else {
-        usedOther += p.current;
+      if (this.powerGridControl) {
+        this.client.setPip(poolId, target);
       }
-    }
-    if (!poolFound || target < 0 || target > poolFound.max) {
       return;
     }
-    if (usedOther + target > this.frame.power.totalBudget) {
-      this.lastFeedback = `总能量预算已满（${this.frame.power.totalBudget} 格），先减掉别的配件`;
+    if (usedOther + target > this.frame.powerGrid.totalBudget) {
       return;
     }
-
-    const updatedPools: PipPoolItem[] = this.frame.power.pool.map((p: PipPoolItem): PipPoolItem => {
+    const updated: PipPoolItem[] = this.frame.powerGrid.pool.map((p: PipPoolItem): PipPoolItem => {
       if (p.id !== poolId) {
         return p;
       }
-      const ratio: number = target / (p.max > 0 ? p.max : 1);
       return {
-        id: p.id,
-        label: p.label,
-        current: target,
-        baseRequired: p.baseRequired,
-        max: p.max,
-        tempPct: Math.round(22 + ratio * 62),
-        healthPct: p.healthPct,
+        id: p.id, label: p.label, short: p.short,
+        current: target, baseRequired: p.baseRequired, max: p.max,
         powered: target >= p.baseRequired
       };
     });
-
-    const newUsed: number = usedOther + target;
-    const shieldPool: PipPoolItem | undefined = updatedPools.find((p: PipPoolItem) => p.id === 'shields');
-    const coolerPool: PipPoolItem | undefined = updatedPools.find((p: PipPoolItem) => p.id === 'coolers');
-    const lifePool: PipPoolItem | undefined = updatedPools.find((p: PipPoolItem) => p.id === 'life_support');
-
-    const alerts: string[] = [];
-    if (shieldPool && !shieldPool.powered) {
-      alerts.push('SHIELDS_OFFLINE');
-    }
-    if (coolerPool && !coolerPool.powered) {
-      alerts.push('COOLERS_OFFLINE');
-    }
-    if (lifePool && !lifePool.powered) {
-      alerts.push('LIFE_SUPPORT_LOW');
-    }
-    if (updatedPools.some((p: PipPoolItem) => p.tempPct >= 75)) {
-      alerts.push('COMPONENT_TEMP_HIGH');
-    }
-    if (this.frame.engineering.fusesOk < this.frame.engineering.fusesTotal) {
-      alerts.push('FUSE_BLOWN');
-    }
-
-    const extraShield: number = shieldPool ? Math.max(0, shieldPool.current - shieldPool.baseRequired) : 0;
-    const shieldState: string = (shieldPool && !shieldPool.powered)
-      ? 'OFFLINE'
-      : (this.frame.defense.shieldPct < 35 ? 'DAMAGED' : (this.frame.defense.shieldPct < 99 ? 'CHARGING' : 'ONLINE'));
-
     this.frame = {
       type: this.frame.type,
       ts: Date.now(),
-      mode: this.frame.mode,
-      ship: this.frame.ship,
-      flight: this.frame.flight,
-      defense: {
-        shieldPct: this.frame.defense.shieldPct,
-        shieldRegenPctPerSec: (shieldPool && shieldPool.powered) ? (1.4 + extraShield * 1.9) : 0,
-        shieldState: shieldState,
-        armorPct: this.frame.defense.armorPct,
-        hullPct: this.frame.defense.hullPct
+      annunciators: this.frame.annunciators,
+      vehicle: this.frame.vehicle,
+      weapons: this.frame.weapons,
+      powerGrid: {
+        totalBudget: this.frame.powerGrid.totalBudget,
+        usedBudget: usedOther + target,
+        pool: updated
       },
-      power: {
-        totalBudget: this.frame.power.totalBudget,
-        usedBudget: newUsed,
-        pool: updatedPools
-      },
-      engineering: {
-        fusesOk: this.frame.engineering.fusesOk,
-        fusesTotal: this.frame.engineering.fusesTotal,
-        coolantTempPct: this.frame.engineering.coolantTempPct,
-        powerDrawPct: Math.round((newUsed / this.frame.power.totalBudget) * 100),
-        alerts: alerts
-      },
-      vitals: this.frame.vitals
+      actor: this.frame.actor
     };
-    this.lastFeedback = `[DEBUG] ${poolFound.label} → ${target}/${poolFound.max} 格`;
-  }
-
-  private handleDebugCycleShip(): void {
-    if (this.connStatus === 'CONNECTED' && this.client) {
-      this.client.triggerAction('cycle_ship');
-      return;
-    }
-    this.debugShipIdx = (this.debugShipIdx + 1) % 3;
-    this.frame = createDebugShipFrame(this.debugShipIdx);
-    this.lastFeedback = `[DEBUG] 已切换舰船：${this.frame.ship.name}（${this.frame.power.pool.length} 配件，总预算 ${this.frame.power.totalBudget}）`;
-  }
-
-  private handleDebugCycleMode(): void {
-    if (this.connStatus === 'CONNECTED' && this.client) {
-      this.client.triggerAction('cycle_mode');
-      return;
-    }
-    const idx: number = DEBUG_MODES.indexOf(this.frame.mode);
-    const nextMode: string = DEBUG_MODES[(idx + 1) % DEBUG_MODES.length];
-    this.frame = {
-      type: this.frame.type,
-      ts: Date.now(),
-      mode: nextMode,
-      ship: this.frame.ship,
-      flight: this.frame.flight,
-      defense: this.frame.defense,
-      power: this.frame.power,
-      engineering: this.frame.engineering,
-      vitals: this.frame.vitals
-    };
-    this.lastFeedback = `[DEBUG] 场景切换：${nextMode}`;
-  }
-
-  private handleDebugHit(): void {
-    if (this.connStatus === 'CONNECTED' && this.client) {
-      this.client.triggerAction('simulate_hit');
-      return;
-    }
-    const nextShield: number = Math.max(0, this.frame.defense.shieldPct - 24);
-    const nextArmor: number = nextShield < 20 ? Math.max(0, this.frame.defense.armorPct - 6.5) : this.frame.defense.armorPct;
-    const nextFuses: number = (nextShield < 20 && this.frame.engineering.fusesOk > 1)
-      ? this.frame.engineering.fusesOk - 1
-      : this.frame.engineering.fusesOk;
-    const alerts: string[] = this.frame.engineering.alerts.slice();
-    if (nextFuses < this.frame.engineering.fusesTotal && alerts.indexOf('FUSE_BLOWN') === -1) {
-      alerts.push('FUSE_BLOWN');
-    }
-    this.frame = {
-      type: this.frame.type,
-      ts: Date.now(),
-      mode: this.frame.mode,
-      ship: this.frame.ship,
-      flight: this.frame.flight,
-      defense: {
-        shieldPct: nextShield,
-        shieldRegenPctPerSec: this.frame.defense.shieldRegenPctPerSec,
-        shieldState: nextShield < 35 ? 'DAMAGED' : 'CHARGING',
-        armorPct: nextArmor,
-        hullPct: this.frame.defense.hullPct
-      },
-      power: this.frame.power,
-      engineering: {
-        fusesOk: nextFuses,
-        fusesTotal: this.frame.engineering.fusesTotal,
-        coolantTempPct: this.frame.engineering.coolantTempPct,
-        powerDrawPct: this.frame.engineering.powerDrawPct,
-        alerts: alerts
-      },
-      vitals: this.frame.vitals
-    };
-    this.lastFeedback = `[DEBUG] 模拟受击 · 护盾 ${nextShield.toFixed(1)}%`;
-  }
-
-  private handleDebugRepair(): void {
-    if (this.connStatus === 'CONNECTED' && this.client) {
-      this.client.triggerAction('repair_fuse');
-      return;
-    }
-    this.frame = {
-      type: this.frame.type,
-      ts: Date.now(),
-      mode: this.frame.mode,
-      ship: this.frame.ship,
-      flight: this.frame.flight,
-      defense: {
-        shieldPct: 100,
-        shieldRegenPctPerSec: this.frame.defense.shieldRegenPctPerSec,
-        shieldState: 'ONLINE',
-        armorPct: Math.min(100, this.frame.defense.armorPct + 8),
-        hullPct: this.frame.defense.hullPct
-      },
-      power: this.frame.power,
-      engineering: {
-        fusesOk: this.frame.engineering.fusesTotal,
-        fusesTotal: this.frame.engineering.fusesTotal,
-        coolantTempPct: this.frame.engineering.coolantTempPct,
-        powerDrawPct: this.frame.engineering.powerDrawPct,
-        alerts: this.frame.engineering.alerts.filter((a: string) => a !== 'FUSE_BLOWN')
-      },
-      vitals: this.frame.vitals
-    };
-    this.lastFeedback = '[DEBUG] 已复位保险丝并恢复护盾';
-  }
-
-  private statusDotColor(): string {
-    if (this.connStatus === 'CONNECTED') {
-      return '#22D3EE';
-    }
-    if (this.connStatus === 'CONNECTING') {
-      return '#F59E0B';
-    }
-    if (this.connStatus === 'ERROR') {
-      return '#EF4444';
-    }
-    return '#475569';
-  }
-
-  private shieldColor(): string {
-    if (this.frame.defense.shieldState === 'OFFLINE' || this.frame.defense.shieldState === 'DAMAGED') {
-      return '#F87171';
-    }
-    if (this.frame.defense.shieldState === 'CHARGING') {
-      return '#F59E0B';
-    }
-    return '#22D3EE';
   }
 
   @Builder
-  TopBar() {
-    Column({ space: 10 }) {
-      Row({ space: 8 }) {
-        Image($r('app.media.foreground'))
-          .width(26)
-          .height(26)
-          .borderRadius(6)
-          .backgroundColor('#000000')
+  PanelHeader(title: string, rightText: string, rightColor: string = '#A6E0ED') {
+    Row() {
+      Row({ space: 6 }) {
+        Row().width(3).height(10).backgroundColor('#2DC4E4')
+        Text(title)
+          .fontSize(10)
+          .fontWeight(FontWeight.Bold)
+          .fontColor('#69CFE6')
+          .letterSpacing(1.1)
+      }
+      Blank()
+      Text(rightText)
+        .fontSize(10)
+        .fontColor(rightColor)
+    }
+    .width('100%')
+    .padding({ left: 10, right: 10, top: 4, bottom: 4 })
+    .backgroundColor('#0A1A26')
+    .border({ width: { bottom: 1 }, color: '#1A3F54' })
+  }
 
-        Column({ space: 1 }) {
-          Text('STARDECK')
-            .fontSize(14)
+  @Builder
+  LampBox(label: string, status: string) {
+    Text(label)
+      .layoutWeight(1)
+      .height(22)
+      .fontSize(9)
+      .fontWeight(FontWeight.Bold)
+      .letterSpacing(0.8)
+      .textAlign(TextAlign.Center)
+      .fontColor(this.lampText(status))
+      .backgroundColor(this.lampBg(status))
+      .border({
+        width: { top: 2, left: 1, right: 1, bottom: 1 },
+        color: this.lampBorderTop(status)
+      })
+  }
+
+  @Builder
+  TopHeader() {
+    Column({ space: 5 }) {
+      Row({ space: 8 }) {
+        if (this.activePage === 'foot') {
+          Text('// BIO')
+            .fontSize(10)
             .fontWeight(FontWeight.Bold)
-            .fontColor('#FFFFFF')
+            .fontColor('#2DC4E4')
+          Text('ON-FOOT / EVA')
+            .fontSize(13)
+            .fontWeight(FontWeight.Bold)
+            .fontColor('#D8F5FC')
             .letterSpacing(1.2)
-          Text(`${this.frame.ship.name} · ${this.frame.mode}`)
-            .fontSize(11)
-            .fontColor('#64748B')
+          Text(this.frame.actor.breathable ? 'BREATHABLE' : 'SUIT ONLY')
+            .fontSize(9)
+            .fontColor(this.frame.actor.breathable ? '#6CE3AA' : '#F6BC66')
+            .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+            .backgroundColor(this.frame.actor.breathable ? '#0B2119' : '#261805')
+            .border({ width: { top: 2, left: 1, right: 1, bottom: 1 }, color: this.frame.actor.breathable ? '#33C784' : '#E89A2C' })
+          if (this.frame.actor.armisticeZone) {
+            Text('ARMISTICE')
+              .fontSize(9)
+              .fontColor('#6CE3AA')
+              .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+              .backgroundColor('#0B2119')
+              .border({ width: { top: 2, left: 1, right: 1, bottom: 1 }, color: '#33C784' })
+          }
+        } else {
+          Text(`// ${this.frame.vehicle.manufacturer}`)
+            .fontSize(10)
+            .fontWeight(FontWeight.Bold)
+            .fontColor('#2DC4E4')
+          Text(this.frame.vehicle.name)
+            .fontSize(13)
+            .fontWeight(FontWeight.Bold)
+            .fontColor('#D8F5FC')
+            .letterSpacing(1.2)
             .maxLines(1)
         }
-        .alignItems(HorizontalAlign.Start)
 
         Blank()
 
-        Button('DEBUG')
-          .height(28)
-          .fontSize(11)
+        Text(`CS ${this.frame.actor.crimeStat}`)
+          .fontSize(10)
           .fontWeight(FontWeight.Bold)
-          .padding({ left: 10, right: 10 })
-          .fontColor(this.debugMode ? '#000000' : '#94A3B8')
-          .backgroundColor(this.debugMode ? '#F59E0B' : '#11161F')
-          .borderRadius(10)
+          .fontColor(this.frame.actor.crimeStat > 0 ? '#DF3E47' : '#33C784')
+
+        if (this.activePage !== 'foot') {
+          Text(`${this.frame.vehicle.masterMode}${this.frame.vehicle.masterModeSpooled ? ' · RDY' : ' · SPL'}`)
+            .fontSize(9.5)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(this.masterModeColor())
+            .padding({ left: 7, right: 7, top: 2, bottom: 2 })
+            .backgroundColor('#081824')
+            .border({ width: 1, color: this.masterModeColor() })
+            .onClick(() => {
+              this.handleAction('cycle_master_mode');
+            })
+        }
+
+        Text('DBG')
+          .fontSize(9.5)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(this.showDebug ? '#000000' : '#7FA7B8')
+          .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+          .backgroundColor(this.showDebug ? '#E89A2C' : '#0B1722')
+          .border({ width: 1, color: this.showDebug ? '#E89A2C' : '#1E4357' })
           .onClick(() => {
-            this.toggleDebugMode();
+            this.showDebug = !this.showDebug;
           })
 
-        Row({ space: 5 }) {
-          Circle({ width: 7, height: 7 })
-            .fill(this.statusDotColor())
-          Text(this.connStatus === 'CONNECTED' ? this.sourceName.toUpperCase() : 'IP')
-            .fontSize(11)
-            .fontColor('#CBD5E1')
-        }
-        .padding({ left: 8, right: 8, top: 5, bottom: 5 })
-        .backgroundColor('#11161F')
-        .borderRadius(10)
-        .onClick(() => {
-          this.showSettings = !this.showSettings;
-        })
-
-        Button(this.connStatus === 'CONNECTED' ? '断开' : '连接')
-          .height(28)
-          .fontSize(11)
-          .padding({ left: 10, right: 10 })
-          .fontColor(this.connStatus === 'CONNECTED' ? '#E2E8F0' : '#000000')
-          .backgroundColor(this.connStatus === 'CONNECTED' ? '#1E293B' : '#FFFFFF')
-          .borderRadius(10)
+        Text(this.connStatus === 'CONNECTED' ? this.sourceName.toUpperCase() : 'LINK')
+          .fontSize(9.5)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(this.connStatus === 'CONNECTED' ? '#6CE3AA' : '#89C2D4')
+          .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+          .backgroundColor('#0B1722')
+          .border({ width: 1, color: this.connStatus === 'CONNECTED' ? '#33C784' : '#24526B' })
           .onClick(() => {
-            if (!this.client) {
-              return;
-            }
-            if (this.connStatus === 'CONNECTED') {
-              this.client.disconnect();
-            } else {
-              this.client.connect(this.bridgeUrl);
-            }
+            this.showSettings = !this.showSettings;
           })
       }
       .width('100%')
 
+      if (this.activePage !== 'foot') {
+        Row({ space: 4 }) {
+          this.LampBox('PWR', this.frame.annunciators.pwr)
+          this.LampBox('WPN', this.frame.annunciators.wpn)
+          this.LampBox('THR', this.frame.annunciators.thr)
+          this.LampBox('SHLD', this.frame.annunciators.shld)
+          this.LampBox('COOL', this.frame.annunciators.cool)
+          this.LampBox('QDRV', this.frame.annunciators.qdrv)
+          this.LampBox('RADR', this.frame.annunciators.radr)
+          this.LampBox('PROX', this.frame.annunciators.prox)
+          this.LampBox('HIT', this.frame.annunciators.hit)
+          this.LampBox('MISL', this.frame.annunciators.misl)
+        }
+        .width('100%')
+      }
+
       if (this.showSettings) {
-        Row({ space: 8 }) {
+        Row({ space: 6 }) {
           TextInput({ placeholder: 'ws://PC-IP:29430/ws', text: this.bridgeUrl })
             .layoutWeight(1)
-            .height(36)
-            .fontSize(13)
-            .fontColor('#FFFFFF')
-            .placeholderColor('#64748B')
-            .backgroundColor('#0F141D')
-            .borderRadius(10)
+            .height(30)
+            .fontSize(12)
+            .fontColor('#D8F5FC')
+            .placeholderColor('#4B7287')
+            .backgroundColor('#040B12')
+            .borderRadius(0)
+            .border({ width: 1, color: '#24526B' })
             .onChange((val: string) => {
               this.bridgeUrl = val;
             })
-        }
-        .width('100%')
-      }
-
-      if (this.debugMode) {
-        Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.Start }) {
-          Button('切换测试船')
-            .height(28)
+          Button(this.connStatus === 'CONNECTED' ? '断开' : '连接')
+            .height(30)
             .fontSize(11)
-            .fontColor('#FDE68A')
-            .backgroundColor('#1F1910')
-            .borderRadius(8)
-            .border({ width: 1, color: '#78350F' })
-            .margin({ right: 6, bottom: 4 })
+            .fontColor('#E0F7FC')
+            .backgroundColor('#123548')
+            .borderRadius(0)
+            .border({ width: 1, color: '#2DC4E4' })
             .onClick(() => {
-              this.handleDebugCycleShip();
-            })
-
-          Button('切换场景')
-            .height(28)
-            .fontSize(11)
-            .fontColor('#FDE68A')
-            .backgroundColor('#1F1910')
-            .borderRadius(8)
-            .border({ width: 1, color: '#78350F' })
-            .margin({ right: 6, bottom: 4 })
-            .onClick(() => {
-              this.handleDebugCycleMode();
-            })
-
-          Button('模拟受击')
-            .height(28)
-            .fontSize(11)
-            .fontColor('#FCA5A5')
-            .backgroundColor('#211114')
-            .borderRadius(8)
-            .border({ width: 1, color: '#7F1D1D' })
-            .margin({ right: 6, bottom: 4 })
-            .onClick(() => {
-              this.handleDebugHit();
-            })
-
-          Button('复位保险丝')
-            .height(28)
-            .fontSize(11)
-            .fontColor('#A5F3FC')
-            .backgroundColor('#0C1E26')
-            .borderRadius(8)
-            .border({ width: 1, color: '#155E75' })
-            .margin({ right: 6, bottom: 4 })
-            .onClick(() => {
-              this.handleDebugRepair();
+              if (!this.client) return;
+              if (this.connStatus === 'CONNECTED') {
+                this.client.disconnect();
+              } else {
+                this.client.connect(this.bridgeUrl);
+              }
             })
         }
         .width('100%')
       }
 
-      Text(this.lastFeedback)
-        .fontSize(11)
-        .fontColor('#64748B')
-        .maxLines(1)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
+      if (this.showDebug) {
+        Row({ space: 6 }) {
+          Button('QT DEMO').height(24).fontSize(9.5).borderRadius(0).backgroundColor('#1A2D3C').fontColor('#BCECF7')
+            .onClick(() => this.handleAction('cycle_qt'))
+          Button('MISL DEMO').height(24).fontSize(9.5).borderRadius(0).backgroundColor('#311216').fontColor('#FFA8AD')
+            .onClick(() => this.handleAction('toggle_missile'))
+          Button('HIT DEMO').height(24).fontSize(9.5).borderRadius(0).backgroundColor('#2B1B08').fontColor('#F6BC66')
+            .onClick(() => this.handleAction('simulate_hit'))
+          if (this.connStatus === 'CONNECTED') {
+            Button('SHIP').height(24).fontSize(9.5).borderRadius(0).backgroundColor('#1A2D3C').fontColor('#BCECF7')
+              .onClick(() => this.handleAction('cycle_ship'))
+          }
+          if (this.lastFeedback.length > 0) {
+            Text(this.lastFeedback).fontSize(9.5).fontColor('#5D92A6').layoutWeight(1).maxLines(1)
+          }
+        }
         .width('100%')
+      }
     }
     .width('100%')
-    .padding({ left: 16, right: 16, top: 12, bottom: 10 })
-    .backgroundColor('#05070A')
-    .border({ width: { bottom: 1 }, color: '#141A24' })
+    .padding({ left: 8, right: 8, top: 6, bottom: 6 })
+    .backgroundColor('#060D15')
+    .border({ width: 1, color: '#1B4358' })
   }
 
   @Builder
-  FlightAndDefenseCard() {
-    Column({ space: 14 }) {
-      Row() {
-        Text('DEFENSE & FLIGHT · 舰况')
-          .fontSize(13)
-          .fontWeight(FontWeight.Medium)
-          .fontColor('#E2E8F0')
-          .letterSpacing(0.8)
-        Blank()
-        Text(`${this.frame.flight.masterMode}${this.frame.flight.coupled ? ' · CPL' : ' · DEC'}`)
-          .fontSize(11)
-          .fontColor('#FFFFFF')
-          .padding({ left: 8, right: 8, top: 3, bottom: 3 })
-          .backgroundColor('#141A24')
-          .borderRadius(8)
-      }
-      .width('100%')
+  FlightCard() {
+    Column() {
+      this.PanelHeader('FLIGHT / 飞行仪表', `HDG ${Math.round(this.frame.vehicle.flight.headingDeg)}°`)
+      Column({ space: 6 }) {
+        // Aviation compass heading tape
+        Row() {
+          Text(`${Math.round((this.frame.vehicle.flight.headingDeg + 340) % 360)}`).fontSize(9).fontColor('#3C6478')
+          Blank()
+          Text(`▼ ${Math.round(this.frame.vehicle.flight.headingDeg)}°`).fontSize(10).fontWeight(FontWeight.Bold).fontColor('#2DC4E4')
+          Blank()
+          Text(`${Math.round((this.frame.vehicle.flight.headingDeg + 20) % 360)}`).fontSize(9).fontColor('#3C6478')
+        }
+        .width('100%')
+        .padding({ left: 10, right: 10, top: 2, bottom: 2 })
+        .backgroundColor('#02070C')
+        .border({ width: 1, color: '#143044' })
 
-      Row({ space: 12 }) {
-        Column({ space: 6 }) {
-          Row() {
-            Text('SHIELD')
-              .fontSize(11)
-              .fontColor('#94A3B8')
-            Blank()
-            Text(this.frame.defense.shieldState)
-              .fontSize(10)
-              .fontColor(this.shieldColor())
+        // Speed arc + 2x2 independent data grid (never collides!)
+        Row({ space: 8 }) {
+          SpeedArcGauge({
+            speedMps: this.frame.vehicle.flight.speedMps,
+            scmMps: this.frame.vehicle.flight.scmMps,
+            isNav: this.frame.vehicle.masterMode === 'NAV',
+            isQt: this.frame.vehicle.quantum.state === 'TRAVELING',
+            gaugeSize: this.isLandscape ? 104 : 92
+          })
+
+          Column({ space: 6 }) {
+            Row({ space: 6 }) {
+              Column() {
+                Text('ALT 海高').fontSize(8.5).fontColor('#528096')
+                Text(`${Math.round(this.frame.vehicle.flight.altitudeM)}m`).fontSize(12).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
+              }
+              .layoutWeight(1).alignItems(HorizontalAlign.Start).padding(6)
+              .backgroundColor('#03080D').border({ width: { left: 2, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
+
+              Column() {
+                Text('RAD 雷高').fontSize(8.5).fontColor('#528096')
+                Text(`${Math.round(this.frame.vehicle.flight.radarAltitudeM)}m`).fontSize(12).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
+              }
+              .layoutWeight(1).alignItems(HorizontalAlign.Start).padding(6)
+              .backgroundColor('#03080D').border({ width: { left: 2, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
+            }
+            .width('100%')
+
+            Row({ space: 6 }) {
+              Column() {
+                Text('VSI 升降').fontSize(8.5).fontColor('#528096')
+                Text(`${this.frame.vehicle.flight.vsiMps >= 0 ? '+' : ''}${this.frame.vehicle.flight.vsiMps.toFixed(1)}`)
+                  .fontSize(12).fontWeight(FontWeight.Bold).fontColor('#5CD9A2')
+              }
+              .layoutWeight(1).alignItems(HorizontalAlign.Start).padding(6)
+              .backgroundColor('#03080D').border({ width: { left: 2, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
+
+              Column() {
+                Text('G / PEAK').fontSize(8.5).fontColor('#528096')
+                Text(`${this.frame.vehicle.flight.gCurrent.toFixed(1)}/${this.frame.vehicle.flight.gPeak.toFixed(1)}`)
+                  .fontSize(12).fontWeight(FontWeight.Bold).fontColor('#F0AD4E')
+              }
+              .layoutWeight(1).alignItems(HorizontalAlign.Start).padding(6)
+              .backgroundColor('#03080D').border({ width: { left: 2, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
+            }
+            .width('100%')
           }
-          .width('100%')
-          Text(`${this.frame.defense.shieldPct.toFixed(1)}%`)
-            .fontSize(26)
-            .fontWeight(FontWeight.Bold)
-            .fontColor('#FFFFFF')
-          Progress({ value: this.frame.defense.shieldPct, total: 100, type: ProgressType.Linear })
-            .color(this.shieldColor())
-            .backgroundColor('#141B26')
-            .style({ strokeWidth: 6 })
-          Text(`+${this.frame.defense.shieldRegenPctPerSec.toFixed(1)}%/s`)
-            .fontSize(10)
-            .fontColor('#64748B')
+          .layoutWeight(1)
         }
         .layoutWeight(1)
-        .alignItems(HorizontalAlign.Start)
-        .padding(12)
-        .backgroundColor('#090C12')
-        .borderRadius(12)
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
 
-        Column({ space: 6 }) {
-          Row() {
-            Text('ARMOR')
-              .fontSize(11)
-              .fontColor('#94A3B8')
-            Blank()
-            Text(`FUSE ${this.frame.engineering.fusesOk}/${this.frame.engineering.fusesTotal}`)
-              .fontSize(10)
-              .fontColor(this.frame.engineering.fusesOk < this.frame.engineering.fusesTotal ? '#F59E0B' : '#94A3B8')
+        // Segmented HYD / QTF / BST bars
+        Row({ space: 6 }) {
+          Column({ space: 3 }) {
+            Row() {
+              Text('HYD').fontSize(9).fontColor('#528096')
+              Blank()
+              Text(`${Math.round(this.frame.vehicle.flight.hydrogenPct)}%`).fontSize(9).fontColor('#BEEBF5')
+            }.width('100%')
+            SegmentedHudBar({ percent: this.frame.vehicle.flight.hydrogenPct, segments: 8, barColor: '#2DC4E4', barHeight: 5 })
           }
-          .width('100%')
-          Text(`${this.frame.defense.armorPct.toFixed(1)}%`)
-            .fontSize(26)
-            .fontWeight(FontWeight.Bold)
-            .fontColor('#FFFFFF')
-          Progress({ value: this.frame.defense.armorPct, total: 100, type: ProgressType.Linear })
-            .color('#FFFFFF')
-            .backgroundColor('#141B26')
-            .style({ strokeWidth: 6 })
-          Text(`HULL ${this.frame.defense.hullPct.toFixed(0)}%`)
-            .fontSize(10)
-            .fontColor('#64748B')
-        }
-        .layoutWeight(1)
-        .alignItems(HorizontalAlign.Start)
-        .padding(12)
-        .backgroundColor('#090C12')
-        .borderRadius(12)
-      }
-      .width('100%')
+          .layoutWeight(1).padding(5).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
 
-      Row({ space: 10 }) {
-        Column({ space: 2 }) {
-          Text('SPEED')
-            .fontSize(10)
-            .fontColor('#64748B')
-          Text(`${this.frame.flight.speedMps.toFixed(0)}`)
-            .fontSize(22)
-            .fontWeight(FontWeight.Bold)
-            .fontColor('#FFFFFF')
-          Text('m/s')
-            .fontSize(10)
-            .fontColor('#64748B')
-        }
-        .layoutWeight(1)
-        .padding(10)
-        .backgroundColor('#090C12')
-        .borderRadius(10)
+          Column({ space: 3 }) {
+            Row() {
+              Text('QTF').fontSize(9).fontColor('#528096')
+              Blank()
+              Text(`${Math.round(this.frame.vehicle.flight.quantumPct)}%`).fontSize(9).fontColor('#BEEBF5')
+            }.width('100%')
+            SegmentedHudBar({ percent: this.frame.vehicle.flight.quantumPct, segments: 8, barColor: '#38AEE8', barHeight: 5 })
+          }
+          .layoutWeight(1).padding(5).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
 
-        Column({ space: 2 }) {
-          Text('ALT')
-            .fontSize(10)
-            .fontColor('#64748B')
-          Text(`${this.frame.flight.altitudeM.toFixed(0)}`)
-            .fontSize(22)
-            .fontWeight(FontWeight.Bold)
-            .fontColor('#FFFFFF')
-          Text('m')
-            .fontSize(10)
-            .fontColor('#64748B')
-        }
-        .layoutWeight(1)
-        .padding(10)
-        .backgroundColor('#090C12')
-        .borderRadius(10)
-
-        Column({ space: 2 }) {
-          Text(this.frame.flight.qtActive ? 'QT ETA' : 'QT FUEL')
-            .fontSize(10)
-            .fontColor(this.frame.flight.qtActive ? '#22D3EE' : '#64748B')
-          Text(this.frame.flight.qtActive
-            ? `${this.frame.flight.qtCountdownSec.toFixed(0)}s`
-            : `${this.frame.flight.quantumPct.toFixed(0)}%`)
-            .fontSize(22)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(this.frame.flight.qtActive ? '#22D3EE' : '#FFFFFF')
-          Text(`HYD ${this.frame.flight.hydrogenPct.toFixed(0)}%`)
-            .fontSize(10)
-            .fontColor('#64748B')
-        }
-        .layoutWeight(1)
-        .padding(10)
-        .backgroundColor('#090C12')
-        .borderRadius(10)
-      }
-      .width('100%')
-
-      if (this.frame.engineering.alerts.length > 0) {
-        Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.Start }) {
-          ForEach(this.frame.engineering.alerts, (alert: string) => {
-            Text(alert)
-              .fontSize(11)
-              .fontWeight(FontWeight.Medium)
-              .fontColor('#000000')
-              .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-              .backgroundColor('#F59E0B')
-              .borderRadius(6)
-              .margin({ right: 6, bottom: 4 })
-          }, (alert: string) => alert)
+          Column({ space: 3 }) {
+            Row() {
+              Text('BST').fontSize(9).fontColor('#A87A2A')
+              Blank()
+              Text(`${Math.round(this.frame.vehicle.flight.boostReservesPct)}%`).fontSize(9).fontColor('#F0AD4E')
+            }.width('100%')
+            SegmentedHudBar({ percent: this.frame.vehicle.flight.boostReservesPct, segments: 8, barColor: '#E89A2C', barHeight: 5 })
+          }
+          .layoutWeight(1).padding(5).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
         }
         .width('100%')
       }
+      .layoutWeight(1)
+      .width('100%')
+      .padding(8)
     }
     .width('100%')
-    .padding(16)
-    .backgroundColor('#0D1118')
-    .borderRadius(18)
-    .border({ width: 1, color: '#1B2330' })
+    .height('100%')
+    .backgroundColor('#060D15')
+    .border({ width: 1, color: '#1B4358' })
   }
 
   @Builder
-  ActionsCard() {
-    Column({ space: 12 }) {
-      Row() {
-        Text('ACTIONS · 控制台')
-          .fontSize(13)
-          .fontWeight(FontWeight.Medium)
-          .fontColor('#E2E8F0')
-          .letterSpacing(0.8)
-        Blank()
-        Text(`${this.actions.length} 项可用`)
-          .fontSize(11)
-          .fontColor('#64748B')
-      }
-      .width('100%')
+  QuantumCard() {
+    Column() {
+      this.PanelHeader(
+        'QDRV / 量子跃迁',
+        this.frame.vehicle.quantum.state,
+        this.frame.vehicle.quantum.state === 'TRAVELING' ? '#2DC4E4' : (this.frame.vehicle.quantum.state === 'ALIGNING' ? '#E89A2C' : '#528096')
+      )
+      Column({ space: 8 }) {
+        Row() {
+          Column({ space: 1 }) {
+            Text('NAV TARGET').fontSize(8.5).fontColor('#528096')
+            Text(this.frame.vehicle.quantum.destination.length > 0 ? this.frame.vehicle.quantum.destination : 'NO LOCK')
+              .fontSize(12).fontWeight(FontWeight.Bold).fontColor('#D8F5FC').maxLines(1)
+          }.alignItems(HorizontalAlign.Start)
+          Blank()
+          Column({ space: 1 }) {
+            Text(this.frame.vehicle.quantum.state === 'TRAVELING' ? 'ETA' : 'DIST').fontSize(8.5).fontColor('#528096')
+            Text(this.frame.vehicle.quantum.state === 'TRAVELING'
+              ? `${Math.round(this.frame.vehicle.quantum.etaSec)}s`
+              : `${(this.frame.vehicle.quantum.remainingDistanceM / 1000000000).toFixed(1)}M km`)
+              .fontSize(12).fontWeight(FontWeight.Bold)
+              .fontColor(this.frame.vehicle.quantum.state === 'TRAVELING' ? '#2DC4E4' : '#BEEBF5')
+          }.alignItems(HorizontalAlign.End)
+        }.width('100%')
 
-      if (this.actions.length === 0) {
-        Text('连接 Bridge 后将按官方 ListTriggerableActions 白名单动态加载按钮。')
-          .fontSize(12)
-          .fontColor('#64748B')
-          .width('100%')
-          .padding(12)
-          .backgroundColor('#090C12')
-          .borderRadius(12)
-      } else {
-        Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.Start }) {
-          ForEach(this.actions, (act: ActionItem) => {
-            Button(act.label)
-              .height(44)
-              .fontSize(13)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(act.enabled ? '#FFFFFF' : '#475569')
-              .backgroundColor(act.enabled ? '#141B26' : '#0B0F15')
-              .borderRadius(12)
-              .border({ width: 1, color: act.enabled ? '#2A3548' : '#151B24' })
-              .margin({ right: 8, bottom: 8 })
-              .onClick(() => {
-                if (act.enabled && this.client) {
-                  this.client.triggerAction(act.id);
-                }
-              })
-          }, (act: ActionItem) => act.id)
-        }
-        .width('100%')
+        Blank()
+
+        Row({ space: 6 }) {
+          Text('SPOOL').width(38).fontSize(9).fontColor('#528096')
+          SegmentedHudBar({ percent: this.frame.vehicle.quantum.spoolPct, segments: 14, barColor: '#2DC4E4', barHeight: 6 })
+            .layoutWeight(1)
+          Text(`${Math.round(this.frame.vehicle.quantum.spoolPct)}%`).width(28).fontSize(9).textAlign(TextAlign.End).fontColor('#BEEBF5')
+        }.width('100%')
+
+        Row({ space: 6 }) {
+          Text('CALIB').width(38).fontSize(9).fontColor('#528096')
+          SegmentedHudBar({ percent: this.frame.vehicle.quantum.calibrationPct, segments: 14, barColor: '#E89A2C', barHeight: 6 })
+            .layoutWeight(1)
+          Text(`${Math.round(this.frame.vehicle.quantum.calibrationPct)}%`).width(28).fontSize(9).textAlign(TextAlign.End).fontColor('#F0AD4E')
+        }.width('100%')
       }
+      .layoutWeight(1)
+      .width('100%')
+      .padding(8)
     }
     .width('100%')
-    .padding(16)
-    .backgroundColor('#0D1118')
-    .borderRadius(18)
-    .border({ width: 1, color: '#1B2330' })
+    .height('100%')
+    .backgroundColor('#060D15')
+    .border({ width: 1, color: '#1B4358' })
+  }
+
+  @Builder
+  DefenseCard() {
+    Column() {
+      this.PanelHeader(
+        'DEFENSE / 护盾与武器',
+        `HULL ${Math.round(this.frame.vehicle.healthPct)}% · ${this.frame.vehicle.shields.facesPct.length}F`
+      )
+      Row({ space: 8 }) {
+        ShieldWireframeGauge({
+          facesPct: this.frame.vehicle.shields.facesPct,
+          hitFlash: this.frame.annunciators.hit === 'MAJOR_FLASHING',
+          gaugeSize: this.isLandscape ? 88 : 76
+        })
+
+        Column({ space: 6 }) {
+          Row() {
+            Text(`SHLD ${Math.round(this.frame.vehicle.shields.levelPct)}%`)
+              .fontSize(11).fontWeight(FontWeight.Bold).fontColor('#BEEBF5')
+            Blank()
+            Text(`${this.frame.weapons.readyCount} WPN RDY`).fontSize(9.5).fontColor('#5CD9A2')
+          }
+          .width('100%')
+          .padding({ bottom: 3 })
+          .border({ width: { bottom: 1 }, color: '#18364A' })
+
+          Row({ space: 6 }) {
+            Row() {
+              Text('DCY').fontSize(9).fontColor('#A87A2A')
+              Blank()
+              Text(`${this.frame.weapons.decoyCount}`).fontSize(11).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
+            }
+            .layoutWeight(1).padding({ left: 6, right: 6, top: 4, bottom: 4 })
+            .backgroundColor('#03080D').border({ width: 1, color: '#143044' })
+
+            Row() {
+              Text('NSE').fontSize(9).fontColor('#528096')
+              Blank()
+              Text(`${this.frame.weapons.noiseCount}`).fontSize(11).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
+            }
+            .layoutWeight(1).padding({ left: 6, right: 6, top: 4, bottom: 4 })
+            .backgroundColor('#03080D').border({ width: 1, color: '#143044' })
+          }.width('100%')
+
+          Text(`OBJ · ${this.frame.actor.contractCompleted}/${this.frame.actor.contractTotal} · ${Math.round(this.frame.actor.contractEtaSec / 60)}m`)
+            .fontSize(9).fontColor('#5D92A6').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).width('100%')
+        }
+        .layoutWeight(1)
+      }
+      .layoutWeight(1)
+      .width('100%')
+      .padding(8)
+      .alignItems(VerticalAlign.Center)
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor('#060D15')
+    .border({ width: 1, color: '#1B4358' })
+  }
+
+  @Builder
+  TactileBtn(en: string, sub: string, active: boolean, accent: string, actionId: string) {
+    Column({ space: 1 }) {
+      Text(en).fontSize(10.5).fontWeight(FontWeight.Bold).letterSpacing(0.8)
+        .fontColor(active ? '#D2F4FC' : '#7FA7B8')
+      if (sub.length > 0) {
+        Text(sub).fontSize(8.5).fontColor(active ? accent : '#4A6E82')
+      }
+    }
+    .layoutWeight(1)
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+    .backgroundColor(active ? '#0E2A3A' : '#08121B')
+    .border({
+      width: { top: active ? 2 : 1, left: 1, right: 1, bottom: 1 },
+      color: active ? accent : '#1A3B4E'
+    })
+    .onClick(() => {
+      this.handleAction(actionId);
+    })
+  }
+
+  @Builder
+  ControlsCard() {
+    Column() {
+      this.PanelHeader('CONTROLS / 飞控', 'ACTION')
+      Column({ space: 6 }) {
+        // Primary controls + tall double-height PING single-tap button
+        Row({ space: 6 }) {
+          Column({ space: 6 }) {
+            Row({ space: 6 }) {
+              this.TactileBtn('GEAR', this.frame.vehicle.gearState === 'RETRACTED' ? 'UP' : (this.frame.vehicle.gearState === 'DEPLOYED' ? 'DOWN' : this.frame.vehicle.gearState), this.frame.vehicle.gearState !== 'RETRACTED', '#33C784', 'toggle_gear')
+              this.TactileBtn('VTOL', this.frame.vehicle.vtolState === 'DEPLOYED' ? 'ON' : 'OFF', this.frame.vehicle.vtolState === 'DEPLOYED', '#2DC4E4', 'toggle_vtol')
+            }.layoutWeight(1).width('100%')
+
+            Row({ space: 6 }) {
+              this.TactileBtn('LIGHTS', this.frame.vehicle.lightsOn ? 'ON' : 'OFF', this.frame.vehicle.lightsOn, '#2DC4E4', 'toggle_lights')
+              this.TactileBtn('NV', this.frame.vehicle.ifcs.nightVision ? 'ON' : 'OFF', this.frame.vehicle.ifcs.nightVision, '#33C784', 'toggle_nv')
+            }.layoutWeight(1).width('100%')
+          }.layoutWeight(2).height('100%')
+
+          // Large dedicated single-tap PING button
+          Column({ space: 3 }) {
+            Text('◎').fontSize(18).fontColor('#2DC4E4')
+            Text('PING').fontSize(12).fontWeight(FontWeight.Bold).fontColor('#DCF7FD').letterSpacing(2)
+          }
+          .layoutWeight(1)
+          .height('100%')
+          .justifyContent(FlexAlign.Center)
+          .backgroundColor('#0D2E40')
+          .border({ width: 1.5, color: '#2DC4E4' })
+          .onClick(() => {
+            this.handleAction('v_invoke_ping', 0);
+          })
+        }
+        .layoutWeight(2)
+        .width('100%')
+
+        Row({ space: 6 }) {
+          this.TactileBtn('DOORS', this.frame.vehicle.doorsOpen ? 'OPEN' : 'SHUT', this.frame.vehicle.doorsOpen, '#E89A2C', 'toggle_doors')
+          this.TactileBtn('LOCK', this.frame.vehicle.doorsLocked ? 'LCKD' : 'FREE', this.frame.vehicle.doorsLocked, '#2DC4E4', 'toggle_lock')
+          this.TactileBtn('MODE', this.frame.vehicle.masterMode, true, this.masterModeColor(), 'cycle_master_mode')
+        }
+        .layoutWeight(1)
+        .width('100%')
+
+        // IFCS toggles: single-line concise labels in portrait so zero squeezing
+        Row({ space: 5 }) {
+          this.TactileBtn('CPL', this.isLandscape ? '耦合' : '', this.frame.vehicle.ifcs.coupled, '#2DC4E4', 'toggle_coupled')
+          this.TactileBtn('ESP', this.isLandscape ? '精度' : '', this.frame.vehicle.ifcs.esp, '#2DC4E4', 'toggle_esp')
+          this.TactileBtn('G-SAFE', this.isLandscape ? '保护' : '', this.frame.vehicle.ifcs.gSafe, '#2DC4E4', 'toggle_g_safe')
+        }
+        .layoutWeight(0.85)
+        .width('100%')
+
+        Row({ space: 5 }) {
+          this.TactileBtn('CRUISE', this.isLandscape ? '巡航' : '', this.frame.vehicle.ifcs.cruise, '#2DC4E4', 'toggle_cruise')
+          this.TactileBtn('LIM', this.isLandscape ? '限速' : '', this.frame.vehicle.ifcs.speedLimiter, '#2DC4E4', 'toggle_speed_limiter')
+          this.TactileBtn('PROX', this.isLandscape ? '防撞' : '', this.frame.vehicle.ifcs.proximityAssist, '#2DC4E4', 'toggle_proximity')
+        }
+        .layoutWeight(0.85)
+        .width('100%')
+      }
+      .layoutWeight(1)
+      .width('100%')
+      .padding(8)
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor('#060D15')
+    .border({ width: 1, color: '#1B4358' })
+  }
+
+  @Builder
+  BreakerBtn(key: string, en: string, zh: string) {
+    Column({ space: 2 }) {
+      Text(en).fontSize(11).fontWeight(FontWeight.Bold).letterSpacing(0.8)
+        .fontColor(this.getPowerBool(key) ? '#D2F4FC' : '#4C6878')
+      Text(`${zh} · ${this.getPowerBool(key) ? 'ON' : 'OFF'}`)
+        .fontSize(9).fontColor(this.getPowerBool(key) ? '#2DC4E4' : '#3A5362')
+    }
+    .layoutWeight(1)
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+    .backgroundColor(this.getPowerBool(key) ? '#0D2B3B' : '#070E16')
+    .border({
+      width: { top: this.getPowerBool(key) ? 2 : 1, left: 1, right: 1, bottom: 1 },
+      color: this.getPowerBool(key) ? '#2DC4E4' : '#183344'
+    })
+    .onClick(() => {
+      this.handleTogglePowerBool(key);
+    })
+  }
+
+  @Builder
+  PowerPage() {
+    Row({ space: 8 }) {
+      Column() {
+        PowerPipsPanel({
+          pools: this.frame.powerGrid.pool,
+          totalBudget: this.frame.powerGrid.totalBudget,
+          usedBudget: this.frame.powerGrid.usedBudget,
+          canControl: this.powerGridControl || this.showDebug,
+          largeMode: true,
+          onAdjustPip: (poolId: string, delta: number) => {
+            this.handleAdjustPip(poolId, delta);
+          }
+        })
+      }.layoutWeight(7).height('100%')
+
+      Column() {
+        this.PanelHeader('BREAKERS / 9路总开关', 'V1 BOOL')
+        Column({ space: 6 }) {
+          Row({ space: 6 }) {
+            this.BreakerBtn('powerplants', 'PWR PLT', '发电')
+            this.BreakerBtn('engines', 'ENG', '引擎')
+            this.BreakerBtn('weapons', 'WPN', '武器')
+          }.layoutWeight(1).width('100%')
+          Row({ space: 6 }) {
+            this.BreakerBtn('coolers', 'COOL', '冷却')
+            this.BreakerBtn('lifeSupport', 'LIFE', '维生')
+            this.BreakerBtn('gravityGenerators', 'GRAV', '重力')
+          }.layoutWeight(1).width('100%')
+          Row({ space: 6 }) {
+            this.BreakerBtn('sensors', 'RADR', '雷达')
+            this.BreakerBtn('shieldGenerators', 'SHLD G', '盾源')
+            this.BreakerBtn('shieldEmitters', 'SHLD E', '盾发')
+          }.layoutWeight(1).width('100%')
+        }
+        .layoutWeight(1).width('100%').padding(8)
+      }
+      .layoutWeight(5).height('100%')
+      .backgroundColor('#060D15')
+      .border({ width: 1, color: '#1B4358' })
+    }
+    .layoutWeight(1)
+    .width('100%')
+  }
+
+  @Builder
+  VitalCell(label: string, val: string, pct: number, col: string) {
+    Column({ space: 5 }) {
+      Text(label).fontSize(9.5).fontColor('#528096')
+      Text(val).fontSize(20).fontWeight(FontWeight.Bold).fontColor(col)
+      if (pct >= 0) {
+        SegmentedHudBar({ percent: pct, segments: 10, barColor: col, barHeight: 5 })
+      }
+    }
+    .layoutWeight(1)
+    .height('100%')
+    .padding(10)
+    .justifyContent(FlexAlign.Center)
+    .alignItems(HorizontalAlign.Start)
+    .backgroundColor('#03080D')
+    .border({ width: { left: 2, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
+  }
+
+  @Builder
+  FootPage() {
+    Row({ space: 8 }) {
+      Column() {
+        this.PanelHeader('BIO-VITALS / 体征', 'ACTOR')
+        Column({ space: 6 }) {
+          Row({ space: 6 }) {
+            this.VitalCell('HEALTH 生命', `${Math.round(this.frame.actor.healthPct)}%`, this.frame.actor.healthPct, '#33C784')
+            this.VitalCell('OXYGEN 氧气', `${Math.round(this.frame.actor.oxygenPct)}%`, this.frame.actor.oxygenPct, '#2DC4E4')
+          }.layoutWeight(1).width('100%')
+          Row({ space: 6 }) {
+            this.VitalCell('HUNGER 饥饿', `${Math.round(this.frame.actor.hungerPct)}%`, this.frame.actor.hungerPct, '#38AEE8')
+            this.VitalCell('THIRST 口渴', `${Math.round(this.frame.actor.thirstPct)}%`, this.frame.actor.thirstPct, '#E89A2C')
+          }.layoutWeight(1).width('100%')
+          Row({ space: 6 }) {
+            this.VitalCell('TEMP 体温', `${this.frame.actor.bodyTempC.toFixed(1)}°C`, -1, '#D8F5FC')
+            this.VitalCell('HEART 心率', `${Math.round(this.frame.actor.heartRateBpm)} BPM`, -1, '#D8F5FC')
+          }.layoutWeight(1).width('100%')
+        }.layoutWeight(1).width('100%').padding(8)
+      }.layoutWeight(1).height('100%').backgroundColor('#060D15').border({ width: 1, color: '#1B4358' })
+
+      Column() {
+        this.PanelHeader('ENVIRONMENT / 环境', 'LOCAL')
+        Column({ space: 6 }) {
+          Column({ space: 2 }) {
+            Text('LOCATION HIERARCHY').fontSize(9).fontColor('#528096')
+            Text(this.frame.actor.locationPath).fontSize(12).fontWeight(FontWeight.Bold).fontColor('#D8F5FC').maxLines(1)
+          }.width('100%').padding(8).alignItems(HorizontalAlign.Start).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
+          Row({ space: 6 }) {
+            this.VitalCell('EXT TEMP', `${Math.round(this.frame.actor.externalTempC)}°C`, -1, '#E89A2C')
+            this.VitalCell('GRAVITY', `${this.frame.actor.gravityG.toFixed(2)} G`, -1, '#D8F5FC')
+          }.layoutWeight(1).width('100%')
+          Row({ space: 6 }) {
+            this.VitalCell('RADIATION', `${this.frame.actor.radiationRate.toFixed(2)}`, -1, '#33C784')
+            this.VitalCell('PRESSURE', `${this.frame.actor.pressureAtm.toFixed(1)} atm`, -1, '#D8F5FC')
+          }.layoutWeight(1).width('100%')
+        }.layoutWeight(1).width('100%').padding(8)
+      }.layoutWeight(1).height('100%').backgroundColor('#060D15').border({ width: 1, color: '#1B4358' })
+
+      Column() {
+        this.PanelHeader('CONTRACT / 资产任务', 'UEC')
+        Column({ space: 8 }) {
+          Column({ space: 2 }) {
+            Text('BALANCE (UEC)').fontSize(9).fontColor('#528096')
+            Text(`${this.frame.actor.uecBalance}`).fontSize(22).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
+          }.width('100%').padding(10).alignItems(HorizontalAlign.Start).backgroundColor('#03080D').border({ width: { left: 2, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
+
+          Column({ space: 6 }) {
+            Row() {
+              Text('TRACKED CONTRACT').fontSize(9.5).fontColor('#E89A2C')
+              Blank()
+              Text(`T-${Math.round(this.frame.actor.contractEtaSec / 60)}m`).fontSize(9.5).fontColor('#E89A2C')
+            }.width('100%')
+            Text(this.frame.actor.contractTitle).fontSize(13).fontWeight(FontWeight.Bold).fontColor('#D8F5FC').maxLines(1)
+            Text(this.frame.actor.contractObjective).fontSize(11).fontColor('#7EA2B5')
+            SegmentedHudBar({
+              percent: this.frame.actor.contractTotal > 0 ? (this.frame.actor.contractCompleted / this.frame.actor.contractTotal) * 100 : 0,
+              segments: 12,
+              barColor: '#E89A2C',
+              barHeight: 6
+            })
+          }
+          .layoutWeight(1).width('100%').padding(10).justifyContent(FlexAlign.Center)
+          .alignItems(HorizontalAlign.Start).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
+
+          Button('PING')
+            .width('100%').height(42).fontSize(12).fontWeight(FontWeight.Bold).letterSpacing(2)
+            .fontColor('#DCF7FD').backgroundColor('#0D2E40').borderRadius(0).border({ width: 1.5, color: '#2DC4E4' })
+            .onClick(() => this.handleAction('v_invoke_ping', 0))
+        }.layoutWeight(1).width('100%').padding(8)
+      }.layoutWeight(1).height('100%').backgroundColor('#060D15').border({ width: 1, color: '#1B4358' })
+    }
+    .layoutWeight(1)
+    .width('100%')
+  }
+
+  @Builder
+  BottomNavBar() {
+    Row({ space: 6 }) {
+      Button('// MFD 主控')
+        .layoutWeight(1).height(42).fontSize(12).fontWeight(FontWeight.Bold).letterSpacing(1.2).borderRadius(0)
+        .fontColor(this.activePage === 'mfd' ? '#E2F8FD' : '#779BAE')
+        .backgroundColor(this.activePage === 'mfd' ? '#103447' : '#060D15')
+        .border({ width: 1, color: this.activePage === 'mfd' ? '#2DC4E4' : '#1A3B4E' })
+        .onClick(() => { this.activePage = 'mfd'; })
+
+      Button('// 电力 & 9路')
+        .layoutWeight(1).height(42).fontSize(12).fontWeight(FontWeight.Bold).letterSpacing(1.2).borderRadius(0)
+        .fontColor(this.activePage === 'power' ? '#E2F8FD' : '#779BAE')
+        .backgroundColor(this.activePage === 'power' ? '#103447' : '#060D15')
+        .border({ width: 1, color: this.activePage === 'power' ? '#2DC4E4' : '#1A3B4E' })
+        .onClick(() => { this.activePage = 'power'; })
+
+      Button('// ON-FOOT')
+        .layoutWeight(1).height(42).fontSize(12).fontWeight(FontWeight.Bold).letterSpacing(1.2).borderRadius(0)
+        .fontColor(this.activePage === 'foot' ? '#E2F8FD' : '#779BAE')
+        .backgroundColor(this.activePage === 'foot' ? '#103447' : '#060D15')
+        .border({ width: 1, color: this.activePage === 'foot' ? '#2DC4E4' : '#1A3B4E' })
+        .onClick(() => { this.activePage = 'foot'; })
+    }
+    .width('100%')
   }
 
   build() {
-    Column() {
-      this.TopBar()
+    Column({ space: 6 }) {
+      this.TopHeader()
 
-      Scroll() {
-        Column({ space: 14 }) {
-          if (this.isUnfoldedWide) {
-            // FoldS Unfolded: Dual-pane Cockpit MFD layout
-            Row({ space: 14 }) {
-              Column({ space: 14 }) {
-                this.FlightAndDefenseCard()
-                this.ActionsCard()
-              }
-              .layoutWeight(1)
+      if (this.activePage === 'power') {
+        this.PowerPage()
+      } else if (this.activePage === 'foot') {
+        this.FootPage()
+      } else if (this.isLandscape) {
+        // 3420x2160 & 2160x1574: 3-column battle deck, zero scroll
+        Row({ space: 6 }) {
+          Column({ space: 6 }) {
+            Column() { this.FlightCard() }.layoutWeight(1.22).width('100%')
+            Column() { this.QuantumCard() }.layoutWeight(0.78).width('100%')
+          }.layoutWeight(1).height('100%')
 
-              Column({ space: 14 }) {
-                PowerPipsPanel({
-                  pools: this.frame.power.pool,
-                  totalBudget: this.frame.power.totalBudget,
-                  usedBudget: this.frame.power.usedBudget,
-                  canControl: this.directPipControl || this.debugMode,
-                  isDebugMode: this.debugMode,
-                  onSetPip: (poolId: string, target: number) => {
-                    this.handleSetPip(poolId, target);
-                  },
-                  onAdjustPip: (poolId: string, delta: number) => {
-                    this.handleAdjustPip(poolId, delta);
-                  }
-                })
-              }
-              .layoutWeight(1)
-            }
-            .width('100%')
-            .alignItems(VerticalAlign.Top)
-          } else {
-            // FoldS Folded: Single-column compact deck
-            this.FlightAndDefenseCard()
+          Column({ space: 6 }) {
+            Column() { this.DefenseCard() }.layoutWeight(0.78).width('100%')
+            Column() {
+              PowerPipsPanel({
+                pools: this.frame.powerGrid.pool,
+                totalBudget: this.frame.powerGrid.totalBudget,
+                usedBudget: this.frame.powerGrid.usedBudget,
+                canControl: this.powerGridControl || this.showDebug,
+                largeMode: false,
+                onAdjustPip: (poolId: string, delta: number) => {
+                  this.handleAdjustPip(poolId, delta);
+                }
+              })
+            }.layoutWeight(1.22).width('100%')
+          }.layoutWeight(1).height('100%')
+
+          Column() { this.ControlsCard() }.layoutWeight(1).height('100%')
+        }
+        .layoutWeight(1)
+        .width('100%')
+      } else {
+        // 2160x3420 portrait: 4-tier vertical stack, zero scroll
+        Column({ space: 6 }) {
+          Column() { this.FlightCard() }.layoutWeight(1.06).width('100%')
+          Row({ space: 6 }) {
+            Column() { this.QuantumCard() }.layoutWeight(1).height('100%')
+            Column() { this.DefenseCard() }.layoutWeight(1).height('100%')
+          }.layoutWeight(0.70).width('100%')
+          Column() {
             PowerPipsPanel({
-              pools: this.frame.power.pool,
-              totalBudget: this.frame.power.totalBudget,
-              usedBudget: this.frame.power.usedBudget,
-              canControl: this.directPipControl || this.debugMode,
-              isDebugMode: this.debugMode,
-              onSetPip: (poolId: string, target: number) => {
-                this.handleSetPip(poolId, target);
-              },
+              pools: this.frame.powerGrid.pool,
+              totalBudget: this.frame.powerGrid.totalBudget,
+              usedBudget: this.frame.powerGrid.usedBudget,
+              canControl: this.powerGridControl || this.showDebug,
+              largeMode: false,
               onAdjustPip: (poolId: string, delta: number) => {
                 this.handleAdjustPip(poolId, delta);
               }
             })
-            this.ActionsCard()
-          }
+          }.layoutWeight(0.98).width('100%')
+          Column() { this.ControlsCard() }.layoutWeight(1.26).width('100%')
         }
+        .layoutWeight(1)
         .width('100%')
-        .padding(16)
       }
-      .layoutWeight(1)
-      .scrollBar(BarState.Off)
+
+      this.BottomNavBar()
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#000000')
+    .padding(8)
+    .backgroundColor('#03060A')
     .onAreaChange((_oldVal: Area, newVal: Area) => {
       const w: number = Number(newVal.width);
-      this.isUnfoldedWide = w >= 640;
+      const h: number = Number(newVal.height);
+      this.isLandscape = w >= h;
     })
   }
 }

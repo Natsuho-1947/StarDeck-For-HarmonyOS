@@ -20,8 +20,8 @@ from urllib.parse import parse_qs, urlparse
 from grpc_adapter import GrpcConfig, StarCitizenGrpcSource
 from mock_source import MockTelemetrySource
 
-PROTOCOL_VERSION = "0.1"
-BRIDGE_VERSION = "0.1.0"
+PROTOCOL_VERSION = "0.2"
+BRIDGE_VERSION = "0.2.0"
 
 logger = logging.getLogger("stardeck-bridge")
 
@@ -61,7 +61,8 @@ def handle_client_command(
 
     if msg_type == "trigger_action":
         action_id = str(payload.get("actionId", ""))
-        ok, message = source.trigger_action(action_id)
+        hold_ms = int(payload.get("holdMs", 0)) if isinstance(payload.get("holdMs"), (int, float)) else 0
+        ok, message = source.trigger_action(action_id, hold_ms=hold_ms)
         return {
             "type": "action_result",
             "ts": now_ms,
@@ -71,10 +72,23 @@ def handle_client_command(
             "message": message,
         }
 
+    if msg_type == "set_power_bool":
+        key = str(payload.get("key", ""))
+        value = bool(payload.get("value", False))
+        ok, message = source.set_power_bool(key, value)
+        return {
+            "type": "action_result",
+            "ts": now_ms,
+            "reqId": req_id,
+            "actionId": f"set_power_bool:{key}",
+            "ok": ok,
+            "message": message,
+        }
+
     if msg_type == "set_pip":
         pool_id = str(payload.get("poolId", ""))
         target = payload.get("target")
-        if not source.capabilities.get("directPipControl", False):
+        if not source.capabilities.get("powerGridControl", False):
             return {
                 "type": "action_result",
                 "ts": now_ms,
@@ -89,17 +103,6 @@ def handle_client_command(
             "ts": now_ms,
             "reqId": req_id,
             "actionId": f"set_pip:{pool_id}",
-            "ok": ok,
-            "message": message,
-        }
-
-    if msg_type == "set_mode":
-        ok, message = source.set_mode(str(payload.get("mode", "")))
-        return {
-            "type": "action_result",
-            "ts": now_ms,
-            "reqId": req_id,
-            "actionId": "set_mode",
             "ok": ok,
             "message": message,
         }

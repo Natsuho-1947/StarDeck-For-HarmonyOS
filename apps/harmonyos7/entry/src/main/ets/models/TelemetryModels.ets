@@ -1,85 +1,165 @@
 export interface Capabilities {
   writeActions: boolean;
-  directPipControl: boolean;
-  armorTelemetry: boolean;
+  holdableActions: boolean;
+  powerBoolState: boolean;
+  powerGridControl: boolean;
 }
 
 export interface ActionItem {
   id: string;
   label: string;
-  group: string;
+  category: string;
+  holdable: boolean;
   enabled: boolean;
 }
 
-export interface ShipInfo {
-  name: string;
-  manufacturer: string;
-  callsign: string;
+export interface Annunciators {
+  pwr: string;
+  wpn: string;
+  thr: string;
+  shld: string;
+  cool: string;
+  qdrv: string;
+  radr: string;
+  prox: string;
+  hit: string;
+  misl: string;
 }
 
 export interface FlightInfo {
   speedMps: number;
   scmMps: number;
   altitudeM: number;
+  radarAltitudeM: number;
+  vsiMps: number;
+  headingDeg: number;
+  gCurrent: number;
+  gPeak: number;
+  atmosphericDensity: number;
   hydrogenPct: number;
   quantumPct: number;
-  qtActive: boolean;
-  qtCountdownSec: number;
-  landingGearDown: boolean;
-  lightsOn: boolean;
-  coupled: boolean;
-  masterMode: string;
+  boostEngaged: boolean;
+  boostOutputPct: number;
+  boostReservesPct: number;
+  boostCritical: boolean;
 }
 
-export interface DefenseInfo {
-  shieldPct: number;
-  shieldRegenPctPerSec: number;
-  shieldState: string;
-  armorPct: number;
-  hullPct: number;
+export interface IfcsSettings {
+  coupled: boolean;
+  esp: boolean;
+  gSafe: boolean;
+  cruise: boolean;
+  speedLimiter: boolean;
+  proximityAssist: boolean;
+  nightVision: boolean;
+}
+
+export interface QuantumInfo {
+  state: string;
+  spoolPct: number;
+  calibrationPct: number;
+  destination: string;
+  etaSec: number;
+  remainingDistanceM: number;
+}
+
+export interface ShieldsInfo {
+  levelPct: number;
+  facesPct: number[];
+}
+
+export interface PowerBoolState {
+  powerplants: boolean;
+  engines: boolean;
+  weapons: boolean;
+  coolers: boolean;
+  lifeSupport: boolean;
+  gravityGenerators: boolean;
+  sensors: boolean;
+  shieldGenerators: boolean;
+  shieldEmitters: boolean;
+}
+
+export interface VehicleInfo {
+  name: string;
+  manufacturer: string;
+  healthPct: number;
+  lightsOn: boolean;
+  doorsOpen: boolean;
+  doorsLocked: boolean;
+  masterMode: string;
+  masterModeSpooled: boolean;
+  gearState: string;
+  vtolState: string;
+  flight: FlightInfo;
+  ifcs: IfcsSettings;
+  quantum: QuantumInfo;
+  shields: ShieldsInfo;
+  powerBool: PowerBoolState;
+}
+
+export interface WeaponsInfo {
+  presetName: string;
+  readyCount: number;
+  totalCount: number;
+  gimbalsLocked: boolean;
+  decoyCount: number;
+  noiseCount: number;
 }
 
 export interface PipPoolItem {
   id: string;
   label: string;
+  short: string;
   current: number;
   baseRequired: number;
   max: number;
-  tempPct: number;
-  healthPct: number;
   powered: boolean;
 }
 
-export interface PowerInfo {
+export interface PowerGridInfo {
   totalBudget: number;
   usedBudget: number;
   pool: PipPoolItem[];
 }
 
-export interface EngineeringInfo {
-  fusesOk: number;
-  fusesTotal: number;
-  coolantTempPct: number;
-  powerDrawPct: number;
-  alerts: string[];
-}
-
-export interface VitalsInfo {
+export interface ActorInfo {
+  playerName: string;
+  locomotion: string;
+  crewRole: string;
+  operatorMode: string;
   healthPct: number;
   oxygenPct: number;
+  hungerPct: number;
+  thirstPct: number;
+  bodyTempC: number;
+  heartRateBpm: number;
+  gravityG: number;
+  pressureAtm: number;
+  intoxLevel: number;
+  externalTempC: number;
+  radiationRate: number;
+  breathable: boolean;
+  locationPath: string;
+  jurisdiction: string;
+  armisticeZone: boolean;
   crimeStat: number;
+  uecBalance: number;
+  contractTitle: string;
+  contractObjective: string;
+  contractCompleted: number;
+  contractTotal: number;
+  contractEtaSec: number;
 }
 
 export interface TelemetryFrame {
   type: string;
   ts: number;
-  mode: string;
-  ship: ShipInfo;
-  flight: FlightInfo;
-  defense: DefenseInfo;
-  power: PowerInfo;
-  engineering: EngineeringInfo;
-  vitals: VitalsInfo;
+  annunciators: Annunciators;
+  vehicle: VehicleInfo;
+  weapons: WeaponsInfo;
+  powerGrid: PowerGridInfo;
+  actor: ActorInfo;
 }
 
 export interface HelloMessage {
@@ -106,154 +186,130 @@ export interface BaseMessage {
   type: string;
 }
 
-export const DEBUG_MODES: string[] = [
-  'FLIGHT',
-  'ENGINEERING',
-  'MINING',
-  'SALVAGE',
-  'SCANNING',
-  'ON_FOOT'
-];
-
-export function createPlaceholderFrame(): TelemetryFrame {
+export function createDefaultFrame(): TelemetryFrame {
   return {
     type: 'telemetry',
     ts: 0,
-    mode: 'FLIGHT',
-    ship: {
-      name: 'OFFLINE DEMO',
-      manufacturer: 'SC',
-      callsign: 'STANDBY'
+    annunciators: {
+      pwr: 'NOMINAL',
+      wpn: 'NOMINAL',
+      thr: 'NOMINAL',
+      shld: 'NOMINAL',
+      cool: 'NOMINAL',
+      qdrv: 'NOMINAL',
+      radr: 'NOMINAL',
+      prox: 'OFF',
+      hit: 'OFF',
+      misl: 'OFF'
     },
-    flight: {
-      speedMps: 0,
-      scmMps: 230,
-      altitudeM: 0,
-      hydrogenPct: 0,
-      quantumPct: 0,
-      qtActive: false,
-      qtCountdownSec: 0,
-      landingGearDown: false,
-      lightsOn: false,
-      coupled: true,
-      masterMode: 'SCM'
+    vehicle: {
+      name: 'SABRE MK II',
+      manufacturer: 'AEGS',
+      healthPct: 96,
+      lightsOn: true,
+      doorsOpen: false,
+      doorsLocked: true,
+      masterMode: 'SCM',
+      masterModeSpooled: true,
+      gearState: 'RETRACTED',
+      vtolState: 'RETRACTED',
+      flight: {
+        speedMps: 214,
+        scmMps: 230,
+        altitudeM: 1842,
+        radarAltitudeM: 412,
+        vsiMps: 12.4,
+        headingDeg: 247,
+        gCurrent: 2.1,
+        gPeak: 5.8,
+        atmosphericDensity: 0.84,
+        hydrogenPct: 82,
+        quantumPct: 67,
+        boostEngaged: false,
+        boostOutputPct: 0,
+        boostReservesPct: 58,
+        boostCritical: false
+      },
+      ifcs: {
+        coupled: true,
+        esp: true,
+        gSafe: true,
+        cruise: false,
+        speedLimiter: true,
+        proximityAssist: true,
+        nightVision: false
+      },
+      quantum: {
+        state: 'ALIGNING',
+        spoolPct: 78,
+        calibrationPct: 64,
+        destination: 'DAYMAR · OM-4',
+        etaSec: 18,
+        remainingDistanceM: 12600000000
+      },
+      shields: {
+        levelPct: 88,
+        facesPct: [94, 89, 78, 92]
+      },
+      powerBool: {
+        powerplants: true,
+        engines: true,
+        weapons: true,
+        coolers: true,
+        lifeSupport: true,
+        gravityGenerators: true,
+        sensors: true,
+        shieldGenerators: true,
+        shieldEmitters: true
+      }
     },
-    defense: {
-      shieldPct: 0,
-      shieldRegenPctPerSec: 0,
-      shieldState: 'OFFLINE',
-      armorPct: 0,
-      hullPct: 0
+    weapons: {
+      presetName: 'ALL WPN',
+      readyCount: 4,
+      totalCount: 4,
+      gimbalsLocked: true,
+      decoyCount: 48,
+      noiseCount: 5
     },
-    power: {
-      totalBudget: 14,
-      usedBudget: 0,
+    powerGrid: {
+      totalBudget: 16,
+      usedBudget: 14,
       pool: [
-        { id: 'weapons', label: '武器', current: 0, baseRequired: 1, max: 4, tempPct: 0, healthPct: 100, powered: false },
-        { id: 'shields', label: '护盾', current: 0, baseRequired: 2, max: 6, tempPct: 0, healthPct: 100, powered: false },
-        { id: 'thrusters', label: '推进', current: 0, baseRequired: 1, max: 4, tempPct: 0, healthPct: 100, powered: false }
+        { id: 'weapons', label: '武器', short: 'WPN', current: 3, baseRequired: 1, max: 5, powered: true },
+        { id: 'shields', label: '护盾', short: 'SHLD', current: 4, baseRequired: 2, max: 6, powered: true },
+        { id: 'thrusters', label: '推进', short: 'THR', current: 3, baseRequired: 1, max: 5, powered: true },
+        { id: 'coolers', label: '冷却', short: 'COOL', current: 2, baseRequired: 1, max: 3, powered: true },
+        { id: 'radar', label: '雷达', short: 'RADR', current: 1, baseRequired: 1, max: 2, powered: true },
+        { id: 'life', label: '维生', short: 'LIFE', current: 1, baseRequired: 1, max: 3, powered: true }
       ]
     },
-    engineering: {
-      fusesOk: 0,
-      fusesTotal: 3,
-      coolantTempPct: 0,
-      powerDrawPct: 0,
-      alerts: []
-    },
-    vitals: {
+    actor: {
+      playerName: 'CITIZEN',
+      locomotion: 'SEATED',
+      crewRole: 'PILOT',
+      operatorMode: 'FLIGHT',
       healthPct: 100,
-      oxygenPct: 100,
-      crimeStat: 0
+      oxygenPct: 98,
+      hungerPct: 76,
+      thirstPct: 42,
+      bodyTempC: 36.7,
+      heartRateBpm: 74,
+      gravityG: 1.0,
+      pressureAtm: 1.0,
+      intoxLevel: 0,
+      externalTempC: 31,
+      radiationRate: 0.02,
+      breathable: true,
+      locationPath: 'Stanton › Hurston › Lorville',
+      jurisdiction: 'Hurston Dynamics',
+      armisticeZone: true,
+      crimeStat: 0,
+      uecBalance: 1428500,
+      contractTitle: 'Priority Courier: Area18',
+      contractObjective: 'Deliver 3/5 boxes to Riker Memorial',
+      contractCompleted: 3,
+      contractTotal: 5,
+      contractEtaSec: 1452
     }
-  };
-}
-
-export function createDebugShipFrame(presetIndex: number): TelemetryFrame {
-  const idx: number = ((presetIndex % 3) + 3) % 3;
-  if (idx === 1) {
-    return {
-      type: 'telemetry',
-      ts: Date.now(),
-      mode: 'FLIGHT',
-      ship: { name: 'Drake Cutlass Black', manufacturer: 'DRAK', callsign: 'OUT-219' },
-      flight: {
-        speedMps: 168, scmMps: 195, altitudeM: 940, hydrogenPct: 79, quantumPct: 64,
-        qtActive: false, qtCountdownSec: 0, landingGearDown: false, lightsOn: true,
-        coupled: true, masterMode: 'SCM'
-      },
-      defense: { shieldPct: 88.5, shieldRegenPctPerSec: 5.2, shieldState: 'CHARGING', armorPct: 92.0, hullPct: 100 },
-      power: {
-        totalBudget: 18,
-        usedBudget: 16,
-        pool: [
-          { id: 'weapons', label: '武器', current: 3, baseRequired: 1, max: 5, tempPct: 35, healthPct: 100, powered: true },
-          { id: 'shields', label: '护盾', current: 4, baseRequired: 2, max: 5, tempPct: 48, healthPct: 96, powered: true },
-          { id: 'thrusters', label: '推进', current: 3, baseRequired: 1, max: 5, tempPct: 41, healthPct: 98, powered: true },
-          { id: 'coolers', label: '冷却器', current: 2, baseRequired: 1, max: 4, tempPct: 31, healthPct: 100, powered: true },
-          { id: 'radar', label: '雷达', current: 1, baseRequired: 1, max: 2, tempPct: 27, healthPct: 100, powered: true },
-          { id: 'life_support', label: '生命维持', current: 2, baseRequired: 1, max: 3, tempPct: 25, healthPct: 100, powered: true },
-          { id: 'quantum', label: '量子引擎', current: 1, baseRequired: 1, max: 4, tempPct: 24, healthPct: 100, powered: true }
-        ]
-      },
-      engineering: { fusesOk: 4, fusesTotal: 4, coolantTempPct: 33, powerDrawPct: 88.9, alerts: [] },
-      vitals: { healthPct: 100, oxygenPct: 98, crimeStat: 0 }
-    };
-  }
-  if (idx === 2) {
-    return {
-      type: 'telemetry',
-      ts: Date.now(),
-      mode: 'ENGINEERING',
-      ship: { name: 'RSI Polaris', manufacturer: 'RSI', callsign: 'CAP-007' },
-      flight: {
-        speedMps: 112, scmMps: 152, altitudeM: 4200, hydrogenPct: 91, quantumPct: 84,
-        qtActive: false, qtCountdownSec: 0, landingGearDown: false, lightsOn: true,
-        coupled: true, masterMode: 'SCM'
-      },
-      defense: { shieldPct: 96.2, shieldRegenPctPerSec: 10.9, shieldState: 'ONLINE', armorPct: 98.4, hullPct: 100 },
-      power: {
-        totalBudget: 32,
-        usedBudget: 30,
-        pool: [
-          { id: 'weapons', label: '武器', current: 6, baseRequired: 2, max: 10, tempPct: 44, healthPct: 100, powered: true },
-          { id: 'shields', label: '护盾', current: 8, baseRequired: 3, max: 12, tempPct: 56, healthPct: 99, powered: true },
-          { id: 'thrusters', label: '推进', current: 5, baseRequired: 2, max: 8, tempPct: 46, healthPct: 100, powered: true },
-          { id: 'coolers', label: '冷却器', current: 4, baseRequired: 2, max: 6, tempPct: 34, healthPct: 100, powered: true },
-          { id: 'radar', label: '雷达', current: 2, baseRequired: 1, max: 4, tempPct: 28, healthPct: 100, powered: true },
-          { id: 'life_support', label: '生命维持', current: 2, baseRequired: 1, max: 4, tempPct: 26, healthPct: 100, powered: true },
-          { id: 'quantum', label: '量子引擎', current: 2, baseRequired: 1, max: 6, tempPct: 24, healthPct: 100, powered: true },
-          { id: 'gravity', label: '重力发生器', current: 1, baseRequired: 1, max: 3, tempPct: 22, healthPct: 100, powered: true }
-        ]
-      },
-      engineering: { fusesOk: 8, fusesTotal: 8, coolantTempPct: 35, powerDrawPct: 93.8, alerts: [] },
-      vitals: { healthPct: 100, oxygenPct: 99, crimeStat: 0 }
-    };
-  }
-  return {
-    type: 'telemetry',
-    ts: Date.now(),
-    mode: 'FLIGHT',
-    ship: { name: 'Aegis Sabre', manufacturer: 'AEGS', callsign: 'UEE-042' },
-    flight: {
-      speedMps: 204, scmMps: 230, altitudeM: 1480, hydrogenPct: 86, quantumPct: 73,
-      qtActive: false, qtCountdownSec: 0, landingGearDown: false, lightsOn: true,
-      coupled: true, masterMode: 'SCM'
-    },
-    defense: { shieldPct: 92.0, shieldRegenPctPerSec: 5.2, shieldState: 'ONLINE', armorPct: 96.5, hullPct: 100 },
-    power: {
-      totalBudget: 14,
-      usedBudget: 12,
-      pool: [
-        { id: 'weapons', label: '武器', current: 2, baseRequired: 1, max: 4, tempPct: 34, healthPct: 100, powered: true },
-        { id: 'shields', label: '护盾', current: 3, baseRequired: 2, max: 6, tempPct: 40, healthPct: 99, powered: true },
-        { id: 'thrusters', label: '推进', current: 3, baseRequired: 1, max: 4, tempPct: 42, healthPct: 100, powered: true },
-        { id: 'coolers', label: '冷却器', current: 2, baseRequired: 1, max: 3, tempPct: 29, healthPct: 100, powered: true },
-        { id: 'radar', label: '雷达', current: 1, baseRequired: 1, max: 2, tempPct: 26, healthPct: 100, powered: true },
-        { id: 'quantum', label: '量子引擎', current: 1, baseRequired: 1, max: 3, tempPct: 24, healthPct: 100, powered: true }
-      ]
-    },
-    engineering: { fusesOk: 3, fusesTotal: 3, coolantTempPct: 33, powerDrawPct: 86, alerts: [] },
-    vitals: { healthPct: 100, oxygenPct: 98, crimeStat: 0 }
   };
 }
