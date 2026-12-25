@@ -777,7 +777,7 @@ struct Index {
           CompassTapeGauge({ headingDeg: this.frame.vehicle.flight.headingDeg })
         }
         .width('100%')
-        .height(74)
+        .height(68)
 
         // Hero Speed Arc fills its full available space in BOTH landscape and portrait
         Row({ space: 8 }) {

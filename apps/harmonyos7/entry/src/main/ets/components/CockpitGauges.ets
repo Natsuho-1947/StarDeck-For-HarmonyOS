@@ -98,7 +98,7 @@ export struct CompassTapeGauge {
 
       if (isCardinal || isMajor30 || isIntercardinal) {
         this.ctx.fillStyle = isCardinal ? '#E6FAFF' : (isIntercardinal ? '#9BE0F0' : '#85BFD4');
-        this.ctx.font = `bold ${isCardinal ? 18 : 14}px monospace`;
+        this.ctx.font = `bold ${isCardinal ? 16 : 13}px monospace`;
         this.ctx.fillText(this.formatTickLabel(deg), x, rulerTop + 4);
       }
     }
