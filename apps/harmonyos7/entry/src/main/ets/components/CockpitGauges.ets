@@ -1,4 +1,166 @@
 @Component
+export struct CompassTapeGauge {
+  @Prop @Watch('redraw') headingDeg: number = 0;
+
+  private settings: RenderingContextSettings = new RenderingContextSettings(true);
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+  private ready: boolean = false;
+  private cw: number = 0;
+  private ch: number = 0;
+
+  private normDeg(deg: number): number {
+    const safe: number = Number.isFinite(deg) ? deg : 0;
+    const mod: number = safe % 360;
+    return mod < 0 ? mod + 360 : mod;
+  }
+
+  private formatTickLabel(deg: number): string {
+    if (deg === 0) return 'N';
+    if (deg === 45) return 'NE';
+    if (deg === 90) return 'E';
+    if (deg === 135) return 'SE';
+    if (deg === 180) return 'S';
+    if (deg === 225) return 'SW';
+    if (deg === 270) return 'W';
+    if (deg === 315) return 'NW';
+    if (deg < 10) return `00${deg}`;
+    if (deg < 100) return `0${deg}`;
+    return `${deg}`;
+  }
+
+  private formatHeading(hdg: number): string {
+    const rounded: number = Math.round(hdg) % 360;
+    if (rounded < 10) return `00${rounded}°`;
+    if (rounded < 100) return `0${rounded}°`;
+    return `${rounded}°`;
+  }
+
+  private redraw(): void {
+    if (!this.ready) {
+      return;
+    }
+    const w: number = this.cw > 0 ? this.cw : this.ctx.width;
+    const h: number = this.ch > 0 ? this.ch : this.ctx.height;
+    if (w <= 0 || h <= 0) {
+      return;
+    }
+
+    const hdg: number = this.normDeg(this.headingDeg);
+    const cx: number = w / 2;
+    const rulerTop: number = 2;
+    const rulerBottom: number = Math.round(h * 0.54);
+    const spanDeg: number = 100; // ±50° visible window
+    const pxPerDeg: number = w / spanDeg;
+
+    this.ctx.clearRect(0, 0, w, h);
+
+    // Subtle ruler backdrop band
+    this.ctx.fillStyle = '#02070C';
+    this.ctx.fillRect(0, rulerTop, w, rulerBottom - rulerTop);
+
+    // Top & bottom crisp micro hairlines
+    this.ctx.strokeStyle = 'rgba(45,196,228,0.28)';
+    this.ctx.lineWidth = 1;
+    this.ctx.beginPath();
+    this.ctx.moveTo(0, rulerTop);
+    this.ctx.lineTo(w, rulerTop);
+    this.ctx.moveTo(0, rulerBottom);
+    this.ctx.lineTo(w, rulerBottom);
+    this.ctx.stroke();
+
+    // Smoothly scrolling compass ticks every 5° (seamless 0° <-> 359° wrap)
+    const minTick: number = Math.floor((hdg - spanDeg / 2) / 5) * 5;
+    const maxTick: number = Math.ceil((hdg + spanDeg / 2) / 5) * 5;
+    this.ctx.textAlign = 'center';
+    this.ctx.textBaseline = 'top';
+
+    for (let raw: number = minTick; raw <= maxTick; raw += 5) {
+      const x: number = cx + (raw - hdg) * pxPerDeg;
+      if (x < -16 || x > w + 16) {
+        continue;
+      }
+      const distRatio: number = Math.min(1, Math.abs(x - cx) / (w / 2));
+      const fade: number = Math.max(0.08, 1 - Math.pow(distRatio, 1.8));
+      const deg: number = this.normDeg(raw);
+      const isCardinal: boolean = deg % 90 === 0;
+      const isIntercardinal: boolean = deg % 45 === 0 && !isCardinal;
+      const isMajor30: boolean = deg % 30 === 0 && !isCardinal;
+      const isTen: boolean = deg % 10 === 0;
+
+      const tickH: number = isCardinal ? 10 : (isMajor30 || isIntercardinal ? 8 : (isTen ? 6 : 3.5));
+      this.ctx.globalAlpha = fade;
+      this.ctx.strokeStyle = isCardinal ? '#7CE5F7' : (isMajor30 || isIntercardinal ? '#2DC4E4' : '#4C7B91');
+      this.ctx.lineWidth = isCardinal ? 1.8 : 1;
+      this.ctx.beginPath();
+      this.ctx.moveTo(x, rulerBottom);
+      this.ctx.lineTo(x, rulerBottom - tickH);
+      this.ctx.stroke();
+
+      if (isCardinal || isMajor30 || isIntercardinal) {
+        this.ctx.fillStyle = isCardinal ? '#DDF8FE' : (isIntercardinal ? '#84D4E6' : '#6DA4BA');
+        this.ctx.font = `bold ${isCardinal ? 11 : 9.5}px monospace`;
+        this.ctx.fillText(this.formatTickLabel(deg), x, rulerTop + 3);
+      }
+    }
+
+    this.ctx.globalAlpha = 1;
+
+    // Subtle center index tick inside ruler
+    this.ctx.strokeStyle = '#2DC4E4';
+    this.ctx.lineWidth = 1.5;
+    this.ctx.beginPath();
+    this.ctx.moveTo(cx, rulerBottom - 10);
+    this.ctx.lineTo(cx, rulerBottom + 1);
+    this.ctx.stroke();
+
+    // Upward pointer caret (▲) directly beneath center mark
+    const arrowTipY: number = rulerBottom + 2;
+    const arrowBaseY: number = arrowTipY + 6;
+    this.ctx.fillStyle = '#2DC4E4';
+    this.ctx.beginPath();
+    this.ctx.moveTo(cx, arrowTipY);
+    this.ctx.lineTo(cx - 5, arrowBaseY);
+    this.ctx.lineTo(cx + 5, arrowBaseY);
+    this.ctx.closePath();
+    this.ctx.fill();
+
+    // Live boxed heading readout directly below arrow
+    const boxW: number = 50;
+    const boxH: number = Math.max(15, h - arrowBaseY - 2);
+    const boxX: number = cx - boxW / 2;
+    const boxY: number = arrowBaseY + 1;
+    this.ctx.fillStyle = '#071B27';
+    this.ctx.fillRect(boxX, boxY, boxW, boxH);
+    this.ctx.strokeStyle = '#2DC4E4';
+    this.ctx.lineWidth = 1;
+    this.ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+    this.ctx.fillStyle = '#E0F7FC';
+    this.ctx.font = 'bold 11px monospace';
+    this.ctx.textAlign = 'center';
+    this.ctx.textBaseline = 'middle';
+    this.ctx.fillText(this.formatHeading(hdg), cx, boxY + boxH / 2 + 0.5);
+  }
+
+  build() {
+    Canvas(this.ctx)
+      .width('100%')
+      .height('100%')
+      .onReady(() => {
+        this.ready = true;
+        this.cw = this.ctx.width;
+        this.ch = this.ctx.height;
+        this.redraw();
+      })
+      .onAreaChange((_oldVal: Area, newVal: Area) => {
+        this.cw = Number(newVal.width);
+        this.ch = Number(newVal.height);
+        this.redraw();
+      })
+  }
+}
+
+@Component
 export struct SegmentedHudBar {
   @Prop percent: number = 0;
   @Prop segments: number = 10;

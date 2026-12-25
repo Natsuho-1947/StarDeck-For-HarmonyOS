@@ -8,7 +8,7 @@ import {
 } from '../models/TelemetryModels';
 import { TelemetryClient } from '../services/TelemetryClient';
 import { PowerPipsPanel } from '../components/PowerPipsPanel';
-import { SegmentedHudBar, ShieldWireframeGauge, SpeedArcGauge } from '../components/CockpitGauges';
+import { CompassTapeGauge, SegmentedHudBar, ShieldWireframeGauge, SpeedArcGauge } from '../components/CockpitGauges';
 import { CockpitButton } from '../components/CockpitButton';
 
 @Entry
@@ -743,22 +743,12 @@ struct Index {
     Column() {
       this.PanelHeader('FLIGHT / 飞行仪表', `HDG ${Math.round(this.frame.vehicle.flight.headingDeg)}°`)
       Column({ space: 8 }) {
-        // Aviation compass heading tape
-        Row() {
-          Text(`${Math.round((this.frame.vehicle.flight.headingDeg + 340) % 360)}`).fontSize(11).fontColor('#3C6478')
-          Blank()
-          Text(`${Math.round((this.frame.vehicle.flight.headingDeg + 350) % 360)}`).fontSize(11).fontColor('#528096')
-          Blank()
-          Text(`▼ ${Math.round(this.frame.vehicle.flight.headingDeg)}°`).fontSize(12).fontWeight(FontWeight.Bold).fontColor('#2DC4E4')
-          Blank()
-          Text(`${Math.round((this.frame.vehicle.flight.headingDeg + 10) % 360)}`).fontSize(11).fontColor('#528096')
-          Blank()
-          Text(`${Math.round((this.frame.vehicle.flight.headingDeg + 20) % 360)}`).fontSize(11).fontColor('#3C6478')
+        // In-game style scrolling compass tape + upward caret & live heading readout
+        Column() {
+          CompassTapeGauge({ headingDeg: this.frame.vehicle.flight.headingDeg })
         }
         .width('100%')
-        .padding({ left: 12, right: 12, top: 4, bottom: 4 })
-        .backgroundColor('#02070C')
-        .border({ width: 1, color: '#143044' })
+        .height(54)
 
         // Hero Speed Arc fills its full available space in BOTH landscape and portrait
         Row({ space: 8 }) {
