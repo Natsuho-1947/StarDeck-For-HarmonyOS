@@ -1484,7 +1484,7 @@ struct Index {
 
         // 4 verified live single-tap SC actions (no hold required)
         Column() {
-          this.PanelHeader('QUICK / 实机单击指令', 'SINGLE TAP')
+          this.PanelHeader('QUICK / 快捷按键', 'SINGLE TAP')
           Row({ space: 6 }) {
             CockpitButton({
               title: 'READY',
@@ -1656,6 +1656,118 @@ struct Index {
   }
 
   @Builder
+  MainPowerQuickCard() {
+    Column() {
+      this.PanelHeader('POWER & QUICK / 电源与快捷按键', 'LIVE CTRL')
+      Column({ space: 5 }) {
+        // 4 real controllable V1 power switches
+        Row({ space: 5 }) {
+          CockpitButton({
+            title: 'PWR PLT',
+            subtitle: `发电 · ${this.frame.vehicle.powerBool.powerplants ? 'ON' : 'OFF'}`,
+            active: this.frame.vehicle.powerBool.powerplants,
+            ledMode: this.frame.vehicle.powerBool.powerplants ? 'on' : 'alert',
+            flashPhase: this.flashPhase,
+            accent: '#2DC4E4',
+            titleSize: 12.5,
+            subSize: 9.5,
+            onPress: () => { this.handleTogglePowerBool('powerplants'); }
+          }).layoutWeight(1).height('100%')
+
+          CockpitButton({
+            title: 'ENG',
+            subtitle: `引擎 · ${this.frame.vehicle.powerBool.engines ? 'ON' : 'OFF'}`,
+            active: this.frame.vehicle.powerBool.engines,
+            ledMode: this.frame.vehicle.powerBool.engines ? 'on' : 'off',
+            accent: '#2DC4E4',
+            titleSize: 12.5,
+            subSize: 9.5,
+            onPress: () => { this.handleTogglePowerBool('engines'); }
+          }).layoutWeight(1).height('100%')
+        }.layoutWeight(1).width('100%')
+
+        Row({ space: 5 }) {
+          CockpitButton({
+            title: 'WPN',
+            subtitle: `武器 · ${this.frame.vehicle.powerBool.weapons ? 'ON' : 'OFF'}`,
+            active: this.frame.vehicle.powerBool.weapons,
+            ledMode: this.frame.vehicle.powerBool.weapons ? 'on' : 'off',
+            accent: '#2DC4E4',
+            titleSize: 12.5,
+            subSize: 9.5,
+            onPress: () => { this.handleTogglePowerBool('weapons'); }
+          }).layoutWeight(1).height('100%')
+
+          CockpitButton({
+            title: 'SHLD',
+            subtitle: `G:${this.frame.vehicle.powerBool.shieldGenerators ? 'ON' : 'OFF'} · E:${this.frame.vehicle.powerBool.shieldEmitters ? 'ON' : 'OFF'}`,
+            active: this.frame.vehicle.powerBool.shieldGenerators || this.frame.vehicle.powerBool.shieldEmitters,
+            ledMode: (this.frame.vehicle.powerBool.shieldGenerators && this.frame.vehicle.powerBool.shieldEmitters)
+              ? 'on'
+              : ((this.frame.vehicle.powerBool.shieldGenerators || this.frame.vehicle.powerBool.shieldEmitters) ? 'warn' : 'off'),
+            accent: '#2DC4E4',
+            titleSize: 12.5,
+            subSize: 9,
+            onPress: () => { this.handleTogglePowerBool('shields'); }
+          }).layoutWeight(1).height('100%')
+        }.layoutWeight(1).width('100%')
+
+        // 4 real single-tap quick actions
+        Row({ space: 5 }) {
+          CockpitButton({
+            title: 'READY',
+            subtitle: '起飞准备',
+            active: false,
+            ledMode: 'off',
+            accent: '#33C784',
+            titleSize: 11.5,
+            subSize: 8.5,
+            onPress: () => { this.handleAction('flight_ready'); }
+          }).layoutWeight(1).height('100%')
+
+          CockpitButton({
+            title: 'ATC',
+            subtitle: '呼叫塔台',
+            active: false,
+            ledMode: 'off',
+            accent: '#2DC4E4',
+            titleSize: 11.5,
+            subSize: 8.5,
+            onPress: () => { this.handleAction('atc_request'); }
+          }).layoutWeight(1).height('100%')
+
+          CockpitButton({
+            title: 'DOCK',
+            subtitle: '请求对接',
+            active: false,
+            ledMode: 'off',
+            accent: '#2DC4E4',
+            titleSize: 11.5,
+            subSize: 8.5,
+            onPress: () => { this.handleAction('docking_request'); }
+          }).layoutWeight(1).height('100%')
+
+          CockpitButton({
+            title: 'RST G',
+            subtitle: '重置G峰',
+            active: false,
+            ledMode: 'off',
+            accent: '#E89A2C',
+            titleSize: 11.5,
+            subSize: 8.5,
+            onPress: () => { this.handleAction('reset_gmeter'); }
+          }).layoutWeight(1).height('100%')
+        }.layoutWeight(0.95).width('100%')
+      }
+      .layoutWeight(1).width('100%').padding(7)
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor('#060D15')
+    .border({ width: 1, color: '#1B4358' })
+  }
+
+  @Builder
   BottomNavBar() {
     Row({ space: 6 }) {
       Button('// MFD 主控')
@@ -1700,19 +1812,7 @@ struct Index {
 
           Column({ space: 6 }) {
             Column() { this.DefenseCard() }.layoutWeight(1.00).width('100%')
-            Column() {
-              PowerPipsPanel({
-                pools: this.frame.powerGrid.pool,
-                totalBudget: this.frame.powerGrid.totalBudget,
-                usedBudget: this.frame.powerGrid.usedBudget,
-                canControl: this.powerGridControl || this.showDebug,
-                largeMode: false,
-                disabledIds: this.disabledPipIds(),
-                onAdjustPip: (poolId: string, delta: number) => {
-                  this.handleAdjustPip(poolId, delta);
-                }
-              })
-            }.layoutWeight(1.00).width('100%')
+            Column() { this.MainPowerQuickCard() }.layoutWeight(1.00).width('100%')
           }.layoutWeight(1.02).height('100%')
 
           Column() { this.ControlsCard() }.layoutWeight(0.92).height('100%')
@@ -1727,19 +1827,7 @@ struct Index {
             Column() { this.QuantumCard() }.layoutWeight(0.88).height('100%')
             Column() { this.DefenseCard() }.layoutWeight(1.12).height('100%')
           }.layoutWeight(0.82).width('100%')
-          Column() {
-            PowerPipsPanel({
-              pools: this.frame.powerGrid.pool,
-              totalBudget: this.frame.powerGrid.totalBudget,
-              usedBudget: this.frame.powerGrid.usedBudget,
-              canControl: this.powerGridControl || this.showDebug,
-              largeMode: false,
-              disabledIds: this.disabledPipIds(),
-              onAdjustPip: (poolId: string, delta: number) => {
-                this.handleAdjustPip(poolId, delta);
-              }
-            })
-          }.layoutWeight(0.88).width('100%')
+          Column() { this.MainPowerQuickCard() }.layoutWeight(0.88).width('100%')
           Column() { this.ControlsCard() }.layoutWeight(1.12).width('100%')
         }
         .layoutWeight(1)
