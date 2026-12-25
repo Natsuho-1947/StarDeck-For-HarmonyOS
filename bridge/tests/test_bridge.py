@@ -200,6 +200,36 @@ class TestBridgeV2Contract(unittest.TestCase):
         out2 = map_proto_frame_to_v2(fake_resp, cache)
         self.assertEqual(out2["actor"]["contractTitle"], "Bounty")
 
+    def test_verified_sc_action_names_and_power_setters(self) -> None:
+        from grpc_adapter import ACTION_CANDIDATES, StarCitizenGrpcSource, GrpcConfig
+
+        self.assertEqual(ACTION_CANDIDATES["toggle_nv"], ("v_light_amplification_toggle",))
+        self.assertEqual(ACTION_CANDIDATES["toggle_vtol"], ("v_vtol_toggle",))
+        self.assertEqual(ACTION_CANDIDATES["toggle_coupled"], ("v_ifcs_vector_decoupling_toggle",))
+        self.assertEqual(ACTION_CANDIDATES["toggle_g_safe"], ("v_ifcs_toggle_gforce_safety",))
+        self.assertEqual(ACTION_CANDIDATES["toggle_speed_limiter"], ("v_ifcs_speed_limiter_toggle",))
+        self.assertEqual(ACTION_CANDIDATES["toggle_proximity"], ("v_ifcs_proximity_assist_toggle",))
+        self.assertEqual(ACTION_CANDIDATES["power:powerplants"], ("v_power_toggle",))
+
+        src = StarCitizenGrpcSource(GrpcConfig(passphrase="test"))
+        src._available_names = {
+            "v_power_set_on",
+            "v_power_set_off",
+            "v_power_set_shields_on",
+            "v_power_set_shields_off",
+        }
+        called: list[str] = []
+        src.trigger_action = lambda action_id, hold_ms=0: (called.append(action_id) or True, "ok")  # type: ignore[method-assign]
+
+        ok_on, _ = src.set_power_bool("powerplants", True)
+        ok_off, _ = src.set_power_bool("powerplants", False)
+        ok_shld, _ = src.set_power_bool("shieldGenerators", True)
+        ok_cool, msg_cool = src.set_power_bool("coolers", False)
+        self.assertTrue(ok_on and ok_off and ok_shld)
+        self.assertEqual(called, ["v_power_set_on", "v_power_set_off", "v_power_set_shields_on"])
+        self.assertFalse(ok_cool)
+        self.assertIn("unsupported_in_sc_v1", msg_cool)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -60,17 +60,21 @@ export struct PowerPipsPanel {
       Row() {
         Row({ space: 6 }) {
           Row().width(4).height(12).backgroundColor('#2DC4E4')
-          Text(this.largeMode ? 'POWER GRID / 电力分配' : 'POWER / 电力网格')
+          Text(this.canControl
+            ? (this.largeMode ? 'POWER GRID / 电力分配' : 'POWER / 电力网格')
+            : (this.largeMode ? 'POWER STATUS / 开关镜像' : 'POWER / 开关镜像'))
             .fontSize(12)
             .fontWeight(FontWeight.Bold)
             .fontColor('#69CFE6')
             .letterSpacing(1.2)
         }
         Blank()
-        Text(`FREE ${this.remainingBudget()} · ${this.usedBudget}/${this.totalBudget}`)
+        Text(this.canControl
+          ? `FREE ${this.remainingBudget()} · ${this.usedBudget}/${this.totalBudget}`
+          : `V1 BOOL · ${this.usedBudget}/${this.totalBudget} ON`)
           .fontSize(11.5)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#2DC4E4')
+          .fontColor(this.canControl ? '#2DC4E4' : '#E89A2C')
       }
       .width('100%')
       .padding({ left: 12, right: 12, top: 6, bottom: 6 })

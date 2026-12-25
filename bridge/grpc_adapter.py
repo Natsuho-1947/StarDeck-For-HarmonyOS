@@ -23,28 +23,46 @@ logger = logging.getLogger("stardeck-grpc")
 
 PROTO_OUT_DIR = Path(__file__).resolve().parent / "proto" / "generated"
 
-# Fallback mapping from StarDeck button IDs to common Star Citizen action names.
-# Override or inspect exact IDs using `scripts/dump_actions.py` on Windows PC.
+# Verified against live Star Citizen ListTriggerableActions (191 actions).
 ACTION_CANDIDATES: dict[str, tuple[str, ...]] = {
-    "toggle_gear": ("v_toggle_landing_system", "v_landing_gear_toggle"),
-    "toggle_vtol": ("v_toggle_vtol", "v_vtol_toggle"),
-    "toggle_lights": ("v_lights", "v_toggle_lights"),
-    "toggle_nv": ("v_toggle_light_amplification", "v_toggle_night_vision"),
-    "toggle_doors": ("v_toggle_all_doors", "v_door_toggle_all"),
-    "toggle_lock": ("v_toggle_all_doorlocks", "v_door_lock_all"),
-    "cycle_master_mode": ("v_master_mode_cycle", "v_master_mode_cycle_long"),
+    "toggle_gear": ("v_toggle_landing_system",),
+    "toggle_vtol": ("v_vtol_toggle",),
+    "toggle_lights": ("v_lights",),
+    "toggle_nv": ("v_light_amplification_toggle",),
+    "toggle_doors": ("v_toggle_all_doors",),
+    "toggle_lock": ("v_toggle_all_doorlocks",),
+    "cycle_master_mode": ("v_master_mode_cycle",),
+    "cycle_qt": ("v_toggle_qdrive_engagement",),
     "v_invoke_ping": ("v_invoke_ping",),
-    "toggle_coupled": ("v_ifcs_toggle_coupled_mode", "v_ifcs_coupled_mode_toggle"),
+    "toggle_coupled": ("v_ifcs_vector_decoupling_toggle",),
     "toggle_esp": ("v_ifcs_toggle_esp",),
-    "toggle_g_safe": ("v_ifcs_toggle_gsafe",),
-    "toggle_cruise": ("v_ifcs_toggle_cruise_control",),
-    "toggle_speed_limiter": ("v_ifcs_toggle_speed_limiter",),
-    "toggle_proximity": ("v_ifcs_toggle_proximity_assist",),
+    "toggle_g_safe": ("v_ifcs_toggle_gforce_safety",),
+    "toggle_speed_limiter": ("v_ifcs_speed_limiter_toggle",),
+    "toggle_proximity": ("v_ifcs_proximity_assist_toggle",),
+    "toggle_gimbals": ("v_weapon_gimbals_state_toggle",),
+    "toggle_staggered": ("v_weapon_staggered_fire_toggle",),
+    "flight_ready": ("v_flightready",),
+    "atc_request": ("v_atc_request",),
+    "docking_request": ("v_toggle_docking_request",),
+    "reset_gmeter": ("v_ifcs_reset_gmeter_max",),
+    "trigger_scan": ("v_scanning_trigger_scan",),
     "power:powerplants": ("v_power_toggle",),
     "power:weapons": ("v_power_toggle_weapons",),
     "power:engines": ("v_power_toggle_thrusters",),
-    "power:coolers": ("v_power_toggle_coolers",),
     "power:shields": ("v_power_toggle_shields",),
+    "power:shieldGenerators": ("v_power_toggle_shields",),
+    "power:shieldEmitters": ("v_power_toggle_shields",),
+}
+
+# Verified absolute on/off setters exposed by Star Citizen v1 Telemetry API.
+# key -> (on_action, off_action, toggle_fallback)
+POWER_SETTERS: dict[str, tuple[str, str, str]] = {
+    "powerplants": ("v_power_set_on", "v_power_set_off", "v_power_toggle"),
+    "weapons": ("v_power_set_weapons_on", "v_power_set_weapons_off", "v_power_toggle_weapons"),
+    "engines": ("v_power_set_thrusters_on", "v_power_set_thrusters_off", "v_power_toggle_thrusters"),
+    "shields": ("v_power_set_shields_on", "v_power_set_shields_off", "v_power_toggle_shields"),
+    "shieldGenerators": ("v_power_set_shields_on", "v_power_set_shields_off", "v_power_toggle_shields"),
+    "shieldEmitters": ("v_power_set_shields_on", "v_power_set_shields_off", "v_power_toggle_shields"),
 }
 
 _ANNUN_MAP = {
@@ -616,9 +634,16 @@ class StarCitizenGrpcSource:
             return False, f"grpc_error:{exc}"
 
     def set_power_bool(self, key: str, value: bool) -> tuple[bool, str]:
-        # Official v1 exposes toggle triggers rather than absolute bool setters
-        mapped_id = f"power:{key}"
-        return self.trigger_action(mapped_id)
+        spec = POWER_SETTERS.get(key)
+        if spec is None:
+            return False, f"unsupported_in_sc_v1:{key}"
+        on_action, off_action, toggle_action = spec
+        preferred = on_action if value else off_action
+        with self._lock:
+            has_preferred = preferred in self._available_names
+        if has_preferred:
+            return self.trigger_action(preferred)
+        return self.trigger_action(toggle_action)
 
     def set_pip(self, pool_id: str, target: int) -> tuple[bool, str]:
         return False, "pip_control_unsupported"
