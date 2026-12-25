@@ -12,6 +12,7 @@ Strictly mirrors `sc.game.telemetry.v1` from `cig-oss/starcitizen-sdk`:
 from __future__ import annotations
 
 import logging
+import math
 import sys
 import threading
 import time
@@ -150,6 +151,18 @@ def _enum_name(enum_map: dict[int, str], val: Any, default: str) -> str:
 
 def _pct(val: float) -> float:
     return round(max(0.0, min(100.0, float(val) * 100.0)), 1)
+
+
+def _clean_altitude(val: Any, *, zero_above: float, allow_negative: bool = False) -> float:
+    try:
+        num = float(val or 0.0)
+    except (TypeError, ValueError):
+        return 0.0
+    if not math.isfinite(num) or abs(num) >= zero_above:
+        return 0.0
+    if not allow_negative and num < 0.0:
+        return 0.0
+    return round(num, 0)
 
 
 def _has(msg: Any, field_name: str) -> bool:
@@ -322,8 +335,8 @@ def map_proto_frame_to_v2(
                 vehicle["flight"] = {
                     "speedMps": round(float(getattr(inst, "speed", 0.0) or 0.0), 1),
                     "scmMps": 230.0,
-                    "altitudeM": round(float(getattr(inst, "altitude", 0.0) or 0.0), 0),
-                    "radarAltitudeM": round(float(getattr(inst, "radar_altitude", 0.0) or 0.0), 0),
+                    "altitudeM": _clean_altitude(getattr(inst, "altitude", 0.0), zero_above=1_000_000_000.0, allow_negative=True),
+                    "radarAltitudeM": _clean_altitude(getattr(inst, "radar_altitude", 0.0), zero_above=1_000_000.0, allow_negative=False),
                     "vsiMps": round(float(getattr(inst, "vertical_speed_indicator", 0.0) or 0.0), 1),
                     "headingDeg": round(float(getattr(inst, "heading", 0.0) or 0.0), 1),
                     "gCurrent": round(float(getattr(gm, "current", 0.0) or 0.0), 1),

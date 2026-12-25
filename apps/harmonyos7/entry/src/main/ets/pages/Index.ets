@@ -800,6 +800,22 @@ struct Index {
     .border({ width: 1, color: '#1B4358' })
   }
 
+  private formatAlt(meters: number, isRadar: boolean): string {
+    if (!Number.isFinite(meters)) {
+      return '0m';
+    }
+    if (isRadar && (meters <= 0 || meters >= 1000000)) {
+      return '0m';
+    }
+    if (!isRadar && Math.abs(meters) >= 1000000000) {
+      return '0m';
+    }
+    if (Math.abs(meters) >= 10000) {
+      return `${(meters / 1000).toFixed(1)}km`;
+    }
+    return `${Math.round(meters)}m`;
+  }
+
   @Builder
   FlightCard() {
     Column() {
@@ -832,14 +848,14 @@ struct Index {
             Row({ space: 5 }) {
               Column({ space: 2 }) {
                 Text('ALT 海高').fontSize(9.5).fontColor('#5B8FA6')
-                Text(`${Math.round(this.frame.vehicle.flight.altitudeM)}m`).fontSize(16).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
+                Text(this.formatAlt(this.frame.vehicle.flight.altitudeM, false)).fontSize(16).fontWeight(FontWeight.Bold).fontColor('#D8F5FC').maxLines(1)
               }
               .layoutWeight(1).height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Start).padding({ left: 8, right: 5 })
               .backgroundColor('#03080D').border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
 
               Column({ space: 2 }) {
                 Text('RAD 雷高').fontSize(9.5).fontColor('#5B8FA6')
-                Text(`${Math.round(this.frame.vehicle.flight.radarAltitudeM)}m`).fontSize(16).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
+                Text(this.formatAlt(this.frame.vehicle.flight.radarAltitudeM, true)).fontSize(16).fontWeight(FontWeight.Bold).fontColor('#D8F5FC').maxLines(1)
               }
               .layoutWeight(1).height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Start).padding({ left: 8, right: 5 })
               .backgroundColor('#03080D').border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })

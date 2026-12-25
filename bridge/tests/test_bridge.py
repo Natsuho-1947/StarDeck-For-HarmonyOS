@@ -245,6 +245,26 @@ class TestBridgeV2Contract(unittest.TestCase):
         self.assertEqual(out["vehicle"]["quantum"]["state"], "ALIGNING")
         self.assertEqual(out["vehicle"]["quantum"]["spoolPct"], 45.0)
 
+    def test_radar_altitude_flt_max_clamps_to_zero(self) -> None:
+        from grpc_adapter import map_proto_frame_to_v2
+
+        fake_resp = SimpleNamespace(
+            vehicle=SimpleNamespace(
+                state=SimpleNamespace(
+                    name="Test Ship",
+                    flight=SimpleNamespace(
+                        instruments=SimpleNamespace(
+                            altitude=float("inf"),
+                            radar_altitude=3.4028235e38,
+                        )
+                    ),
+                )
+            )
+        )
+        out = map_proto_frame_to_v2(fake_resp, {})
+        self.assertEqual(out["vehicle"]["flight"]["altitudeM"], 0.0)
+        self.assertEqual(out["vehicle"]["flight"]["radarAltitudeM"], 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()
