@@ -1,142 +1,201 @@
 @Component
 export struct SpeedLimiterWheel {
-  @Prop limiterActive: boolean = false;
-  @Prop displayLimit: string = '';
-  @Prop accent: string = '#2DC4E4';
+  @Prop @Watch('redraw') limiterActive: boolean = false;
+  @Prop @Watch('redraw') accent: string = '#2DC4E4';
   @Prop slim: boolean = false;
   onStep: (direction: string, holdMs: number) => void = (_direction: string, _holdMs: number) => {};
 
-  @State private wheelOffset: number = 0;
-  @State private lastPulseDir: string = '';
-  @State private stepDelta: number = 0;
-  private dragAccum: number = 0;
-  private slats: number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  @State private pulseDir: string = ''; // '' | 'up' | 'down'
+  private wheelPhase: number = 0;
+  private lastDragY: number = 0;
+  private stepAccum: number = 0;
+  private pulseTimer: number = -1;
+  private canvasSettings: RenderingContextSettings = new RenderingContextSettings(true);
+  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.canvasSettings);
+  private canvasW: number = 0;
+  private canvasH: number = 0;
 
-  private triggerStep(direction: string): void {
-    this.lastPulseDir = direction;
-    this.stepDelta += direction === 'up' ? 1 : -1;
-    this.wheelOffset = (this.wheelOffset + (direction === 'up' ? -10 : 10)) % 20;
+  private readonly pitchVp: number = 14;
+  private readonly stepVp: number = 20;
+
+  aboutToDisappear(): void {
+    if (this.pulseTimer !== -1) {
+      clearTimeout(this.pulseTimer);
+      this.pulseTimer = -1;
+    }
+  }
+
+  private flashDirection(direction: string): void {
+    this.pulseDir = direction;
+    if (this.pulseTimer !== -1) {
+      clearTimeout(this.pulseTimer);
+    }
+    this.pulseTimer = setTimeout(() => {
+      this.pulseDir = '';
+      this.pulseTimer = -1;
+    }, 180);
+  }
+
+  private triggerStep(direction: string, advanceWheel: boolean): void {
+    if (advanceWheel) {
+      // Advance continuously without resetting or rebounding
+      this.wheelPhase += direction === 'up' ? -this.pitchVp : this.pitchVp;
+      this.redraw();
+    }
+    this.flashDirection(direction);
     this.onStep(direction, 120);
   }
 
-  private readoutText(): string {
-    if (this.displayLimit.length > 0) {
-      return this.displayLimit;
+  private redraw(): void {
+    const w: number = this.canvasW;
+    const h: number = this.canvasH;
+    if (w <= 0 || h <= 0) {
+      return;
     }
-    if (this.stepDelta > 0) {
-      return `+${this.stepDelta}`;
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, w, h);
+
+    // Recessed drum background
+    ctx.fillStyle = '#03080E';
+    ctx.fillRect(0, 0, w, h);
+
+    // Top / bottom shadow vignette so ridges appear to wrap around a cylinder
+    const midY: number = h / 2;
+    const radius: number = Math.max(h * 0.56, 40);
+    const wrappedOffset: number = ((this.wheelPhase % this.pitchVp) + this.pitchVp) % this.pitchVp;
+
+    // Draw continuous horizontal drum ridges
+    for (let y = wrappedOffset - this.pitchVp; y <= h + this.pitchVp; y += this.pitchVp) {
+      const distNorm: number = Math.abs(y - midY) / radius;
+      if (distNorm >= 1.0) {
+        continue;
+      }
+      const depth: number = Math.cos(distNorm * (Math.PI / 2)); // 1 at center, 0 at edges
+      const ridgeW: number = w * (0.48 + 0.34 * depth);
+      const ridgeX: number = (w - ridgeW) / 2;
+      const ridgeH: number = 1.6 + 2.8 * depth;
+
+      // Subtle dark slot shadow just below each ridge
+      ctx.fillStyle = `rgba(0, 0, 0, ${(0.55 * depth).toFixed(2)})`;
+      ctx.fillRect(ridgeX, y + ridgeH * 0.5, ridgeW, 2.0);
+
+      // Metallic ridge face (accent highlight near center when active)
+      if (this.limiterActive && distNorm < 0.24) {
+        ctx.fillStyle = this.accent;
+      } else if (this.limiterActive) {
+        ctx.fillStyle = `rgba(60, 148, 178, ${(0.28 + 0.55 * depth).toFixed(2)})`;
+      } else {
+        ctx.fillStyle = `rgba(92, 122, 138, ${(0.22 + 0.45 * depth).toFixed(2)})`;
+      }
+      ctx.fillRect(ridgeX, y - ridgeH * 0.5, ridgeW, ridgeH);
+
+      // Crisp specular edge line on top of each ridge
+      ctx.fillStyle = this.limiterActive
+        ? `rgba(210, 248, 255, ${(0.18 + 0.42 * depth).toFixed(2)})`
+        : `rgba(180, 206, 218, ${(0.10 + 0.26 * depth).toFixed(2)})`;
+      ctx.fillRect(ridgeX, y - ridgeH * 0.5, ridgeW, 0.9);
     }
-    return `${this.stepDelta}`;
+
+    // Center crosshair indicator ticks on left & right bezel walls
+    ctx.fillStyle = this.limiterActive ? this.accent : '#4B6F82';
+    ctx.fillRect(0, midY - 1, 6, 2);
+    ctx.fillRect(w - 6, midY - 1, 6, 2);
+
+    // Subtle vertical drum edge shadows
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    ctx.fillRect(0, 0, 4, h);
+    ctx.fillRect(w - 4, 0, 4, h);
+    ctx.fillRect(0, 0, w, 12);
+    ctx.fillRect(0, h - 12, w, 12);
   }
 
   build() {
-    Column({ space: 3 }) {
-      // Live limiter speed / step readout (always visible while scrolling!)
-      Column({ space: 1 }) {
-        Text(this.displayLimit.length > 0 ? 'LIM M/S' : 'LIM STEP')
-          .fontSize(this.slim ? 8 : 9)
-          .fontWeight(FontWeight.Bold)
-          .fontColor('#5B8FA6')
-        Text(this.readoutText())
-          .fontSize(this.slim ? 14 : 17)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(this.lastPulseDir === 'up' ? '#5CD9A2' : (this.lastPulseDir === 'down' ? '#F0AD4E' : (this.limiterActive ? '#E6FAFF' : '#7D9FB0')))
-          .maxLines(1)
-      }
-      .width('100%')
-      .padding({ top: 4, bottom: 4, left: 2, right: 2 })
-      .backgroundColor('#03080D')
-      .border({ width: { top: 2, left: 1, right: 1, bottom: 1 }, color: this.limiterActive ? this.accent : '#1F4156' })
-      .alignItems(HorizontalAlign.Center)
+    Column({ space: 4 }) {
+      // Minimal status label (no misleading speed/step number — API v1 exposes bool only)
+      Text('LIM')
+        .width('100%')
+        .padding({ top: 3, bottom: 3 })
+        .fontSize(this.slim ? 10 : 11)
+        .fontWeight(FontWeight.Bold)
+        .letterSpacing(1.2)
+        .textAlign(TextAlign.Center)
+        .fontColor(this.limiterActive ? this.accent : '#5B8FA6')
+        .backgroundColor('#03080D')
+        .border({
+          width: { top: 2, left: 1, right: 1, bottom: 1 },
+          color: this.limiterActive ? this.accent : '#1F4156'
+        })
 
       Button(this.slim ? '▲' : '▲ +')
         .width('100%')
-        .height(this.slim ? 26 : 32)
-        .fontSize(this.slim ? 11 : 12)
+        .height(this.slim ? 28 : 34)
+        .fontSize(this.slim ? 11.5 : 12.5)
         .fontWeight(FontWeight.Bold)
-        .fontColor('#E6FAFF')
-        .backgroundColor('#0E2534')
+        .fontColor(this.pulseDir === 'up' ? '#041016' : '#E6FAFF')
+        .backgroundColor(this.pulseDir === 'up' ? '#5CD9A2' : '#0E2534')
         .borderRadius(0)
-        .border({ width: 1, color: this.limiterActive ? this.accent : '#21445A' })
+        .border({ width: 1, color: this.pulseDir === 'up' ? '#5CD9A2' : (this.limiterActive ? this.accent : '#21445A') })
         .onClick(() => {
-          this.triggerStep('up');
+          this.triggerStep('up', true);
         })
 
-      // Ribbed vertical tactile thumb-scroll wheel
-      Stack({ alignContent: Alignment.Center }) {
-        Column({ space: 6 }) {
-          ForEach(this.slats, (idx: number) => {
-            Row()
-              .width(this.slim ? '72%' : '78%')
-              .height(idx === 4 ? 4 : 3)
-              .backgroundColor(
-                idx === 4
-                  ? (this.limiterActive ? this.accent : '#5D859B')
-                  : (Math.abs(idx - 4) <= 2 ? '#2B536A' : '#183040')
-              )
-          }, (idx: number) => `slat-${idx}-${this.limiterActive ? 1 : 0}-${this.slim ? 1 : 0}`)
-        }
+      // Continuous non-rebounding cylindrical thumb roller
+      Canvas(this.ctx)
+        .layoutWeight(1)
         .width('100%')
-        .alignItems(HorizontalAlign.Center)
-        .translate({ x: 0, y: this.wheelOffset })
-        .animation({ duration: 90, curve: Curve.EaseOut })
-
-        Row()
-          .width('100%')
-          .height(2)
-          .backgroundColor(this.limiterActive ? this.accent : '#3C6278')
-          .opacity(0.65)
-      }
-      .layoutWeight(1)
-      .width('100%')
-      .clip(true)
-      .backgroundColor('#03090F')
-      .border({
-        width: { top: 2, bottom: 2, left: 1.5, right: 1.5 },
-        color: this.limiterActive ? this.accent : '#1F4156'
-      })
-      .gesture(
-        PanGesture({ direction: PanDirection.Vertical, distance: 4 })
-          .onActionStart(() => {
-            this.dragAccum = 0;
-          })
-          .onActionUpdate((event: GestureEvent) => {
-            const delta: number = event.offsetY - this.dragAccum;
-            if (Math.abs(delta) >= 20) {
-              if (delta < 0) {
-                this.triggerStep('up');
-              } else {
-                this.triggerStep('down');
+        .border({
+          width: { top: 2, bottom: 2, left: 1.5, right: 1.5 },
+          color: this.limiterActive ? this.accent : '#1F4156'
+        })
+        .onAreaChange((_oldVal: Area, newVal: Area) => {
+          this.canvasW = Number(newVal.width);
+          this.canvasH = Number(newVal.height);
+          this.redraw();
+        })
+        .onReady(() => {
+          this.redraw();
+        })
+        .gesture(
+          PanGesture({ direction: PanDirection.Vertical, distance: 2 })
+            .onActionStart(() => {
+              this.lastDragY = 0;
+              this.stepAccum = 0;
+            })
+            .onActionUpdate((event: GestureEvent) => {
+              const dy: number = event.offsetY - this.lastDragY;
+              this.lastDragY = event.offsetY;
+              // Direct 1:1 roller movement; stays wherever released (no rebound!)
+              this.wheelPhase += dy;
+              this.stepAccum += dy;
+              this.redraw();
+              while (Math.abs(this.stepAccum) >= this.stepVp) {
+                if (this.stepAccum < 0) {
+                  this.stepAccum += this.stepVp;
+                  this.triggerStep('up', false);
+                } else {
+                  this.stepAccum -= this.stepVp;
+                  this.triggerStep('down', false);
+                }
               }
-              this.dragAccum = event.offsetY;
-            }
-          })
-          .onActionEnd(() => {
-            this.dragAccum = 0;
-            this.wheelOffset = 0;
-          })
-      )
+            })
+            .onActionEnd(() => {
+              this.lastDragY = 0;
+              this.stepAccum = 0;
+            })
+        )
 
       Button(this.slim ? '▼' : '▼ −')
         .width('100%')
-        .height(this.slim ? 26 : 32)
-        .fontSize(this.slim ? 11 : 12)
+        .height(this.slim ? 28 : 34)
+        .fontSize(this.slim ? 11.5 : 12.5)
         .fontWeight(FontWeight.Bold)
-        .fontColor('#E6FAFF')
-        .backgroundColor('#0E2534')
+        .fontColor(this.pulseDir === 'down' ? '#160E02' : '#E6FAFF')
+        .backgroundColor(this.pulseDir === 'down' ? '#F0AD4E' : '#0E2534')
         .borderRadius(0)
-        .border({ width: 1, color: this.limiterActive ? this.accent : '#21445A' })
+        .border({ width: 1, color: this.pulseDir === 'down' ? '#F0AD4E' : (this.limiterActive ? this.accent : '#21445A') })
         .onClick(() => {
-          this.triggerStep('down');
+          this.triggerStep('down', true);
         })
-
-      if (!this.slim) {
-        Text(this.lastPulseDir === 'up' ? 'SPEED UP ▲' : (this.lastPulseDir === 'down' ? 'SPEED DN ▼' : '上下拖动滚轮'))
-          .fontSize(9)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(this.limiterActive ? this.accent : '#658CA1')
-          .textAlign(TextAlign.Center)
-      }
     }
     .width('100%')
     .height('100%')

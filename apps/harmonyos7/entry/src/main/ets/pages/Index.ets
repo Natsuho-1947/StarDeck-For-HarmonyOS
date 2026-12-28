@@ -2652,11 +2652,10 @@ struct Index {
 
           Column() { this.ControlsCard() }.layoutWeight(0.84).height('100%')
 
-          // Far-right slim virtual speed limiter wheel with live speed/step readout
+          // Far-right slim continuous virtual speed limiter drum roller (no speed readout)
           Column() {
             SpeedLimiterWheel({
               limiterActive: this.frame.vehicle.ifcs.speedLimiter,
-              displayLimit: this.sourceName === 'grpc' ? '' : `${Math.round(this.frame.vehicle.flight.scmMps)}`,
               accent: '#2DC4E4',
               slim: true,
               onStep: (direction: string, holdMs: number) => {
@@ -2689,7 +2688,6 @@ struct Index {
             Column() {
               SpeedLimiterWheel({
                 limiterActive: this.frame.vehicle.ifcs.speedLimiter,
-                displayLimit: this.sourceName === 'grpc' ? '' : `${Math.round(this.frame.vehicle.flight.scmMps)}`,
                 accent: '#2DC4E4',
                 slim: true,
                 onStep: (direction: string, holdMs: number) => {
