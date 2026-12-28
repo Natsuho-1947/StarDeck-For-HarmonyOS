@@ -15,8 +15,9 @@ export struct SpeedLimiterWheel {
   private canvasW: number = 0;
   private canvasH: number = 0;
 
-  private readonly pitchVp: number = 14;
-  private readonly stepVp: number = 20;
+  private readonly pitchVp: number = 9;
+  private readonly stepVp: number = 10;
+  private readonly pulseHoldMs: number = 45;
 
   aboutToDisappear(): void {
     if (this.pulseTimer !== -1) {
@@ -43,7 +44,7 @@ export struct SpeedLimiterWheel {
       this.redraw();
     }
     this.flashDirection(direction);
-    this.onStep(direction, 120);
+    this.onStep(direction, this.pulseHoldMs);
   }
 
   private redraw(): void {
@@ -73,11 +74,11 @@ export struct SpeedLimiterWheel {
       const depth: number = Math.cos(distNorm * (Math.PI / 2)); // 1 at center, 0 at edges
       const ridgeW: number = w * (0.48 + 0.34 * depth);
       const ridgeX: number = (w - ridgeW) / 2;
-      const ridgeH: number = 1.6 + 2.8 * depth;
+      const ridgeH: number = 1.2 + 2.0 * depth;
 
       // Subtle dark slot shadow just below each ridge
       ctx.fillStyle = `rgba(0, 0, 0, ${(0.55 * depth).toFixed(2)})`;
-      ctx.fillRect(ridgeX, y + ridgeH * 0.5, ridgeW, 2.0);
+      ctx.fillRect(ridgeX, y + ridgeH * 0.5, ridgeW, 1.3);
 
       // Metallic ridge face (accent highlight near center when active)
       if (this.limiterActive && distNorm < 0.24) {
@@ -93,7 +94,7 @@ export struct SpeedLimiterWheel {
       ctx.fillStyle = this.limiterActive
         ? `rgba(210, 248, 255, ${(0.18 + 0.42 * depth).toFixed(2)})`
         : `rgba(180, 206, 218, ${(0.10 + 0.26 * depth).toFixed(2)})`;
-      ctx.fillRect(ridgeX, y - ridgeH * 0.5, ridgeW, 0.9);
+      ctx.fillRect(ridgeX, y - ridgeH * 0.5, ridgeW, 0.7);
     }
 
     // Center crosshair indicator ticks on left & right bezel walls
