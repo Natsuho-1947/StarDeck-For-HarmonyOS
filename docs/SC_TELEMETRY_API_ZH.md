@@ -85,7 +85,7 @@
 | `is_landed` | `bool` | 当前是否着陆停靠在表面 | ➖ |
 | `gear` | `enum?` | 起落架状态（收起 / 展开中 / 已展开 / 收起中） | ✅ |
 | `vtol` | `enum?` | 垂直起降推进器状态 | ✅ |
-| `transformation` | `enum?` | 载具变形机构状态（如机翼展开/折叠） | ➖ |
+| `transformation` | `enum?` | 载具变形机构状态（如机翼展开/折叠） | ✅（`XFORM`） |
 
 ### 2.5 飞行控制设置 `VehicleFlightSettings`（19 项）
 
@@ -288,13 +288,13 @@
 
 | `action_name` | 中文功能说明 | StarDeck |
 |---|---|---|
-| `v_weapon_gimbals_state_toggle` / `_set_locked` / `_set_unlocked` | 万向节切换 / 锁定 / 解锁 | ⚙️ `toggle_gimbals` |
-| `v_weapon_staggered_fire_toggle` / `_off` / `_on` | 交错射击切换 / 关 / 开 | ⚙️ `toggle_staggered` |
-| `v_weapon_pip_toggle_lead_lag` / `_set_lead` / `_set_lag` | 瞄准提前量切换 / Lead / Lag | ➖ |
-| `v_weapon_pip_combination_type_toggle` / `_set_single` / `_set_combined_weapon_group` | 准星合并方式切换 / 单点 / 按武器组 | ➖ |
-| `v_weapon_pip_fade_toggle` / `_on` / `_off` | 准星淡出效果切换 / 开 / 关 | ➖ |
-| `v_weapon_pip_prec_line_toggle` / `_on` / `_off` | 精准辅助线切换 / 开 / 关 | ➖ |
-| `v_weapon_ui_scale_toggle` / `_on` / `_off` | 武器 UI 缩放切换 / 开 / 关 | ➖ |
+| `v_weapon_gimbals_state_toggle` / `_set_locked` / `_set_unlocked` | 万向节切换 / 锁定 / 解锁 | ✅ `GIMBALS`（武器页） |
+| `v_weapon_staggered_fire_toggle` / `_off` / `_on` | 交错射击切换 / 关 / 开 | ✅ `STAGGER`（武器页） |
+| `v_weapon_pip_toggle_lead_lag` / `_set_lead` / `_set_lag` | 瞄准提前量切换 / Lead / Lag | ✅ `LEAD / LAG`（武器页） |
+| `v_weapon_pip_combination_type_toggle` / `_set_single` / `_set_combined_weapon_group` | 准星合并方式切换 / 单点 / 按武器组 | ✅ `PIP GROUP`（武器页） |
+| `v_weapon_pip_fade_toggle` / `_on` / `_off` | 准星淡出效果切换 / 开 / 关 | ✅ `PIP FADE`（武器页） |
+| `v_weapon_pip_prec_line_toggle` / `_on` / `_off` | 精准辅助线切换 / 开 / 关 | ✅ `PREC LINE`（武器页） |
+| `v_weapon_ui_scale_toggle` / `_on` / `_off` | 武器 UI 缩放切换 / 开 / 关 | ✅ `UI SCALE`（武器页） |
 
 ### 3.7 其他分类数量统计（实机未展开明细，共 70 条）
 

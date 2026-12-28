@@ -6,13 +6,15 @@ import {
   HelloMessage,
   PipPoolItem,
   PowerBoolState,
-  TelemetryFrame
+  TelemetryFrame,
+  WeaponUnitItem
 } from '../models/TelemetryModels';
 import { TelemetryClient } from '../services/TelemetryClient';
 import { PowerPipsPanel } from '../components/PowerPipsPanel';
 import { CompassTapeGauge, SegmentedHudBar, ShieldWireframeGauge, SpeedArcGauge } from '../components/CockpitGauges';
 import { CockpitButton } from '../components/CockpitButton';
 import { AnnunciatorLamp, QuantumStatePillView, ReadOnlyBreakerView, VitalMetricTile } from '../components/HudWidgets';
+import { OperatorModeDial, SpeedLimiterWheel } from '../components/CockpitControls';
 
 @Entry
 @Component
@@ -23,7 +25,7 @@ struct Index {
   @State connStatus: string = 'DISCONNECTED';
   @State sourceName: string = 'offline';
   @State powerGridControl: boolean = true;
-  @State activePage: string = 'mfd'; // 'mfd' | 'power' | 'foot'
+  @State activePage: string = 'mfd'; // 'mfd' | 'weapons' | 'power' | 'work' | 'foot'
   @State isLandscape: boolean = true;
   @State lastFeedback: string = '';
   @State frame: TelemetryFrame = createDefaultFrame();
@@ -33,6 +35,7 @@ struct Index {
   private flashTimer: number = -1;
   private gearTimer: number = -1;
   private lastLocomotion: string = 'SEATED';
+  private lastOpMode: string = 'FLIGHT';
 
   aboutToAppear(): void {
     this.loadSavedBridgeUrl();
@@ -65,14 +68,25 @@ struct Index {
       },
       onTelemetry: (nextFrame: TelemetryFrame) => {
         this.frame = nextFrame;
-        // Auto-switch between Ship MFD and ON-FOOT when player enters/leaves seat
+        // Auto-switch between Ship MFD, Work Mode (Mining/Salvage), and ON-FOOT
         const loc: string = nextFrame.actor.locomotion;
+        const op: string = nextFrame.actor.operatorMode;
         if (loc !== this.lastLocomotion) {
           this.lastLocomotion = loc;
           if (loc === 'ON_FOOT' || loc === 'EVA') {
             this.activePage = 'foot';
           } else if (loc === 'SEATED' && this.activePage === 'foot') {
-            this.activePage = 'mfd';
+            this.activePage = (op === 'MINING' || op === 'SALVAGE') ? 'work' : 'mfd';
+          }
+        }
+        if (op !== this.lastOpMode) {
+          this.lastOpMode = op;
+          if (loc === 'SEATED') {
+            if (op === 'MINING' || op === 'SALVAGE') {
+              this.activePage = 'work';
+            } else if (this.activePage === 'work' && (op === 'FLIGHT' || op === 'COMBAT' || op === 'QT_NAV')) {
+              this.activePage = 'mfd';
+            }
           }
         }
       },
@@ -244,6 +258,61 @@ struct Index {
       }
     } else if (actionId === 'v_invoke_ping') {
       this.lastFeedback = 'PING SENT';
+    } else if (actionId === 'set_mode_mining' || actionId === 'set_mode_salvage' || actionId === 'set_mode_flight' || actionId === 'set_mode_guns' || actionId === 'set_mode_quantum' || actionId === 'set_mode_scan' || actionId === 'set_mode_refuel') {
+      const nextOp: string = actionId === 'set_mode_mining'
+        ? 'MINING'
+        : (actionId === 'set_mode_salvage'
+          ? 'SALVAGE'
+          : (actionId === 'set_mode_guns'
+            ? 'COMBAT'
+            : (actionId === 'set_mode_quantum'
+              ? 'QT_NAV'
+              : (actionId === 'set_mode_scan'
+                ? 'SCANNING'
+                : (actionId === 'set_mode_refuel' ? 'REFUEL' : 'FLIGHT')))));
+      if (nextOp === 'MINING' || nextOp === 'SALVAGE') {
+        this.activePage = 'work';
+      } else if (this.activePage === 'work') {
+        this.activePage = 'mfd';
+      }
+      const curActor = this.frame.actor;
+      this.frame = {
+        type: this.frame.type,
+        ts: Date.now(),
+        annunciators: this.frame.annunciators,
+        vehicle: this.frame.vehicle,
+        weapons: this.frame.weapons,
+        powerGrid: this.frame.powerGrid,
+        actor: {
+          playerName: curActor.playerName,
+          locomotion: curActor.locomotion,
+          crewRole: curActor.crewRole,
+          operatorMode: nextOp,
+          healthPct: curActor.healthPct,
+          oxygenPct: curActor.oxygenPct,
+          hungerPct: curActor.hungerPct,
+          thirstPct: curActor.thirstPct,
+          bodyTempC: curActor.bodyTempC,
+          heartRateBpm: curActor.heartRateBpm,
+          gravityG: curActor.gravityG,
+          pressureAtm: curActor.pressureAtm,
+          intoxLevel: curActor.intoxLevel,
+          externalTempC: curActor.externalTempC,
+          radiationRate: curActor.radiationRate,
+          breathable: curActor.breathable,
+          locationPath: curActor.locationPath,
+          jurisdiction: curActor.jurisdiction,
+          armisticeZone: curActor.armisticeZone,
+          crimeStat: curActor.crimeStat,
+          uecBalance: curActor.uecBalance,
+          contractTitle: curActor.contractTitle,
+          contractObjective: curActor.contractObjective,
+          contractCompleted: curActor.contractCompleted,
+          contractTotal: curActor.contractTotal,
+          contractEtaSec: curActor.contractEtaSec
+        }
+      };
+      return;
     }
 
     this.frame = {
@@ -272,6 +341,8 @@ struct Index {
         masterModeSpooled: v.masterModeSpooled,
         gearState: nextGear,
         vtolState: nextVtol,
+        transformState: actionId === 'toggle_transform' ? (v.transformState === 'DEPLOYED' ? 'RETRACTED' : 'DEPLOYED') : v.transformState,
+        isLanded: v.isLanded,
         flight: v.flight,
         ifcs: {
           coupled: nextCpl,
@@ -280,7 +351,12 @@ struct Index {
           cruise: nextCruise,
           speedLimiter: nextLim,
           proximityAssist: nextProx,
-          nightVision: nextNv
+          nightVision: nextNv,
+          advancedHudScm: actionId === 'toggle_advanced_hud' ? !v.ifcs.advancedHudScm : v.ifcs.advancedHudScm,
+          advancedHudNav: actionId === 'toggle_advanced_hud' ? !v.ifcs.advancedHudNav : v.ifcs.advancedHudNav,
+          gravityComp: actionId === 'toggle_grav_comp' ? !v.ifcs.gravityComp : v.ifcs.gravityComp,
+          windComp: actionId === 'toggle_wind_comp' ? !v.ifcs.windComp : v.ifcs.windComp,
+          stability: actionId === 'toggle_stability' ? !v.ifcs.stability : v.ifcs.stability
         },
         quantum: {
           state: nextQtState,
@@ -319,6 +395,8 @@ struct Index {
         masterModeSpooled: v.masterModeSpooled,
         gearState: targetState,
         vtolState: v.vtolState,
+        transformState: v.transformState,
+        isLanded: v.isLanded,
         flight: v.flight,
         ifcs: v.ifcs,
         quantum: v.quantum,
@@ -384,6 +462,7 @@ struct Index {
         lightsOn: v.lightsOn, doorsOpen: v.doorsOpen, doorsLocked: v.doorsLocked,
         masterMode: v.masterMode, masterModeSpooled: v.masterModeSpooled,
         gearState: v.gearState, vtolState: v.vtolState,
+        transformState: v.transformState, isLanded: v.isLanded,
         flight: v.flight, ifcs: v.ifcs, quantum: v.quantum, shields: v.shields,
         powerBool: nextBool
       },
@@ -392,8 +471,15 @@ struct Index {
         readyCount: nextBool.weapons ? this.frame.weapons.totalCount : 0,
         totalCount: this.frame.weapons.totalCount,
         gimbalsLocked: this.frame.weapons.gimbalsLocked,
+        staggeredFire: this.frame.weapons.staggeredFire,
+        useLagPips: this.frame.weapons.useLagPips,
+        useSinglePips: this.frame.weapons.useSinglePips,
+        useFadingPips: this.frame.weapons.useFadingPips,
+        precisionLines: this.frame.weapons.precisionLines,
+        magnifiedUi: this.frame.weapons.magnifiedUi,
         decoyCount: this.frame.weapons.decoyCount,
-        noiseCount: this.frame.weapons.noiseCount
+        noiseCount: this.frame.weapons.noiseCount,
+        items: this.frame.weapons.items
       },
       powerGrid: this.frame.powerGrid,
       actor: this.frame.actor
@@ -1038,6 +1124,21 @@ struct Index {
             .layoutWeight(1)
           Text(`${Math.round(this.frame.vehicle.quantum.calibrationPct)}%`).width(34).fontSize(10.5).fontWeight(FontWeight.Bold).textAlign(TextAlign.End).fontColor('#F0AD4E')
         }.width('100%')
+
+        Row({ space: 5 }) {
+          Text('LOC').fontSize(9).fontWeight(FontWeight.Bold).fontColor('#5B8FA6')
+          Text(this.frame.actor.locationPath.length > 0 ? this.frame.actor.locationPath : '区域未知')
+            .fontSize(10.5)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.frame.actor.locationPath.length > 0 ? '#BEEBF5' : '#6A8391')
+            .layoutWeight(1)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+        }
+        .width('100%')
+        .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+        .backgroundColor('#03080D')
+        .border({ width: 1, color: '#143044' })
       }
       .layoutWeight(1)
       .width('100%')
@@ -1267,7 +1368,7 @@ struct Index {
         // Primary controls + tall double-height PING single-tap button
         Row({ space: 6 }) {
           Column({ space: 6 }) {
-            Row({ space: 6 }) {
+            Row({ space: 5 }) {
               CockpitButton({
                 title: 'GEAR',
                 subtitle: this.gearSubLabel(),
@@ -1275,8 +1376,8 @@ struct Index {
                 ledMode: this.gearLedMode(),
                 flashPhase: this.flashPhase,
                 accent: '#33C784',
-                titleSize: this.isLandscape ? 12.5 : 11,
-                subSize: 9.5,
+                titleSize: this.isLandscape ? 11.5 : 10.5,
+                subSize: 8.5,
                 onPress: () => { this.handleAction('toggle_gear'); }
               }).layoutWeight(1).height('100%')
 
@@ -1286,21 +1387,35 @@ struct Index {
                 active: this.frame.vehicle.vtolState === 'DEPLOYED',
                 ledMode: this.frame.vehicle.vtolState === 'DEPLOYED' ? 'on' : 'off',
                 accent: '#2DC4E4',
-                titleSize: this.isLandscape ? 12.5 : 11,
-                subSize: 9.5,
+                titleSize: this.isLandscape ? 11.5 : 10.5,
+                subSize: 8.5,
                 onPress: () => { this.handleAction('toggle_vtol'); }
+              }).layoutWeight(1).height('100%')
+
+              CockpitButton({
+                title: 'XFORM',
+                subtitle: this.frame.vehicle.transformState === 'DEPLOYED' ? 'EXT' : (this.frame.vehicle.transformState === 'RETRACTED' ? 'STD' : 'MOV'),
+                active: this.frame.vehicle.transformState === 'DEPLOYED',
+                ledMode: (this.frame.vehicle.transformState === 'DEPLOYING' || this.frame.vehicle.transformState === 'RETRACTING')
+                  ? 'transition'
+                  : (this.frame.vehicle.transformState === 'DEPLOYED' ? 'on' : 'off'),
+                flashPhase: this.flashPhase,
+                accent: '#2DC4E4',
+                titleSize: this.isLandscape ? 11 : 10,
+                subSize: 8.5,
+                onPress: () => { this.handleAction('toggle_transform'); }
               }).layoutWeight(1).height('100%')
             }.layoutWeight(1).width('100%')
 
-            Row({ space: 6 }) {
+            Row({ space: 5 }) {
               CockpitButton({
                 title: 'LIGHTS',
                 subtitle: this.frame.vehicle.lightsOn ? 'ON' : 'OFF',
                 active: this.frame.vehicle.lightsOn,
                 ledMode: this.frame.vehicle.lightsOn ? 'on' : 'off',
                 accent: '#2DC4E4',
-                titleSize: this.isLandscape ? 12.5 : 11,
-                subSize: 9.5,
+                titleSize: this.isLandscape ? 11 : 10,
+                subSize: 8.5,
                 onPress: () => { this.handleAction('toggle_lights'); }
               }).layoutWeight(1).height('100%')
 
@@ -1310,12 +1425,23 @@ struct Index {
                 active: this.frame.vehicle.ifcs.nightVision,
                 ledMode: this.frame.vehicle.ifcs.nightVision ? 'on' : 'off',
                 accent: '#33C784',
-                titleSize: this.isLandscape ? 12.5 : 11,
-                subSize: 9.5,
+                titleSize: this.isLandscape ? 11.5 : 10.5,
+                subSize: 8.5,
                 onPress: () => { this.handleAction('toggle_nv'); }
               }).layoutWeight(1).height('100%')
+
+              CockpitButton({
+                title: 'ADV HUD',
+                subtitle: (this.frame.vehicle.masterMode === 'NAV' ? this.frame.vehicle.ifcs.advancedHudNav : this.frame.vehicle.ifcs.advancedHudScm) ? 'ON' : 'OFF',
+                active: this.frame.vehicle.masterMode === 'NAV' ? this.frame.vehicle.ifcs.advancedHudNav : this.frame.vehicle.ifcs.advancedHudScm,
+                ledMode: (this.frame.vehicle.masterMode === 'NAV' ? this.frame.vehicle.ifcs.advancedHudNav : this.frame.vehicle.ifcs.advancedHudScm) ? 'on' : 'off',
+                accent: '#2DC4E4',
+                titleSize: this.isLandscape ? 10 : 9.5,
+                subSize: 8.5,
+                onPress: () => { this.handleAction('toggle_advanced_hud'); }
+              }).layoutWeight(1).height('100%')
             }.layoutWeight(1).width('100%')
-          }.layoutWeight(2).height('100%')
+          }.layoutWeight(2.35).height('100%')
 
           // Large dedicated single-tap aerospace PING pushbutton
           CockpitButton({
@@ -1405,14 +1531,6 @@ struct Index {
 
         Row({ space: 5 }) {
           CockpitButton({
-            title: 'CRUISE', subtitle: this.isLandscape ? '巡航' : '',
-            active: this.frame.vehicle.ifcs.cruise,
-            ledMode: this.frame.vehicle.ifcs.cruise ? 'on' : 'off',
-            accent: '#2DC4E4', titleSize: this.isLandscape ? 12 : 11, subSize: 9,
-            onPress: () => { this.handleAction('toggle_cruise'); }
-          }).layoutWeight(1).height('100%')
-
-          CockpitButton({
             title: 'LIM', subtitle: this.isLandscape ? '限速' : '',
             active: this.frame.vehicle.ifcs.speedLimiter,
             ledMode: this.frame.vehicle.ifcs.speedLimiter ? 'on' : 'off',
@@ -1426,6 +1544,14 @@ struct Index {
             ledMode: this.frame.vehicle.ifcs.proximityAssist ? 'on' : 'off',
             accent: '#2DC4E4', titleSize: this.isLandscape ? 12 : 11, subSize: 9,
             onPress: () => { this.handleAction('toggle_proximity'); }
+          }).layoutWeight(1).height('100%')
+
+          CockpitButton({
+            title: 'CARGO', subtitle: this.isLandscape ? '货运区' : '',
+            active: false,
+            ledMode: 'off',
+            accent: '#E89A2C', titleSize: this.isLandscape ? 11.5 : 10.5, subSize: 9,
+            onPress: () => { this.handleAction('atc_loading_area'); }
           }).layoutWeight(1).height('100%')
         }
         .layoutWeight(0.85)
@@ -1830,24 +1956,497 @@ struct Index {
   }
 
   @Builder
+  WeaponsPage() {
+    Row({ space: 8 }) {
+      // Left: Weapon preset (RO), individual weapons list, countermeasures & remote turrets
+      Column({ space: 6 }) {
+        Column() {
+          this.PanelHeader('WEAPONS / 武器编组与状态', `${this.frame.weapons.readyCount}/${this.frame.weapons.totalCount} RDY`)
+          Column({ space: 5 }) {
+            Row({ space: 6 }) {
+              Text('ACTIVE PRESET').fontSize(9.5).fontColor('#5B8FA6')
+              Text(this.frame.weapons.presetName).fontSize(15).fontWeight(FontWeight.Bold).fontColor('#E6FAFF').maxLines(1)
+              Blank()
+              Text('API v1 无编组切换').fontSize(9).fontColor('#7D9FB0')
+            }
+            .width('100%')
+            .padding({ left: 8, right: 8, top: 6, bottom: 6 })
+            .backgroundColor('#03080D')
+            .border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#2DC4E4' })
+
+            Column({ space: 4 }) {
+              if (this.frame.weapons.items.length === 0) {
+                Text('暂无武器列表遥测').fontSize(12).fontColor('#5C7685').padding(12)
+              } else {
+                ForEach(this.frame.weapons.items, (wpn: WeaponUnitItem, _idx: number) => {
+                  Row({ space: 6 }) {
+                    Row()
+                      .width(4)
+                      .height(14)
+                      .backgroundColor(wpn.readyToFire ? '#33C784' : (wpn.isPowered ? '#E89A2C' : '#3C4D57'))
+                    Text(wpn.name)
+                      .fontSize(12)
+                      .fontWeight(FontWeight.Bold)
+                      .fontColor(wpn.isPowered ? '#D8F5FC' : '#5F7785')
+                      .layoutWeight(1)
+                      .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    Text(wpn.containedInPreset ? 'GRP' : 'OFF')
+                      .fontSize(9)
+                      .fontWeight(FontWeight.Bold)
+                      .fontColor(wpn.containedInPreset ? '#2DC4E4' : '#4E6573')
+                    Text(wpn.readyToFire ? 'RDY' : (wpn.isPowered ? 'WAIT' : 'PWR OFF'))
+                      .fontSize(9.5)
+                      .fontWeight(FontWeight.Bold)
+                      .fontColor(wpn.readyToFire ? '#5CD9A2' : (wpn.isPowered ? '#F0AD4E' : '#DF3E47'))
+                  }
+                  .width('100%')
+                  .padding({ left: 8, right: 8, top: 6, bottom: 6 })
+                  .backgroundColor('#03080D')
+                  .border({ width: 1, color: '#143044' })
+                }, (wpn: WeaponUnitItem, idx: number) => `${idx}-${wpn.name}-${wpn.isPowered ? 1 : 0}-${wpn.readyToFire ? 1 : 0}-${wpn.containedInPreset ? 1 : 0}`)
+              }
+            }
+            .layoutWeight(1)
+            .width('100%')
+
+            Row({ space: 6 }) {
+              Row() {
+                Text('DECOY 诱饵').fontSize(10).fontColor('#A87A2A')
+                Blank()
+                Text(`${this.frame.weapons.decoyCount}`).fontSize(18).fontWeight(FontWeight.Bold).fontColor('#E6FAFF')
+              }.layoutWeight(1).padding({ left: 10, right: 10, top: 6, bottom: 6 }).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
+
+              Row() {
+                Text('NOISE 箔条').fontSize(10).fontColor('#5B8FA6')
+                Blank()
+                Text(`${this.frame.weapons.noiseCount}`).fontSize(18).fontWeight(FontWeight.Bold).fontColor('#E6FAFF')
+              }.layoutWeight(1).padding({ left: 10, right: 10, top: 6, bottom: 6 }).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
+            }.width('100%')
+          }
+          .layoutWeight(1).width('100%').padding(8)
+        }
+        .layoutWeight(1.45).width('100%').backgroundColor('#060D15').border({ width: 1, color: '#1B4358' })
+
+        // Remote turret seats
+        Column() {
+          this.PanelHeader('TURRETS / 遥控炮塔', 'SEAT')
+          Row({ space: 6 }) {
+            CockpitButton({
+              title: 'TURRET 1', subtitle: '进入炮塔 1',
+              active: false, ledMode: 'off', accent: '#E89A2C',
+              titleSize: 12.5, subSize: 9.5,
+              onPress: () => { this.handleAction('enter_turret_1'); }
+            }).layoutWeight(1).height('100%')
+            CockpitButton({
+              title: 'TURRET 2', subtitle: '进入炮塔 2',
+              active: false, ledMode: 'off', accent: '#E89A2C',
+              titleSize: 12.5, subSize: 9.5,
+              onPress: () => { this.handleAction('enter_turret_2'); }
+            }).layoutWeight(1).height('100%')
+            CockpitButton({
+              title: 'TURRET 3', subtitle: '进入炮塔 3',
+              active: false, ledMode: 'off', accent: '#E89A2C',
+              titleSize: 12.5, subSize: 9.5,
+              onPress: () => { this.handleAction('enter_turret_3'); }
+            }).layoutWeight(1).height('100%')
+          }
+          .layoutWeight(1).width('100%').padding(8)
+        }
+        .layoutWeight(0.65).width('100%').backgroundColor('#060D15').border({ width: 1, color: '#1B4358' })
+      }
+      .layoutWeight(4.5).height('100%')
+
+      // Center: Weapon fire/pip switches, Port locks, and IFCS extra toggles
+      Column({ space: 6 }) {
+        Column() {
+          this.PanelHeader('FIRE & PIP / 武器与准星控制', 'LIVE CTRL')
+          Column({ space: 6 }) {
+            Row({ space: 6 }) {
+              CockpitButton({
+                title: 'GIMBALS', subtitle: this.frame.weapons.gimbalsLocked ? '已锁定' : '自由追踪',
+                active: this.frame.weapons.gimbalsLocked,
+                ledMode: this.frame.weapons.gimbalsLocked ? 'warn' : 'on',
+                accent: '#2DC4E4', titleSize: 13, subSize: 10,
+                onPress: () => { this.handleAction('toggle_gimbals'); }
+              }).layoutWeight(1).height('100%')
+
+              CockpitButton({
+                title: 'STAGGER', subtitle: this.frame.weapons.staggeredFire ? '交错射击 ON' : '齐射 OFF',
+                active: this.frame.weapons.staggeredFire,
+                ledMode: this.frame.weapons.staggeredFire ? 'on' : 'off',
+                accent: '#2DC4E4', titleSize: 13, subSize: 10,
+                onPress: () => { this.handleAction('toggle_staggered'); }
+              }).layoutWeight(1).height('100%')
+            }.layoutWeight(1).width('100%')
+
+            Row({ space: 6 }) {
+              CockpitButton({
+                title: 'LEAD / LAG', subtitle: this.frame.weapons.useLagPips ? '后置 LAG' : '前置 LEAD',
+                active: this.frame.weapons.useLagPips,
+                ledMode: this.frame.weapons.useLagPips ? 'warn' : 'on',
+                accent: '#2DC4E4', titleSize: 13, subSize: 10,
+                onPress: () => { this.handleAction('toggle_lead_lag'); }
+              }).layoutWeight(1).height('100%')
+
+              CockpitButton({
+                title: 'PIP GROUP', subtitle: this.frame.weapons.useSinglePips ? '单点合并' : '分组准星',
+                active: this.frame.weapons.useSinglePips,
+                ledMode: this.frame.weapons.useSinglePips ? 'on' : 'off',
+                accent: '#2DC4E4', titleSize: 13, subSize: 10,
+                onPress: () => { this.handleAction('toggle_pip_combo'); }
+              }).layoutWeight(1).height('100%')
+            }.layoutWeight(1).width('100%')
+
+            Row({ space: 6 }) {
+              CockpitButton({
+                title: 'PIP FADE', subtitle: this.frame.weapons.useFadingPips ? '淡出 ON' : '淡出 OFF',
+                active: this.frame.weapons.useFadingPips,
+                ledMode: this.frame.weapons.useFadingPips ? 'on' : 'off',
+                accent: '#2DC4E4', titleSize: 12, subSize: 9.5,
+                onPress: () => { this.handleAction('toggle_pip_fade'); }
+              }).layoutWeight(1).height('100%')
+
+              CockpitButton({
+                title: 'PREC LINE', subtitle: this.frame.weapons.precisionLines ? '辅助线 ON' : '辅助线 OFF',
+                active: this.frame.weapons.precisionLines,
+                ledMode: this.frame.weapons.precisionLines ? 'on' : 'off',
+                accent: '#2DC4E4', titleSize: 12, subSize: 9.5,
+                onPress: () => { this.handleAction('toggle_prec_line'); }
+              }).layoutWeight(1).height('100%')
+
+              CockpitButton({
+                title: 'UI SCALE', subtitle: this.frame.weapons.magnifiedUi ? '放大 ON' : '标准 OFF',
+                active: this.frame.weapons.magnifiedUi,
+                ledMode: this.frame.weapons.magnifiedUi ? 'on' : 'off',
+                accent: '#2DC4E4', titleSize: 12, subSize: 9.5,
+                onPress: () => { this.handleAction('toggle_wpn_ui_scale'); }
+              }).layoutWeight(1).height('100%')
+            }.layoutWeight(0.9).width('100%')
+          }
+          .layoutWeight(1).width('100%').padding(8)
+        }
+        .layoutWeight(1.3).width('100%').backgroundColor('#060D15').border({ width: 1, color: '#1B4358' })
+
+        Column() {
+          this.PanelHeader('PORTS & IFCS / 挂点锁与飞控辅助', 'ACTION')
+          Column({ space: 6 }) {
+            Row({ space: 6 }) {
+              CockpitButton({
+                title: 'LOCK PORT', subtitle: '锁定挂点',
+                active: false, ledMode: 'off', accent: '#E89A2C',
+                titleSize: 12, subSize: 9.5,
+                onPress: () => { this.handleAction('lock_ports'); }
+              }).layoutWeight(1).height('100%')
+
+              CockpitButton({
+                title: 'UNLOCK', subtitle: '解锁挂点',
+                active: false, ledMode: 'off', accent: '#33C784',
+                titleSize: 12, subSize: 9.5,
+                onPress: () => { this.handleAction('unlock_ports'); }
+              }).layoutWeight(1).height('100%')
+
+              CockpitButton({
+                title: 'TOGGLE', subtitle: '切换挂点锁',
+                active: false, ledMode: 'off', accent: '#2DC4E4',
+                titleSize: 12, subSize: 9.5,
+                onPress: () => { this.handleAction('toggle_portlocks'); }
+              }).layoutWeight(1).height('100%')
+            }.layoutWeight(1).width('100%')
+
+            Row({ space: 6 }) {
+              CockpitButton({
+                title: 'GRAV C', subtitle: this.frame.vehicle.ifcs.gravityComp ? '重力补偿 ON' : 'OFF',
+                active: this.frame.vehicle.ifcs.gravityComp,
+                ledMode: this.frame.vehicle.ifcs.gravityComp ? 'on' : 'off',
+                accent: '#2DC4E4', titleSize: 12, subSize: 9.5,
+                onPress: () => { this.handleAction('toggle_grav_comp'); }
+              }).layoutWeight(1).height('100%')
+
+              CockpitButton({
+                title: 'WIND C', subtitle: this.frame.vehicle.ifcs.windComp ? '风力补偿 ON' : 'OFF',
+                active: this.frame.vehicle.ifcs.windComp,
+                ledMode: this.frame.vehicle.ifcs.windComp ? 'on' : 'off',
+                accent: '#2DC4E4', titleSize: 12, subSize: 9.5,
+                onPress: () => { this.handleAction('toggle_wind_comp'); }
+              }).layoutWeight(1).height('100%')
+
+              CockpitButton({
+                title: 'STAB', subtitle: this.frame.vehicle.ifcs.stability ? '稳定辅助 ON' : 'OFF',
+                active: this.frame.vehicle.ifcs.stability,
+                ledMode: this.frame.vehicle.ifcs.stability ? 'on' : 'off',
+                accent: '#2DC4E4', titleSize: 12, subSize: 9.5,
+                onPress: () => { this.handleAction('toggle_stability'); }
+              }).layoutWeight(1).height('100%')
+            }.layoutWeight(1).width('100%')
+          }
+          .layoutWeight(1).width('100%').padding(8)
+        }
+        .layoutWeight(0.95).width('100%').backgroundColor('#060D15').border({ width: 1, color: '#1B4358' })
+      }
+      .layoutWeight(5.2).height('100%')
+
+      // Right: Virtual Speed Limiter Thumb Wheel
+      Column() {
+        this.PanelHeader('LIMITER / 限速拨轮', this.frame.vehicle.ifcs.speedLimiter ? 'ON' : 'OFF')
+        Column({ space: 6 }) {
+          SpeedLimiterWheel({
+            limiterActive: this.frame.vehicle.ifcs.speedLimiter,
+            accent: '#2DC4E4',
+            onStep: (direction: string, holdMs: number) => {
+              this.handleAction(direction === 'up' ? 'speed_limiter_up' : 'speed_limiter_down', holdMs);
+            }
+          }).layoutWeight(1).width('100%')
+
+          Column() {
+            CockpitButton({
+              title: 'LIM',
+              subtitle: this.frame.vehicle.ifcs.speedLimiter ? '已启用' : '已关闭',
+              active: this.frame.vehicle.ifcs.speedLimiter,
+              ledMode: this.frame.vehicle.ifcs.speedLimiter ? 'on' : 'off',
+              accent: '#2DC4E4',
+              titleSize: 13,
+              subSize: 9.5,
+              onPress: () => { this.handleAction('toggle_speed_limiter'); }
+            })
+          }.width('100%').height(58)
+        }
+        .layoutWeight(1).width('100%').padding(8)
+      }
+      .layoutWeight(2.3).height('100%').backgroundColor('#060D15').border({ width: 1, color: '#1B4358' })
+    }
+    .layoutWeight(1)
+    .width('100%')
+  }
+
+  @Builder
+  WorkPage() {
+    Row({ space: 8 }) {
+      // Left: Industrial orange work status & location & cargo quick controls
+      Column({ space: 6 }) {
+        Column() {
+          Row() {
+            Row({ space: 6 }) {
+              Row().width(4).height(12).backgroundColor('#FF9429')
+              Text('WORK OPS / 工业作业模式')
+                .fontSize(12).fontWeight(FontWeight.Bold).fontColor('#FFAE57').letterSpacing(1.2)
+            }
+            Blank()
+            Text(this.frame.actor.operatorMode === 'MINING'
+              ? 'MINING 采矿'
+              : (this.frame.actor.operatorMode === 'SALVAGE' ? 'SALVAGE 打捞' : this.frame.actor.operatorMode))
+              .fontSize(11).fontWeight(FontWeight.Bold).fontColor('#FF9429')
+          }
+          .width('100%').padding({ left: 12, right: 12, top: 6, bottom: 6 })
+          .backgroundColor('#1A1006').border({ width: { bottom: 1 }, color: '#6E3E10' })
+
+          Column({ space: 6 }) {
+            Column({ space: 3 }) {
+              Text('CURRENT LOCATION / 当前位置').fontSize(9.5).fontColor('#B87B3B')
+              Text(this.frame.actor.locationPath.length > 0 ? this.frame.actor.locationPath : '区域未知')
+                .fontSize(15).fontWeight(FontWeight.Bold).fontColor('#FFE5C4').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+              Text(`舰船：${this.frame.vehicle.name} · HULL ${Math.round(this.frame.vehicle.healthPct)}%`)
+                .fontSize(11).fontColor('#C99A6B').maxLines(1)
+            }
+            .width('100%').padding(10).alignItems(HorizontalAlign.Start)
+            .backgroundColor('#0F0904').border({ width: { left: 3, top: 1, right: 1, bottom: 1 }, color: '#8C4E12' })
+
+            Row({ space: 6 }) {
+              Column({ space: 3 }) {
+                Row() {
+                  Text('HYD 氢燃').fontSize(10).fontColor('#B87B3B')
+                  Blank()
+                  Text(`${Math.round(this.frame.vehicle.flight.hydrogenPct)}%`).fontSize(13).fontWeight(FontWeight.Bold).fontColor('#FFD09B')
+                }.width('100%')
+                SegmentedHudBar({ percent: this.frame.vehicle.flight.hydrogenPct, segments: 10, barColor: '#FF9429', barHeight: 7 })
+              }.layoutWeight(1).padding(8).backgroundColor('#0F0904').border({ width: 1, color: '#5A3410' })
+
+              Column({ space: 3 }) {
+                Row() {
+                  Text('QTF 量子').fontSize(10).fontColor('#B87B3B')
+                  Blank()
+                  Text(`${Math.round(this.frame.vehicle.flight.quantumPct)}%`).fontSize(13).fontWeight(FontWeight.Bold).fontColor('#FFD09B')
+                }.width('100%')
+                SegmentedHudBar({ percent: this.frame.vehicle.flight.quantumPct, segments: 10, barColor: '#E89A2C', barHeight: 7 })
+              }.layoutWeight(1).padding(8).backgroundColor('#0F0904').border({ width: 1, color: '#5A3410' })
+            }.width('100%')
+
+            // Verified mode quick switches
+            Row({ space: 6 }) {
+              CockpitButton({
+                title: 'MINING', subtitle: '采矿模式',
+                active: this.frame.actor.operatorMode === 'MINING',
+                ledMode: this.frame.actor.operatorMode === 'MINING' ? 'warn' : 'off',
+                accent: '#FF9429', titleSize: 13, subSize: 9.5,
+                onPress: () => { this.handleAction('set_mode_mining'); }
+              }).layoutWeight(1).height('100%')
+
+              CockpitButton({
+                title: 'SALVAGE', subtitle: '打捞模式',
+                active: this.frame.actor.operatorMode === 'SALVAGE',
+                ledMode: this.frame.actor.operatorMode === 'SALVAGE' ? 'warn' : 'off',
+                accent: '#FF9429', titleSize: 13, subSize: 9.5,
+                onPress: () => { this.handleAction('set_mode_salvage'); }
+              }).layoutWeight(1).height('100%')
+
+              CockpitButton({
+                title: 'SCAN', subtitle: '扫描模式',
+                active: this.frame.actor.operatorMode === 'SCANNING',
+                ledMode: this.frame.actor.operatorMode === 'SCANNING' ? 'warn' : 'off',
+                accent: '#E89A2C', titleSize: 13, subSize: 9.5,
+                onPress: () => { this.handleAction('set_mode_scan'); }
+              }).layoutWeight(1).height('100%')
+            }.layoutWeight(1).width('100%')
+          }
+          .layoutWeight(1).width('100%').padding(8)
+        }
+        .layoutWeight(1).width('100%').backgroundColor('#120B05').border({ width: 1, color: '#8C4E12' })
+      }
+      .layoutWeight(4.5).height('100%')
+
+      // Right: Work-ready verified actions + transparent slot awaiting 22 mining/salvage action names
+      Column({ space: 6 }) {
+        Column() {
+          Row() {
+            Row({ space: 6 }) {
+              Row().width(4).height(12).backgroundColor('#FF9429')
+              Text('UTILITY / 作业辅助按键')
+                .fontSize(12).fontWeight(FontWeight.Bold).fontColor('#FFAE57').letterSpacing(1.2)
+            }
+            Blank()
+            Text('LIVE CTRL').fontSize(10.5).fontWeight(FontWeight.Bold).fontColor('#FFD09B')
+          }
+          .width('100%').padding({ left: 12, right: 12, top: 6, bottom: 6 })
+          .backgroundColor('#1A1006').border({ width: { bottom: 1 }, color: '#6E3E10' })
+
+          Column({ space: 6 }) {
+            Row({ space: 6 }) {
+              CockpitButton({
+                title: 'CARGO', subtitle: '请求货运区',
+                active: false, ledMode: 'off', accent: '#FF9429',
+                titleSize: 13, subSize: 10,
+                onPress: () => { this.handleAction('atc_loading_area'); }
+              }).layoutWeight(1).height('100%')
+
+              CockpitButton({
+                title: 'ATC', subtitle: '呼叫塔台',
+                active: false, ledMode: 'off', accent: '#FF9429',
+                titleSize: 13, subSize: 10,
+                onPress: () => { this.handleAction('atc_request'); }
+              }).layoutWeight(1).height('100%')
+
+              CockpitButton({
+                title: 'DOCK', subtitle: '请求对接',
+                active: false, ledMode: 'off', accent: '#FF9429',
+                titleSize: 13, subSize: 10,
+                onPress: () => { this.handleAction('docking_request'); }
+              }).layoutWeight(1).height('100%')
+            }.layoutWeight(1).width('100%')
+
+            Row({ space: 6 }) {
+              CockpitButton({
+                title: 'XFORM', subtitle: this.frame.vehicle.transformState === 'DEPLOYED' ? '变形展开' : '标准构型',
+                active: this.frame.vehicle.transformState === 'DEPLOYED',
+                ledMode: this.frame.vehicle.transformState === 'DEPLOYED' ? 'warn' : 'off',
+                accent: '#FF9429', titleSize: 13, subSize: 10,
+                onPress: () => { this.handleAction('toggle_transform'); }
+              }).layoutWeight(1).height('100%')
+
+              CockpitButton({
+                title: 'LIGHTS', subtitle: this.frame.vehicle.lightsOn ? '探照灯 ON' : '探照灯 OFF',
+                active: this.frame.vehicle.lightsOn,
+                ledMode: this.frame.vehicle.lightsOn ? 'warn' : 'off',
+                accent: '#FF9429', titleSize: 13, subSize: 10,
+                onPress: () => { this.handleAction('toggle_lights'); }
+              }).layoutWeight(1).height('100%')
+
+              CockpitButton({
+                title: 'NV', subtitle: this.frame.vehicle.ifcs.nightVision ? '夜视 ON' : '夜视 OFF',
+                active: this.frame.vehicle.ifcs.nightVision,
+                ledMode: this.frame.vehicle.ifcs.nightVision ? 'warn' : 'off',
+                accent: '#FF9429', titleSize: 13, subSize: 10,
+                onPress: () => { this.handleAction('toggle_nv'); }
+              }).layoutWeight(1).height('100%')
+            }.layoutWeight(1).width('100%')
+
+            Row({ space: 6 }) {
+              CockpitButton({
+                title: 'PING', subtitle: '雷达脉冲',
+                active: true, ledMode: 'warn', accent: '#FF9429',
+                titleSize: 13, subSize: 10,
+                onPress: () => { this.handleAction('v_invoke_ping', 0); }
+              }).layoutWeight(1).height('100%')
+
+              CockpitButton({
+                title: 'ADV HUD', subtitle: this.frame.vehicle.ifcs.advancedHudScm ? '高级HUD ON' : 'OFF',
+                active: this.frame.vehicle.ifcs.advancedHudScm,
+                ledMode: this.frame.vehicle.ifcs.advancedHudScm ? 'warn' : 'off',
+                accent: '#FF9429', titleSize: 12.5, subSize: 9.5,
+                onPress: () => { this.handleAction('toggle_advanced_hud'); }
+              }).layoutWeight(1).height('100%')
+
+              CockpitButton({
+                title: 'UNLOCK', subtitle: '解锁挂点',
+                active: false, ledMode: 'off', accent: '#FF9429',
+                titleSize: 13, subSize: 10,
+                onPress: () => { this.handleAction('unlock_ports'); }
+              }).layoutWeight(1).height('100%')
+            }.layoutWeight(1).width('100%')
+          }
+          .layoutWeight(1).width('100%').padding(8)
+        }
+        .layoutWeight(1.55).width('100%').backgroundColor('#120B05').border({ width: 1, color: '#8C4E12' })
+
+        // Transparent slot awaiting verified mining (6) & salvage (16) action names from actions.json
+        Column({ space: 4 }) {
+          Text('MINING (6) & SALVAGE (16) 专用按键区')
+            .fontSize(12).fontWeight(FontWeight.Bold).fontColor('#FF9429')
+          Text('为避免瞎编动作名，请先从 Windows bridge\\actions.json 导出 spaceship_mining 与 spaceship_salvage 的 22 条真实 action_name 发给哈基米，立刻为你逐颗接通！')
+            .fontSize(10.5).fontColor('#C99A6B').textAlign(TextAlign.Center)
+        }
+        .layoutWeight(0.55).width('100%').padding(10)
+        .justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center)
+        .backgroundColor('#0F0904').border({ width: 1, color: '#6E3E10' })
+      }
+      .layoutWeight(5.5).height('100%')
+    }
+    .layoutWeight(1)
+    .width('100%')
+  }
+
+  @Builder
   BottomNavBar() {
-    Row({ space: 6 }) {
-      Button('// MFD 主控')
-        .layoutWeight(1).height(48).fontSize(14).fontWeight(FontWeight.Bold).letterSpacing(1.4).borderRadius(0)
+    Row({ space: 5 }) {
+      Button('// MFD')
+        .layoutWeight(1).height(46).fontSize(13).fontWeight(FontWeight.Bold).letterSpacing(1.1).borderRadius(0)
         .fontColor(this.activePage === 'mfd' ? '#E2F8FD' : '#779BAE')
         .backgroundColor(this.activePage === 'mfd' ? '#103447' : '#060D15')
         .border({ width: { top: this.activePage === 'mfd' ? 2.5 : 1, left: 1, right: 1, bottom: 1 }, color: this.activePage === 'mfd' ? '#2DC4E4' : '#1A3B4E' })
         .onClick(() => { this.activePage = 'mfd'; })
 
-      Button('// 电力 & 9路')
-        .layoutWeight(1).height(48).fontSize(14).fontWeight(FontWeight.Bold).letterSpacing(1.4).borderRadius(0)
+      Button('// 武器·炮塔')
+        .layoutWeight(1).height(46).fontSize(12.5).fontWeight(FontWeight.Bold).letterSpacing(0.8).borderRadius(0)
+        .fontColor(this.activePage === 'weapons' ? '#E2F8FD' : '#779BAE')
+        .backgroundColor(this.activePage === 'weapons' ? '#103447' : '#060D15')
+        .border({ width: { top: this.activePage === 'weapons' ? 2.5 : 1, left: 1, right: 1, bottom: 1 }, color: this.activePage === 'weapons' ? '#2DC4E4' : '#1A3B4E' })
+        .onClick(() => { this.activePage = 'weapons'; })
+
+      Button('// 电力')
+        .layoutWeight(1).height(46).fontSize(13).fontWeight(FontWeight.Bold).letterSpacing(1.0).borderRadius(0)
         .fontColor(this.activePage === 'power' ? '#E2F8FD' : '#779BAE')
         .backgroundColor(this.activePage === 'power' ? '#103447' : '#060D15')
         .border({ width: { top: this.activePage === 'power' ? 2.5 : 1, left: 1, right: 1, bottom: 1 }, color: this.activePage === 'power' ? '#2DC4E4' : '#1A3B4E' })
         .onClick(() => { this.activePage = 'power'; })
 
-      Button('// ON-FOOT')
-        .layoutWeight(1).height(48).fontSize(14).fontWeight(FontWeight.Bold).letterSpacing(1.4).borderRadius(0)
+      Button('// 工作')
+        .layoutWeight(1).height(46).fontSize(13).fontWeight(FontWeight.Bold).letterSpacing(1.0).borderRadius(0)
+        .fontColor(this.activePage === 'work' ? '#FFE5C4' : '#B58555')
+        .backgroundColor(this.activePage === 'work' ? '#3B220B' : '#120B05')
+        .border({ width: { top: this.activePage === 'work' ? 2.5 : 1, left: 1, right: 1, bottom: 1 }, color: this.activePage === 'work' ? '#FF9429' : '#5A3410' })
+        .onClick(() => { this.activePage = 'work'; })
+
+      Button('// 徒步')
+        .layoutWeight(1).height(46).fontSize(13).fontWeight(FontWeight.Bold).letterSpacing(1.0).borderRadius(0)
         .fontColor(this.activePage === 'foot' ? '#E2F8FD' : '#779BAE')
         .backgroundColor(this.activePage === 'foot' ? '#103447' : '#060D15')
         .border({ width: { top: this.activePage === 'foot' ? 2.5 : 1, left: 1, right: 1, bottom: 1 }, color: this.activePage === 'foot' ? '#2DC4E4' : '#1A3B4E' })
@@ -1860,8 +2459,26 @@ struct Index {
     Column({ space: 6 }) {
       this.TopHeader()
 
-      if (this.activePage === 'power') {
+      if (this.activePage !== 'foot') {
+        Row() {
+          OperatorModeDial({
+            currentMode: this.frame.actor.operatorMode,
+            compact: !this.isLandscape,
+            onSelectMode: (actionId: string) => {
+              this.handleAction(actionId);
+            }
+          })
+        }
+        .width('100%')
+        .height(this.isLandscape ? 38 : 32)
+      }
+
+      if (this.activePage === 'weapons') {
+        this.WeaponsPage()
+      } else if (this.activePage === 'power') {
         this.PowerPage()
+      } else if (this.activePage === 'work') {
+        this.WorkPage()
       } else if (this.activePage === 'foot') {
         this.FootPage()
       } else if (this.isLandscape) {

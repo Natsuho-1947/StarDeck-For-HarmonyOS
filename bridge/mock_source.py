@@ -136,6 +136,15 @@ class MockTelemetrySource:
     gear_state: str = "RETRACTED"
     gear_timer: float = 0.0
     vtol_state: str = "RETRACTED"
+    transform_state: str = "RETRACTED"
+    operator_mode: str = "FLIGHT"
+    gimbals_locked: bool = True
+    staggered_fire: bool = False
+    use_lag_pips: bool = False
+    use_single_pips: bool = False
+    use_fading_pips: bool = False
+    precision_lines: bool = False
+    magnified_ui: bool = False
     hydrogen_pct: float = 82.0
     quantum_pct: float = 67.0
     boost_reserves_pct: float = 58.0
@@ -162,6 +171,11 @@ class MockTelemetrySource:
             "speedLimiter": True,
             "proximityAssist": True,
             "nightVision": False,
+            "advancedHudScm": True,
+            "advancedHudNav": True,
+            "gravityComp": True,
+            "windComp": True,
+            "stability": True,
         }
     )
     _t: float = 0.0
@@ -227,6 +241,62 @@ class MockTelemetrySource:
             return True, self.gear_state
         if action_id == "toggle_vtol":
             self.vtol_state = "DEPLOYED" if self.vtol_state == "RETRACTED" else "RETRACTED"
+            return True, "ok"
+        if action_id == "toggle_transform":
+            self.transform_state = "DEPLOYED" if self.transform_state == "RETRACTED" else "RETRACTED"
+            return True, self.transform_state
+        if action_id == "toggle_advanced_hud":
+            nxt = not self.ifcs["advancedHudScm"]
+            self.ifcs["advancedHudScm"] = nxt
+            self.ifcs["advancedHudNav"] = nxt
+            return True, "ok"
+        if action_id == "toggle_gimbals":
+            self.gimbals_locked = not self.gimbals_locked
+            return True, "ok"
+        if action_id == "toggle_staggered":
+            self.staggered_fire = not self.staggered_fire
+            return True, "ok"
+        if action_id == "toggle_lead_lag":
+            self.use_lag_pips = not self.use_lag_pips
+            return True, "ok"
+        if action_id == "toggle_pip_combo":
+            self.use_single_pips = not self.use_single_pips
+            return True, "ok"
+        if action_id == "toggle_pip_fade":
+            self.use_fading_pips = not self.use_fading_pips
+            return True, "ok"
+        if action_id == "toggle_prec_line":
+            self.precision_lines = not self.precision_lines
+            return True, "ok"
+        if action_id == "toggle_wpn_ui_scale":
+            self.magnified_ui = not self.magnified_ui
+            return True, "ok"
+        if action_id == "toggle_grav_comp":
+            self.ifcs["gravityComp"] = not self.ifcs["gravityComp"]
+            return True, "ok"
+        if action_id == "toggle_wind_comp":
+            self.ifcs["windComp"] = not self.ifcs["windComp"]
+            return True, "ok"
+        if action_id == "toggle_stability":
+            self.ifcs["stability"] = not self.ifcs["stability"]
+            return True, "ok"
+        if action_id in ("set_mode_flight", "set_mode_guns", "set_mode_mining", "set_mode_quantum", "set_mode_refuel", "set_mode_salvage", "set_mode_scan"):
+            mode_map = {
+                "set_mode_flight": "FLIGHT",
+                "set_mode_guns": "COMBAT",
+                "set_mode_mining": "MINING",
+                "set_mode_quantum": "QT_NAV",
+                "set_mode_refuel": "REFUEL",
+                "set_mode_salvage": "SALVAGE",
+                "set_mode_scan": "SCANNING",
+            }
+            self.operator_mode = mode_map[action_id]
+            return True, self.operator_mode
+        if action_id in ("speed_limiter_up", "speed_limiter_down"):
+            delta = 10.0 if action_id == "speed_limiter_up" else -10.0
+            self.scm_mps = max(50.0, min(600.0, self.scm_mps + delta))
+            return True, f"{int(self.scm_mps)}m/s"
+        if action_id in ("toggle_portlocks", "lock_ports", "unlock_ports", "atc_loading_area", "atc_request", "docking_request", "flight_ready", "reset_gmeter", "enter_turret_1", "enter_turret_2", "enter_turret_3"):
             return True, "ok"
         if action_id == "toggle_lights":
             self.lights_on = not self.lights_on
@@ -376,6 +446,8 @@ class MockTelemetrySource:
                 "masterModeSpooled": self.master_mode_spooled,
                 "gearState": self.gear_state,
                 "vtolState": self.vtol_state,
+                "transformState": self.transform_state,
+                "isLanded": False,
                 "flight": {
                     "speedMps": round(speed_mps, 1),
                     "scmMps": round(self.scm_mps, 1),
@@ -412,9 +484,21 @@ class MockTelemetrySource:
                 "presetName": "ALL WPN",
                 "readyCount": 4 if self.power_bool["weapons"] else 0,
                 "totalCount": 4,
-                "gimbalsLocked": True,
+                "gimbalsLocked": self.gimbals_locked,
+                "staggeredFire": self.staggered_fire,
+                "useLagPips": self.use_lag_pips,
+                "useSinglePips": self.use_single_pips,
+                "useFadingPips": self.use_fading_pips,
+                "precisionLines": self.precision_lines,
+                "magnifiedUi": self.magnified_ui,
                 "decoyCount": 48,
                 "noiseCount": 5,
+                "items": [
+                    {"name": "CF-337 Panther #1", "isPowered": self.power_bool["weapons"], "readyToFire": self.power_bool["weapons"], "containedInPreset": True},
+                    {"name": "CF-337 Panther #2", "isPowered": self.power_bool["weapons"], "readyToFire": self.power_bool["weapons"], "containedInPreset": True},
+                    {"name": "NN-14 Neutron #1", "isPowered": self.power_bool["weapons"], "readyToFire": self.power_bool["weapons"], "containedInPreset": True},
+                    {"name": "NN-14 Neutron #2", "isPowered": self.power_bool["weapons"], "readyToFire": self.power_bool["weapons"], "containedInPreset": True},
+                ],
             },
             "powerGrid": {
                 "totalBudget": self.total_budget,
@@ -425,7 +509,7 @@ class MockTelemetrySource:
                 "playerName": "CITIZEN",
                 "locomotion": self.locomotion,
                 "crewRole": "PILOT" if self.locomotion == "SEATED" else "NONE",
-                "operatorMode": "FLIGHT" if self.locomotion == "SEATED" else "NONE",
+                "operatorMode": self.operator_mode if self.locomotion == "SEATED" else "NONE",
                 "healthPct": 100.0,
                 "oxygenPct": 98.0,
                 "hungerPct": 76.0,

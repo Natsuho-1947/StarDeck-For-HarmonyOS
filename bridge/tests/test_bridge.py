@@ -312,6 +312,65 @@ class TestBridgeV2Contract(unittest.TestCase):
         self.assertEqual(out_landed["vehicle"]["flight"]["altitudeM"], 0.0)
         self.assertEqual(out_landed["vehicle"]["flight"]["radarAltitudeM"], 0.0)
 
+    def test_v03_new_fields_and_action_mappings(self) -> None:
+        from grpc_adapter import ACTION_CANDIDATES, map_proto_frame_to_v2
+
+        for key, expected in (
+            ("toggle_transform", ("v_transform_cycle",)),
+            ("toggle_advanced_hud", ("v_flight_advanced_hud_toggle",)),
+            ("atc_loading_area", ("v_atc_loading_area_request",)),
+            ("toggle_lead_lag", ("v_weapon_pip_toggle_lead_lag",)),
+            ("unlock_ports", ("v_unlock_all_ports",)),
+            ("enter_turret_1", ("v_enter_remote_turret_1",)),
+            ("speed_limiter_up", ("v_ifcs_speed_limiter_up",)),
+            ("speed_limiter_down", ("v_ifcs_speed_limiter_down",)),
+            ("set_mode_mining", ("v_set_mining_mode",)),
+            ("set_mode_salvage", ("v_set_salvage_mode",)),
+        ):
+            self.assertEqual(ACTION_CANDIDATES[key], expected)
+
+        resp = SimpleNamespace(
+            vehicle=SimpleNamespace(
+                state=SimpleNamespace(
+                    name="Vulture",
+                    flight=SimpleNamespace(
+                        state=SimpleNamespace(gear=1, vtol=1, transformation=3, is_landed=True),
+                        settings=SimpleNamespace(
+                            advanced_hud_enabled_scm=True,
+                            advanced_hud_enabled_nav=False,
+                            ifcs_gravity_compensation=SimpleNamespace(active=True),
+                            ifcs_wind_compensation=SimpleNamespace(active=False),
+                            ifcs_stability=SimpleNamespace(active=True),
+                        ),
+                    ),
+                )
+            ),
+            weapons=SimpleNamespace(
+                preset_name="Mining Group",
+                settings=SimpleNamespace(
+                    gimbals_locked=False,
+                    staggered_fire=True,
+                    use_lag_pips=True,
+                    use_single_pips=False,
+                    use_fading_pips=True,
+                    precision_lines=True,
+                    magnified_ui=False,
+                ),
+                weapons=[
+                    SimpleNamespace(name="Abrade #1", is_powered=True, ready_to_fire=True, contained_in_preset=True),
+                ],
+                countermeasures=[],
+            ),
+        )
+        out = map_proto_frame_to_v2(resp, {})
+        self.assertEqual(out["vehicle"]["transformState"], "DEPLOYED")
+        self.assertTrue(out["vehicle"]["isLanded"])
+        self.assertTrue(out["vehicle"]["ifcs"]["advancedHudScm"])
+        self.assertTrue(out["weapons"]["staggeredFire"])
+        self.assertTrue(out["weapons"]["useLagPips"])
+        self.assertEqual(len(out["weapons"]["items"]), 1)
+        self.assertEqual(out["weapons"]["items"][0]["name"], "Abrade #1")
+
 
 if __name__ == "__main__":
     unittest.main()

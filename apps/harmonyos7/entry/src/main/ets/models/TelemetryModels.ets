@@ -52,6 +52,11 @@ export interface IfcsSettings {
   speedLimiter: boolean;
   proximityAssist: boolean;
   nightVision: boolean;
+  advancedHudScm: boolean;
+  advancedHudNav: boolean;
+  gravityComp: boolean;
+  windComp: boolean;
+  stability: boolean;
 }
 
 export interface QuantumInfo {
@@ -91,6 +96,8 @@ export interface VehicleInfo {
   masterModeSpooled: boolean;
   gearState: string;
   vtolState: string;
+  transformState: string;
+  isLanded: boolean;
   flight: FlightInfo;
   ifcs: IfcsSettings;
   quantum: QuantumInfo;
@@ -98,13 +105,27 @@ export interface VehicleInfo {
   powerBool: PowerBoolState;
 }
 
+export interface WeaponUnitItem {
+  name: string;
+  isPowered: boolean;
+  readyToFire: boolean;
+  containedInPreset: boolean;
+}
+
 export interface WeaponsInfo {
   presetName: string;
   readyCount: number;
   totalCount: number;
   gimbalsLocked: boolean;
+  staggeredFire: boolean;
+  useLagPips: boolean;
+  useSinglePips: boolean;
+  useFadingPips: boolean;
+  precisionLines: boolean;
+  magnifiedUi: boolean;
   decoyCount: number;
   noiseCount: number;
+  items: WeaponUnitItem[];
 }
 
 export interface PipPoolItem {
@@ -213,6 +234,8 @@ export function createDefaultFrame(): TelemetryFrame {
       masterModeSpooled: true,
       gearState: 'RETRACTED',
       vtolState: 'RETRACTED',
+      transformState: 'RETRACTED',
+      isLanded: false,
       flight: {
         speedMps: 214,
         scmMps: 230,
@@ -237,7 +260,12 @@ export function createDefaultFrame(): TelemetryFrame {
         cruise: false,
         speedLimiter: true,
         proximityAssist: true,
-        nightVision: false
+        nightVision: false,
+        advancedHudScm: true,
+        advancedHudNav: true,
+        gravityComp: true,
+        windComp: true,
+        stability: true
       },
       quantum: {
         state: 'ALIGNING',
@@ -268,8 +296,20 @@ export function createDefaultFrame(): TelemetryFrame {
       readyCount: 4,
       totalCount: 4,
       gimbalsLocked: true,
+      staggeredFire: false,
+      useLagPips: false,
+      useSinglePips: false,
+      useFadingPips: false,
+      precisionLines: false,
+      magnifiedUi: false,
       decoyCount: 48,
-      noiseCount: 5
+      noiseCount: 5,
+      items: [
+        { name: 'CF-337 Panther #1', isPowered: true, readyToFire: true, containedInPreset: true },
+        { name: 'CF-337 Panther #2', isPowered: true, readyToFire: true, containedInPreset: true },
+        { name: 'NN-14 Neutron #1', isPowered: true, readyToFire: true, containedInPreset: true },
+        { name: 'NN-14 Neutron #2', isPowered: true, readyToFire: true, containedInPreset: true }
+      ]
     },
     powerGrid: {
       totalBudget: 16,

@@ -28,10 +28,14 @@ PROTO_OUT_DIR = Path(__file__).resolve().parent / "proto" / "generated"
 ACTION_CANDIDATES: dict[str, tuple[str, ...]] = {
     "toggle_gear": ("v_toggle_landing_system",),
     "toggle_vtol": ("v_vtol_toggle",),
+    "toggle_transform": ("v_transform_cycle",),
     "toggle_lights": ("v_lights",),
     "toggle_nv": ("v_light_amplification_toggle",),
     "toggle_doors": ("v_toggle_all_doors",),
     "toggle_lock": ("v_toggle_all_doorlocks",),
+    "toggle_portlocks": ("v_toggle_all_portlocks",),
+    "lock_ports": ("v_lock_all_ports",),
+    "unlock_ports": ("v_unlock_all_ports",),
     "cycle_master_mode": ("v_master_mode_cycle",),
     "cycle_qt": ("v_toggle_qdrive_engagement",),
     "v_invoke_ping": ("v_invoke_ping",),
@@ -39,11 +43,35 @@ ACTION_CANDIDATES: dict[str, tuple[str, ...]] = {
     "toggle_esp": ("v_ifcs_toggle_esp",),
     "toggle_g_safe": ("v_ifcs_toggle_gforce_safety",),
     "toggle_speed_limiter": ("v_ifcs_speed_limiter_toggle",),
+    "speed_limiter_up": ("v_ifcs_speed_limiter_up",),
+    "speed_limiter_down": ("v_ifcs_speed_limiter_down",),
     "toggle_proximity": ("v_ifcs_proximity_assist_toggle",),
+    "toggle_grav_comp": ("v_ifcs_gravity_compensation_toggle",),
+    "toggle_wind_comp": ("v_ifcs_wind_compensation_toggle",),
+    "toggle_stability": ("v_ifcs_stability_toggle",),
+    "toggle_advanced_hud": ("v_flight_advanced_hud_toggle",),
     "toggle_gimbals": ("v_weapon_gimbals_state_toggle",),
     "toggle_staggered": ("v_weapon_staggered_fire_toggle",),
+    "toggle_lead_lag": ("v_weapon_pip_toggle_lead_lag",),
+    "set_pip_lead": ("v_weapon_pip_set_lead",),
+    "set_pip_lag": ("v_weapon_pip_set_lag",),
+    "toggle_pip_combo": ("v_weapon_pip_combination_type_toggle",),
+    "toggle_pip_fade": ("v_weapon_pip_fade_toggle",),
+    "toggle_prec_line": ("v_weapon_pip_prec_line_toggle",),
+    "toggle_wpn_ui_scale": ("v_weapon_ui_scale_toggle",),
+    "enter_turret_1": ("v_enter_remote_turret_1",),
+    "enter_turret_2": ("v_enter_remote_turret_2",),
+    "enter_turret_3": ("v_enter_remote_turret_3",),
+    "set_mode_flight": ("v_set_flight_mode",),
+    "set_mode_guns": ("v_set_guns_mode",),
+    "set_mode_mining": ("v_set_mining_mode",),
+    "set_mode_quantum": ("v_set_quantum_mode",),
+    "set_mode_refuel": ("v_set_refuel_mode",),
+    "set_mode_salvage": ("v_set_salvage_mode",),
+    "set_mode_scan": ("v_set_scan_mode",),
     "flight_ready": ("v_flightready",),
     "atc_request": ("v_atc_request",),
+    "atc_loading_area": ("v_atc_loading_area_request",),
     "docking_request": ("v_toggle_docking_request",),
     "reset_gmeter": ("v_ifcs_reset_gmeter_max",),
     "trigger_scan": ("v_scanning_trigger_scan",),
@@ -216,6 +244,8 @@ def map_proto_frame_to_v2(
         "masterModeSpooled": False,
         "gearState": "RETRACTED",
         "vtolState": "RETRACTED",
+        "transformState": "RETRACTED",
+        "isLanded": False,
         "flight": {
             "speedMps": 0.0,
             "scmMps": 230.0,
@@ -241,6 +271,11 @@ def map_proto_frame_to_v2(
             "speedLimiter": False,
             "proximityAssist": False,
             "nightVision": False,
+            "advancedHudScm": False,
+            "advancedHudNav": False,
+            "gravityComp": True,
+            "windComp": True,
+            "stability": True,
         },
         "quantum": {
             "state": "OFF",
@@ -326,6 +361,8 @@ def map_proto_frame_to_v2(
             if _has(fl, "state"):
                 vehicle["gearState"] = _enum_name(_DEPLOY_MAP, getattr(fl.state, "gear", 1), "RETRACTED")
                 vehicle["vtolState"] = _enum_name(_DEPLOY_MAP, getattr(fl.state, "vtol", 1), "RETRACTED")
+                vehicle["transformState"] = _enum_name(_DEPLOY_MAP, getattr(fl.state, "transformation", 1), "RETRACTED")
+                vehicle["isLanded"] = bool(getattr(fl.state, "is_landed", False))
             if _has(fl, "settings"):
                 fs = fl.settings
                 vehicle["ifcs"] = {
@@ -336,6 +373,11 @@ def map_proto_frame_to_v2(
                     "speedLimiter": bool(getattr(getattr(fs, "ifcs_speed_limiter", None), "active", False)),
                     "proximityAssist": bool(getattr(getattr(fs, "ifcs_proximity_assist", None), "active", False)),
                     "nightVision": bool(getattr(fs, "flight_light_amplification", False)),
+                    "advancedHudScm": bool(getattr(fs, "advanced_hud_enabled_scm", False)),
+                    "advancedHudNav": bool(getattr(fs, "advanced_hud_enabled_nav", False)),
+                    "gravityComp": bool(getattr(getattr(fs, "ifcs_gravity_compensation", None), "active", False)),
+                    "windComp": bool(getattr(getattr(fs, "ifcs_wind_compensation", None), "active", False)),
+                    "stability": bool(getattr(getattr(fs, "ifcs_stability", None), "active", False)),
                 }
             if _has(fl, "instruments"):
                 inst = fl.instruments
@@ -374,8 +416,15 @@ def map_proto_frame_to_v2(
         "readyCount": 0,
         "totalCount": 0,
         "gimbalsLocked": False,
+        "staggeredFire": False,
+        "useLagPips": False,
+        "useSinglePips": False,
+        "useFadingPips": False,
+        "precisionLines": False,
+        "magnifiedUi": False,
         "decoyCount": 0,
         "noiseCount": 0,
+        "items": [],
     }
     if _has(resp, "weapons"):
         wf = resp.weapons
@@ -390,13 +439,29 @@ def map_proto_frame_to_v2(
                 decoy_cnt += amt
             elif cm_type == 2:
                 noise_cnt += amt
+        ws = getattr(wf, "settings", None)
         weapons = {
             "presetName": getattr(wf, "preset_name", "") or "ALL WPN",
             "readyCount": ready_cnt,
             "totalCount": len(wpn_list),
-            "gimbalsLocked": bool(getattr(getattr(wf, "settings", None), "gimbals_locked", False)),
+            "gimbalsLocked": bool(getattr(ws, "gimbals_locked", False)),
+            "staggeredFire": bool(getattr(ws, "staggered_fire", False)),
+            "useLagPips": bool(getattr(ws, "use_lag_pips", False)),
+            "useSinglePips": bool(getattr(ws, "use_single_pips", False)),
+            "useFadingPips": bool(getattr(ws, "use_fading_pips", False)),
+            "precisionLines": bool(getattr(ws, "precision_lines", False)),
+            "magnifiedUi": bool(getattr(ws, "magnified_ui", False)),
             "decoyCount": decoy_cnt,
             "noiseCount": noise_cnt,
+            "items": [
+                {
+                    "name": str(getattr(w, "name", "") or "Weapon"),
+                    "isPowered": bool(getattr(w, "is_powered", False)),
+                    "readyToFire": bool(getattr(w, "ready_to_fire", False)),
+                    "containedInPreset": bool(getattr(w, "contained_in_preset", False)),
+                }
+                for w in wpn_list[:8]
+            ],
         }
 
     # Build read-only mirror rows in powerGrid reflecting live v1 bool power states
