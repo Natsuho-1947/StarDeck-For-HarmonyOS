@@ -1,4 +1,5 @@
 import { PipPoolItem } from '../models/TelemetryModels';
+import { triggerHapticTick } from '../utils/Haptics';
 
 @Component
 export struct PowerPipsPanel {
@@ -131,6 +132,7 @@ export struct PowerPipsPanel {
                 })
                 .onClick(() => {
                   if (!this.isDisabled(pool.id)) {
+                    triggerHapticTick(12);
                     this.onAdjustPip(pool.id, -1);
                   }
                 })
@@ -150,6 +152,7 @@ export struct PowerPipsPanel {
                 })
                 .onClick(() => {
                   if (!this.isDisabled(pool.id)) {
+                    triggerHapticTick(12);
                     this.onAdjustPip(pool.id, 1);
                   }
                 })

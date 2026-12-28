@@ -1,3 +1,5 @@
+import { triggerHapticTick } from '../utils/Haptics';
+
 @Component
 export struct SpeedLimiterWheel {
   @Prop @Watch('redraw') limiterActive: boolean = false;
@@ -22,8 +24,10 @@ export struct SpeedLimiterWheel {
   private canvasH: number = 0;
 
   private readonly pitchVp: number = 9;
-  private readonly stepVp: number = 12;
-  private readonly clickHoldMs: number = 100;
+  private readonly stepVp: number = 10;
+  private readonly clickHoldMs: number = 220;
+  private readonly dragBaseHoldMs: number = 260;
+  private readonly dragMinGapMs: number = 95;
 
   aboutToDisappear(): void {
     if (this.pulseTimer !== -1) {
@@ -52,7 +56,8 @@ export struct SpeedLimiterWheel {
       this.redraw();
     }
     this.flashDirection(direction, boosted);
-    this.onStep(direction, Math.max(40, Math.min(650, Math.round(holdMs))));
+    triggerHapticTick(10);
+    this.onStep(direction, Math.max(80, Math.min(650, Math.round(holdMs))));
   }
 
   private flushPendingDrag(force: boolean): void {
@@ -60,24 +65,12 @@ export struct SpeedLimiterWheel {
       return;
     }
     const nowMs: number = Date.now();
-    const speed: number = this.smoothSpeedVpS;
-    // Velocity-based acceleration curve: slow = fine tweak, fast flick = large jump
-    let baseHoldMs: number = 60;
-    let minGapMs: number = 90;
-    let boosted: boolean = false;
-    if (speed >= 360) {
-      baseHoldMs = 260;
-      minGapMs = 120;
-      boosted = true;
-    } else if (speed >= 160) {
-      baseHoldMs = 140;
-      minGapMs = 105;
-      boosted = false;
-    }
-    if (!force && (nowMs - this.lastSendMs) < minGapMs) {
+    // Uniform responsive pulse (user prefers the fast feel everywhere without sluggish low gear)
+    const boosted: boolean = this.smoothSpeedVpS >= 280;
+    if (!force && (nowMs - this.lastSendMs) < this.dragMinGapMs) {
       return;
     }
-    const combinedHoldMs: number = Math.min(650, baseHoldMs * Math.min(this.pendingSteps, 3));
+    const combinedHoldMs: number = Math.min(650, this.dragBaseHoldMs * Math.min(this.pendingSteps, 3));
     const dir: string = this.pendingDir;
     this.pendingSteps = 0;
     this.pendingDir = '';
@@ -313,6 +306,7 @@ export struct OperatorModeDial {
           color: this.currentMode === item.opKey ? item.accent : '#1A3547'
         })
         .onClick(() => {
+          triggerHapticTick(15);
           this.onSelectMode(item.actionId);
         })
       }, (item: ModeEntry) => `${item.code}-${this.currentMode === item.opKey ? 1 : 0}-${this.compact ? 1 : 0}`)

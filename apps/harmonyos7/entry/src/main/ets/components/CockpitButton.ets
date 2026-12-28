@@ -1,3 +1,5 @@
+import { triggerHapticTick } from '../utils/Haptics';
+
 @Component
 export struct CockpitButton {
   @Prop title: string = '';
@@ -205,6 +207,7 @@ export struct CockpitButton {
       }
     })
     .onClick(() => {
+      triggerHapticTick(this.accent === '#DF3E47' ? 24 : 15);
       this.onPress();
     })
   }

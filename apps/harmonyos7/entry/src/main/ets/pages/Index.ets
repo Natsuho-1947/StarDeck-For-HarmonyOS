@@ -15,6 +15,7 @@ import { CompassTapeGauge, SegmentedHudBar, ShieldWireframeGauge, SpeedArcGauge 
 import { CockpitButton } from '../components/CockpitButton';
 import { AnnunciatorLamp, QuantumStatePillView, ReadOnlyBreakerView, VitalMetricTile } from '../components/HudWidgets';
 import { OperatorModeDial, SpeedLimiterWheel } from '../components/CockpitControls';
+import { triggerHapticTick } from '../utils/Haptics';
 
 @Entry
 @Component
@@ -668,6 +669,7 @@ struct Index {
             .backgroundColor('#081824')
             .border({ width: 1, color: this.masterModeColor() })
             .onClick(() => {
+              triggerHapticTick(15);
               this.handleAction('cycle_master_mode');
             })
         }
@@ -680,6 +682,7 @@ struct Index {
           .backgroundColor(this.showDebug ? '#E89A2C' : '#0B1722')
           .border({ width: 1, color: this.showDebug ? '#E89A2C' : '#1E4357' })
           .onClick(() => {
+            triggerHapticTick(12);
             this.showDebug = !this.showDebug;
           })
 
@@ -700,6 +703,7 @@ struct Index {
               : (this.connStatus === 'ERROR' ? '#DF3E47' : (this.connStatus === 'CONNECTING' ? '#E89A2C' : '#24526B'))
           })
           .onClick(() => {
+            triggerHapticTick(12);
             if (this.showSettings) {
               this.dismissInputFocus();
             }
@@ -758,6 +762,7 @@ struct Index {
               .borderRadius(0)
               .border({ width: 1, color: this.connStatus === 'CONNECTED' ? '#DF3E47' : '#2DC4E4' })
               .onClick(() => {
+                triggerHapticTick(15);
                 this.dismissInputFocus();
                 if (!this.client) return;
                 if (this.connStatus === 'CONNECTED' || this.connStatus === 'CONNECTING') {
@@ -775,6 +780,7 @@ struct Index {
               .borderRadius(0)
               .border({ width: 1, color: '#24526B' })
               .onClick(() => {
+                triggerHapticTick(12);
                 this.dismissInputFocus();
                 this.showSettings = false;
               })
@@ -802,14 +808,14 @@ struct Index {
       if (this.showDebug) {
         Row({ space: 6 }) {
           Button('QT DEMO').height(24).fontSize(9.5).borderRadius(0).backgroundColor('#1A2D3C').fontColor('#BCECF7')
-            .onClick(() => this.handleAction('cycle_qt'))
+            .onClick(() => { triggerHapticTick(12); this.handleAction('cycle_qt'); })
           Button('MISL DEMO').height(24).fontSize(9.5).borderRadius(0).backgroundColor('#311216').fontColor('#FFA8AD')
-            .onClick(() => this.handleAction('toggle_missile'))
+            .onClick(() => { triggerHapticTick(12); this.handleAction('toggle_missile'); })
           Button('HIT DEMO').height(24).fontSize(9.5).borderRadius(0).backgroundColor('#2B1B08').fontColor('#F6BC66')
-            .onClick(() => this.handleAction('simulate_hit'))
+            .onClick(() => { triggerHapticTick(12); this.handleAction('simulate_hit'); })
           if (this.connStatus === 'CONNECTED') {
             Button('SHIP').height(24).fontSize(9.5).borderRadius(0).backgroundColor('#1A2D3C').fontColor('#BCECF7')
-              .onClick(() => this.handleAction('cycle_ship'))
+              .onClick(() => { triggerHapticTick(12); this.handleAction('cycle_ship'); })
           }
           if (this.lastFeedback.length > 0) {
             Text(this.lastFeedback).fontSize(9.5).fontColor('#5D92A6').layoutWeight(1).maxLines(1)
@@ -2360,14 +2366,14 @@ struct Index {
             .fontColor(this.resolvedWorkTab() === 'mining' ? '#FFE5C4' : '#A87849')
             .backgroundColor(this.resolvedWorkTab() === 'mining' ? '#3B220B' : '#120B05')
             .border({ width: { top: this.resolvedWorkTab() === 'mining' ? 2.5 : 1, left: 1, right: 1, bottom: 1 }, color: this.resolvedWorkTab() === 'mining' ? '#FF9429' : '#5A3410' })
-            .onClick(() => { this.workSubTab = 'mining'; })
+            .onClick(() => { triggerHapticTick(14); this.workSubTab = 'mining'; })
 
           Button('SALVAGE / 打捞控制 (16)')
             .layoutWeight(1).height(32).fontSize(12).fontWeight(FontWeight.Bold).borderRadius(0)
             .fontColor(this.resolvedWorkTab() === 'salvage' ? '#FFE5C4' : '#A87849')
             .backgroundColor(this.resolvedWorkTab() === 'salvage' ? '#3B220B' : '#120B05')
             .border({ width: { top: this.resolvedWorkTab() === 'salvage' ? 2.5 : 1, left: 1, right: 1, bottom: 1 }, color: this.resolvedWorkTab() === 'salvage' ? '#FF9429' : '#5A3410' })
-            .onClick(() => { this.workSubTab = 'salvage'; })
+            .onClick(() => { triggerHapticTick(14); this.workSubTab = 'salvage'; })
         }.width('100%')
 
         if (this.resolvedWorkTab() === 'mining') {
@@ -2577,35 +2583,35 @@ struct Index {
         .fontColor(this.activePage === 'mfd' ? '#E2F8FD' : '#779BAE')
         .backgroundColor(this.activePage === 'mfd' ? '#103447' : '#060D15')
         .border({ width: { top: this.activePage === 'mfd' ? 2.5 : 1, left: 1, right: 1, bottom: 1 }, color: this.activePage === 'mfd' ? '#2DC4E4' : '#1A3B4E' })
-        .onClick(() => { this.activePage = 'mfd'; })
+        .onClick(() => { triggerHapticTick(14); this.activePage = 'mfd'; })
 
       Button('// 武器·炮塔')
         .layoutWeight(1).height(34).fontSize(11.5).fontWeight(FontWeight.Bold).letterSpacing(0.6).borderRadius(0)
         .fontColor(this.activePage === 'weapons' ? '#E2F8FD' : '#779BAE')
         .backgroundColor(this.activePage === 'weapons' ? '#103447' : '#060D15')
         .border({ width: { top: this.activePage === 'weapons' ? 2.5 : 1, left: 1, right: 1, bottom: 1 }, color: this.activePage === 'weapons' ? '#2DC4E4' : '#1A3B4E' })
-        .onClick(() => { this.activePage = 'weapons'; })
+        .onClick(() => { triggerHapticTick(14); this.activePage = 'weapons'; })
 
       Button('// 电力')
         .layoutWeight(1).height(34).fontSize(12).fontWeight(FontWeight.Bold).letterSpacing(0.8).borderRadius(0)
         .fontColor(this.activePage === 'power' ? '#E2F8FD' : '#779BAE')
         .backgroundColor(this.activePage === 'power' ? '#103447' : '#060D15')
         .border({ width: { top: this.activePage === 'power' ? 2.5 : 1, left: 1, right: 1, bottom: 1 }, color: this.activePage === 'power' ? '#2DC4E4' : '#1A3B4E' })
-        .onClick(() => { this.activePage = 'power'; })
+        .onClick(() => { triggerHapticTick(14); this.activePage = 'power'; })
 
       Button('// 工作')
         .layoutWeight(1).height(34).fontSize(12).fontWeight(FontWeight.Bold).letterSpacing(0.8).borderRadius(0)
         .fontColor(this.activePage === 'work' ? '#FFE5C4' : '#B58555')
         .backgroundColor(this.activePage === 'work' ? '#3B220B' : '#120B05')
         .border({ width: { top: this.activePage === 'work' ? 2.5 : 1, left: 1, right: 1, bottom: 1 }, color: this.activePage === 'work' ? '#FF9429' : '#5A3410' })
-        .onClick(() => { this.activePage = 'work'; })
+        .onClick(() => { triggerHapticTick(14); this.activePage = 'work'; })
 
       Button('// 徒步')
         .layoutWeight(1).height(34).fontSize(12).fontWeight(FontWeight.Bold).letterSpacing(0.8).borderRadius(0)
         .fontColor(this.activePage === 'foot' ? '#E2F8FD' : '#779BAE')
         .backgroundColor(this.activePage === 'foot' ? '#103447' : '#060D15')
         .border({ width: { top: this.activePage === 'foot' ? 2.5 : 1, left: 1, right: 1, bottom: 1 }, color: this.activePage === 'foot' ? '#2DC4E4' : '#1A3B4E' })
-        .onClick(() => { this.activePage = 'foot'; })
+        .onClick(() => { triggerHapticTick(14); this.activePage = 'foot'; })
     }
     .width('100%')
   }
