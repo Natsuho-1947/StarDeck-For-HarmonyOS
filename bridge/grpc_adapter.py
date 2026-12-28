@@ -344,9 +344,11 @@ def map_proto_frame_to_v2(
             calib_pct = _pct(getattr(qt, "calibration_ratio", 0.0))
             qt_state = _enum_name(_QT_STATE_MAP, raw_qt_state, "OFF")
             in_nav = vehicle["masterMode"] == "NAV"
-            if qt_state == "OFF" and in_nav and (spool_pct > 0.0 or calib_pct > 0.0):
-                qt_state = "ALIGNING"
-            elif qt_state == "IDLE" and in_nav and ((0.0 < spool_pct < 100.0) or (0.0 < calib_pct < 100.0)):
+            # Live SC keeps raw_state=2 (IDLE) while spooling, calibrating, AND even once fully
+            # locked at spool=100% / calib=100%; raw_state=3 only flashes ~1s before TRAVELING.
+            if qt_state in ("OFF", "IDLE") and in_nav and (
+                calib_pct > 0.0 or (0.0 < spool_pct < 100.0) or bool(dest_name)
+            ):
                 qt_state = "ALIGNING"
             vehicle["quantum"] = {
                 "state": qt_state,
@@ -710,13 +712,15 @@ class StarCitizenGrpcSource:
             mapped["vehicle"]["masterMode"],
             mapped["actor"]["operatorMode"],
             q["state"],
+            q["destination"],
             int(q["spoolPct"] // 25),
             int(q["calibrationPct"] // 25),
+            q["etaSec"] > 0.0,
         )
         if qt_sig != self._last_qt_diag:
             self._last_qt_diag = qt_sig
             logger.info(
-                "[QT] has_qt=%s raw_state=%d mapped=%s master=%s op=%s spool=%.1f%% calib=%.1f%%",
+                "[QT] has_qt=%s raw_state=%d mapped=%s master=%s op=%s spool=%.1f%% calib=%.1f%% dest=%r eta=%.1fs dist=%.0fm",
                 has_qt,
                 raw_qt_state,
                 q["state"],
@@ -724,6 +728,9 @@ class StarCitizenGrpcSource:
                 mapped["actor"]["operatorMode"],
                 q["spoolPct"],
                 q["calibrationPct"],
+                q["destination"],
+                q["etaSec"],
+                q["remainingDistanceM"],
             )
         if not self._logged_vitals_once and _has(resp, "actor") and _has(resp.actor, "vitals"):
             self._logged_vitals_once = True

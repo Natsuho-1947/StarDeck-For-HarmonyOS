@@ -277,6 +277,32 @@ class TestBridgeV2Contract(unittest.TestCase):
         )
         self.assertEqual(map_proto_frame_to_v2(nav_idle_ready, {})["vehicle"]["quantum"]["state"], "IDLE")
 
+        # Live SC keeps raw_state=2 (IDLE) even after spool=100% and calib=100% (locked, ready to jump)
+        nav_idle_locked = SimpleNamespace(
+            vehicle=SimpleNamespace(
+                state=SimpleNamespace(
+                    name="Test Ship",
+                    master_mode=SimpleNamespace(mode=1, spooled=True),
+                    quantum_travel=SimpleNamespace(state=2, spool_ratio=1.0, calibration_ratio=1.0),
+                )
+            )
+        )
+        self.assertEqual(map_proto_frame_to_v2(nav_idle_locked, {})["vehicle"]["quantum"]["state"], "ALIGNING")
+
+        nav_idle_with_dest = SimpleNamespace(
+            vehicle=SimpleNamespace(
+                state=SimpleNamespace(
+                    name="Test Ship",
+                    master_mode=SimpleNamespace(mode=1, spooled=True),
+                    quantum_travel=SimpleNamespace(
+                        state=2, spool_ratio=1.0, calibration_ratio=0.0,
+                        destination=SimpleNamespace(display_name="Hurston"),
+                    ),
+                )
+            )
+        )
+        self.assertEqual(map_proto_frame_to_v2(nav_idle_with_dest, {})["vehicle"]["quantum"]["state"], "ALIGNING")
+
     def test_radar_altitude_flt_max_clamps_to_zero(self) -> None:
         from grpc_adapter import ALT_OUT_OF_RANGE_SENTINEL, OUT_OF_RANGE_SENTINEL, map_proto_frame_to_v2
 

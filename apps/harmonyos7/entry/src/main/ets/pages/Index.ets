@@ -1007,8 +1007,11 @@ struct Index {
     if (q.destination.length > 0) {
       return 'NAV TARGET';
     }
-    if (q.state === 'TRAVELING' || q.state === 'ALIGNING' || q.calibrationPct > 0) {
+    if (q.state === 'TRAVELING' || q.calibrationPct > 0) {
       return this.frame.actor.contractTitle.length > 0 ? 'MISSION BEACON · 任务信标' : 'QT MARKER · 量子信标';
+    }
+    if (q.state === 'ALIGNING') {
+      return 'QT DRIVE · 充能中';
     }
     if (q.state === 'COOLDOWN') {
       return 'QT DRIVE · 冷却中';
@@ -1021,8 +1024,11 @@ struct Index {
     if (q.destination.length > 0) {
       return q.destination;
     }
-    if (q.state === 'TRAVELING' || q.state === 'ALIGNING' || q.calibrationPct > 0) {
-      return this.frame.actor.contractTitle.length > 0 ? this.frame.actor.contractTitle : '未命名信标';
+    if (q.state === 'TRAVELING' || q.calibrationPct > 0) {
+      return this.frame.actor.contractTitle.length > 0 ? this.frame.actor.contractTitle : '已锁定信标';
+    }
+    if (q.state === 'ALIGNING') {
+      return '充能就绪中';
     }
     if (q.state === 'COOLDOWN') {
       return '冷却中';
@@ -1038,6 +1044,9 @@ struct Index {
     if (q.state === 'COOLDOWN') {
       return 'STATUS';
     }
+    if (q.state === 'ALIGNING' && q.calibrationPct >= 100 && q.remainingDistanceM <= 0) {
+      return 'STATUS';
+    }
     return 'DIST';
   }
 
@@ -1051,6 +1060,9 @@ struct Index {
     }
     if (q.remainingDistanceM > 0) {
       return `${(q.remainingDistanceM / 1000000000).toFixed(1)}M km`;
+    }
+    if (q.state === 'ALIGNING' && q.calibrationPct >= 100) {
+      return 'LOCKED';
     }
     return '--';
   }
