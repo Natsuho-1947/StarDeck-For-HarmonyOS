@@ -362,9 +362,11 @@ export struct ShieldWireframeGauge {
     const cx: number = w / 2;
     const cy: number = h / 2;
     const d: number = Math.min(w, h);
-    const lw: number = Math.max(5, Math.round(d * 0.052));
-    // Constrain radius by BOTH width (room for 14vp 3-digit "100") and height (room for 15vp "F 100")
-    const r: number = Math.max(24, Math.min(w * 0.25, h * 0.30));
+    const lw: number = Math.max(6, Math.round(d * 0.056));
+    // Maximize ring size while reserving exact vp room for 14vp "100" (sides) & 15vp "F 100" (top/bottom)
+    const maxRByW: number = w / 2 - 34 - lw / 2;
+    const maxRByH: number = h / 2 - 24 - lw / 2;
+    const r: number = Math.max(26, Math.min(maxRByW, maxRByH));
     const outerR: number = r + lw / 2;
 
     // Outer track ring
@@ -420,11 +422,11 @@ export struct ShieldWireframeGauge {
     this.ctx.font = 'bold 15vp monospace';
     const fVal: number = this.facesPct.length > 0 ? Math.round(this.facesPct[0]) : 0;
     const aVal: number = this.facesPct.length > 1 ? Math.round(this.facesPct[1]) : fVal;
-    const vGap: number = Math.max(12, Math.min(20, (h / 2 - outerR) * 0.52));
-    this.ctx.fillText(`F ${fVal}`, cx, Math.max(12, cy - outerR - vGap));
-    this.ctx.fillText(`A ${aVal}`, cx, Math.min(h - 12, cy + outerR + vGap));
+    const vGap: number = Math.max(10, (h / 2 - outerR) / 2);
+    this.ctx.fillText(`F ${fVal}`, cx, Math.max(10, cy - outerR - vGap));
+    this.ctx.fillText(`A ${aVal}`, cx, Math.min(h - 10, cy + outerR + vGap));
     if (this.facesPct.length >= 4) {
-      const sideGap: number = Math.max(6, Math.min(10, (w / 2 - outerR) * 0.16));
+      const sideGap: number = 5;
       this.ctx.font = 'bold 14vp monospace';
       this.ctx.textAlign = 'right';
       this.ctx.fillText(`${Math.round(this.facesPct[2])}`, cx - outerR - sideGap, cy);

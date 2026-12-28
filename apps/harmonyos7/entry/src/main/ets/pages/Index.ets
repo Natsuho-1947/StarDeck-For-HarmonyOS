@@ -1346,7 +1346,7 @@ struct Index {
       }
       .layoutWeight(1)
       .width('100%')
-      .padding(7)
+      .padding({ left: 3, right: 6, top: 5, bottom: 5 })
       .alignItems(VerticalAlign.Center)
     }
     .width('100%')
