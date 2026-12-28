@@ -296,14 +296,54 @@
 | `v_weapon_pip_prec_line_toggle` / `_on` / `_off` | 精准辅助线切换 / 开 / 关 | ✅ `PREC LINE`（武器页） |
 | `v_weapon_ui_scale_toggle` / `_on` / `_off` | 武器 UI 缩放切换 / 开 / 关 | ✅ `UI SCALE`（武器页） |
 
-### 3.7 其他分类数量统计（实机未展开明细，共 70 条）
+### 3.7 `spaceship_mining` 采矿动作（6 条，全部已接通 `WorkPage`）
 
-| 分类 | 数量 | 大致用途 |
-|---|---|---|
-| `player_emotes` | 34 | 角色表情动作 |
-| `spaceship_salvage` | 16 | 打捞光束与模式控制 |
-| `player_input_optical_tracking` | 7 | 头部追踪 / 眼动视角控制 |
-| `spaceship_mining` | 6 | 采矿激光功率与模式控制 |
-| `player` | 5 | 角色通用动作 |
-| `player_choice` | 1 | 玩家选择确认 |
-| `spaceship_target_hailing` | 1 | 呼叫目标通讯 |
+| `action_name` | holdable | 中文说明 | StarDeck 接入 |
+|---|---|---|---|
+| `v_toggle_mining_laser_type` | `false` | 切换采矿激光模式（碎裂 / 收集） | ✅ `LASER MODE` |
+| `v_mining_use_consumable1` | `false` | 使用采矿消耗品 1 | ✅ `MOD 1` |
+| `v_mining_use_consumable2` | `false` | 使用采矿消耗品 2 | ✅ `MOD 2` |
+| `v_mining_use_consumable3` | `false` | 使用采矿消耗品 3 | ✅ `MOD 3` |
+| `v_mining_use_permanent_modifier` | `false` | 使用采矿永久模组 | ✅ `PERM MOD` |
+| `v_jettison_volatile_cargo` | `false` | 抛弃易爆货物（高危操作） | ✅ `JETTISON`（红色常亮键） |
+
+### 3.8 `spaceship_salvage` 打捞与牵引光束动作（16 条，全部已接通 `WorkPage`）
+
+| `action_name` | holdable | 中文说明 | StarDeck 接入 |
+|---|---|---|---|
+| `v_salvage_toggle_gimbal_mode` | `false` | 切换打捞万向节模式 | ✅ `GIMBAL` |
+| `v_salvage_reset_gimbal` | `false` | 重置打捞万向节 | ✅ `RST GMB` |
+| `v_salvage_increase_beam_spacing` | `false` | 增大打捞光束间距 | ✅ `SPACE +` |
+| `v_salvage_decrease_beam_spacing` | `false` | 减小打捞光束间距 | ✅ `SPACE −` |
+| `v_salvage_toggle_beam_spacing_axis` | `false` | 切换光束间距调整轴向 | ✅ `AXIS` |
+| `v_salvage_focus_all_heads` | `false` | 聚焦全部打捞头 | ✅ `ALL HEAD` |
+| `v_salvage_focus_left` | `false` | 聚焦左侧打捞头 | ✅ `HEAD L` |
+| `v_salvage_focus_right` | `false` | 聚焦右侧打捞头 | ✅ `HEAD R` |
+| `v_salvage_focus_fracture` | `false` | 聚焦结构碎裂模式 | ✅ `FRACTURE` |
+| `v_salvage_focus_disintegrate` | `false` | 聚焦解体回收模式 | ✅ `DISINT` |
+| `v_salvage_cycle_modifiers_focused` | `false` | 循环切换聚焦模组 | ✅ `MOD FOC` |
+| `v_salvage_cycle_modifiers_left` | `false` | 循环切换左侧模组 | ✅ `MOD L` |
+| `v_salvage_cycle_modifiers_right` | `false` | 循环切换右侧模组 | ✅ `MOD R` |
+| `v_salvage_cycle_modifiers_structural` | `false` | 循环切换结构模组 | ✅ `MOD STR` |
+| `tractor_beam_vehicle_increase_distance` | `false` | 舰载牵引光束拉远 | ✅ `TRCT +` |
+| `tractor_beam_vehicle_decrease_distance` | `false` | 舰载牵引光束拉近 | ✅ `TRCT −` |
+
+### 3.9 其余分类完整明细（实机 `actions.json` 全量核验）
+
+| 分类 | `action_name` | holdable | 中文说明 |
+|---|---|---|---|
+| `spaceship_target_hailing` | `v_target_hail` | `false` | 呼叫当前锁定目标通讯（Bridge 已登记 `target_hail`） |
+| `player` | `mobiglas` | `false` | 打开 / 关闭 mobiGlas |
+| `player` | `toggleEquipHelmet` | `false` | 穿 / 脱头盔 |
+| `player` | `toggle_flashlight` | `false` | 开关头灯 / 手电筒 |
+| `player` | `v_starmap` | `false` | 打开星图 |
+| `player` | `visor_wipe` | `false` | 擦拭面罩 |
+| `player_choice` | `pc_pit_inventory` | `false` | 打开随身物品栏（PIT Inventory） |
+| `player_input_optical_tracking` | `foip_cyclechannel` | `false` | 切换 FOIP 通道 |
+| `player_input_optical_tracking` | `foip_viewownplayer` | `true` | 按住查看自己面部/角色 |
+| `player_input_optical_tracking` | `headtrack_enabled` | `false` | 开关头部追踪 |
+| `player_input_optical_tracking` | `headtrack_recenter_device` | `false` | 重置头部追踪中心 |
+| `player_input_optical_tracking` | `hmd_recenter` | `false` | 重置 VR/HMD 视角中心 |
+| `player_input_optical_tracking` | `hmd_theater_mode_toggle` | `false` | 切换 HMD 影院模式 |
+| `player_input_optical_tracking` | `hmd_toggle` | `false` | 开关 HMD 显示 |
+| `player_emotes` (34) | `emote_agree`, `emote_angry`, `emote_atease`, `emote_attention`, `emote_blah`, `emote_bored`, `emote_bow`, `emote_burp`, `emote_cheer`, `emote_chicken`, `emote_clap`, `emote_come`, `emote_cry`, `emote_dance`, `emote_disagree`, `emote_failure`, `emote_flex`, `emote_flirt`, `emote_gasp`, `emote_gloat`, `emote_greet`, `emote_laugh`, `emote_launch`, `emote_point`, `emote_rude`, `emote_salute`, `emote_sit`, `emote_sleep`, `emote_smell`, `emote_taunt`, `emote_threaten`, `emote_wait`, `emote_wave`, `emote_whistle` | `false` | 角色表情动作（全部为 `holdable: false`） |

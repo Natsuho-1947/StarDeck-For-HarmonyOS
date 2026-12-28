@@ -397,6 +397,44 @@ class TestBridgeV2Contract(unittest.TestCase):
         self.assertEqual(len(out["weapons"]["items"]), 1)
         self.assertEqual(out["weapons"]["items"][0]["name"], "Abrade #1")
 
+    def test_mining_and_salvage_22_verified_actions(self) -> None:
+        from grpc_adapter import ACTION_CANDIDATES
+
+        expected = {
+            # Mining (6)
+            "mining_laser_type": "v_toggle_mining_laser_type",
+            "mining_consumable_1": "v_mining_use_consumable1",
+            "mining_consumable_2": "v_mining_use_consumable2",
+            "mining_consumable_3": "v_mining_use_consumable3",
+            "mining_perm_modifier": "v_mining_use_permanent_modifier",
+            "mining_jettison_volatile": "v_jettison_volatile_cargo",
+            # Salvage (16)
+            "salvage_gimbal_mode": "v_salvage_toggle_gimbal_mode",
+            "salvage_gimbal_reset": "v_salvage_reset_gimbal",
+            "salvage_spacing_inc": "v_salvage_increase_beam_spacing",
+            "salvage_spacing_dec": "v_salvage_decrease_beam_spacing",
+            "salvage_spacing_axis": "v_salvage_toggle_beam_spacing_axis",
+            "salvage_focus_all": "v_salvage_focus_all_heads",
+            "salvage_focus_left": "v_salvage_focus_left",
+            "salvage_focus_right": "v_salvage_focus_right",
+            "salvage_focus_fracture": "v_salvage_focus_fracture",
+            "salvage_focus_disintegrate": "v_salvage_focus_disintegrate",
+            "salvage_mod_focused": "v_salvage_cycle_modifiers_focused",
+            "salvage_mod_left": "v_salvage_cycle_modifiers_left",
+            "salvage_mod_right": "v_salvage_cycle_modifiers_right",
+            "salvage_mod_structural": "v_salvage_cycle_modifiers_structural",
+            "salvage_tractor_inc": "tractor_beam_vehicle_increase_distance",
+            "salvage_tractor_dec": "tractor_beam_vehicle_decrease_distance",
+        }
+        self.assertEqual(len(expected), 22)
+        for action_id, sc_name in expected.items():
+            self.assertEqual(ACTION_CANDIDATES[action_id], (sc_name,))
+            res = handle_client_command(
+                self.source,
+                {"type": "trigger_action", "reqId": f"w-{action_id}", "actionId": action_id},
+            )
+            self.assertTrue(res["ok"], f"mock action failed: {action_id}")
+
 
 if __name__ == "__main__":
     unittest.main()

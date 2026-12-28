@@ -296,7 +296,20 @@ class MockTelemetrySource:
             delta = 10.0 if action_id == "speed_limiter_up" else -10.0
             self.scm_mps = max(50.0, min(600.0, self.scm_mps + delta))
             return True, f"{int(self.scm_mps)}m/s"
-        if action_id in ("toggle_portlocks", "lock_ports", "unlock_ports", "atc_loading_area", "atc_request", "docking_request", "flight_ready", "reset_gmeter", "enter_turret_1", "enter_turret_2", "enter_turret_3"):
+        if action_id in (
+            "toggle_portlocks", "lock_ports", "unlock_ports",
+            "atc_loading_area", "atc_request", "docking_request",
+            "flight_ready", "reset_gmeter", "target_hail",
+            "enter_turret_1", "enter_turret_2", "enter_turret_3",
+            "mining_laser_type", "mining_consumable_1", "mining_consumable_2",
+            "mining_consumable_3", "mining_perm_modifier", "mining_jettison_volatile",
+            "salvage_gimbal_mode", "salvage_gimbal_reset",
+            "salvage_spacing_inc", "salvage_spacing_dec", "salvage_spacing_axis",
+            "salvage_focus_all", "salvage_focus_left", "salvage_focus_right",
+            "salvage_focus_fracture", "salvage_focus_disintegrate",
+            "salvage_mod_focused", "salvage_mod_left", "salvage_mod_right", "salvage_mod_structural",
+            "salvage_tractor_inc", "salvage_tractor_dec",
+        ):
             return True, "ok"
         if action_id == "toggle_lights":
             self.lights_on = not self.lights_on
