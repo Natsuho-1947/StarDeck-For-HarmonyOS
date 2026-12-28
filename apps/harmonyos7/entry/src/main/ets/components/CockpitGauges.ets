@@ -362,8 +362,9 @@ export struct ShieldWireframeGauge {
     const cx: number = w / 2;
     const cy: number = h / 2;
     const d: number = Math.min(w, h);
-    const r: number = d * 0.29;
     const lw: number = Math.max(5, Math.round(d * 0.052));
+    // Constrain radius by BOTH width (room for 14vp 3-digit "100") and height (room for 15vp "F 100")
+    const r: number = Math.max(24, Math.min(w * 0.25, h * 0.30));
     const outerR: number = r + lw / 2;
 
     // Outer track ring
@@ -386,8 +387,8 @@ export struct ShieldWireframeGauge {
       this.drawFaceArc(cx, cy, r, 54, 126, this.facesPct[3], lw);
     }
 
-    // Swept fighter wireframe silhouette centered inside ring (scaled to clear r=0.29*d inner wall)
-    const s: number = d / 122;
+    // Swept fighter wireframe silhouette centered inside ring (scales proportionally to inner ring)
+    const s: number = Math.max(0.45, (r - lw * 0.5) / 31);
     const ox: number = cx - 54 * s;
     const oy: number = cy - 54 * s;
     this.ctx.beginPath();
@@ -412,19 +413,19 @@ export struct ShieldWireframeGauge {
     this.ctx.lineWidth = Math.max(1.2, s * 1.1);
     this.ctx.stroke();
 
-    // F / A / P / S quadrant labels anchored tightly to outer ring edge so 3-digit "100" never clips
+    // F / A / P / S quadrant labels in crisp vp units matching FlightCard & CompassTapeGauge
     this.ctx.textAlign = 'center';
     this.ctx.textBaseline = 'middle';
     this.ctx.fillStyle = '#8AD8E8';
-    this.ctx.font = `bold ${Math.max(9, Math.round(d * 0.088))}px monospace`;
+    this.ctx.font = 'bold 15vp monospace';
     const fVal: number = this.facesPct.length > 0 ? Math.round(this.facesPct[0]) : 0;
     const aVal: number = this.facesPct.length > 1 ? Math.round(this.facesPct[1]) : fVal;
-    const vGap: number = d * 0.085;
-    this.ctx.fillText(`F ${fVal}`, cx, Math.max(10, cy - outerR - vGap));
-    this.ctx.fillText(`A ${aVal}`, cx, Math.min(h - 10, cy + outerR + vGap));
+    const vGap: number = Math.max(12, Math.min(20, (h / 2 - outerR) * 0.52));
+    this.ctx.fillText(`F ${fVal}`, cx, Math.max(12, cy - outerR - vGap));
+    this.ctx.fillText(`A ${aVal}`, cx, Math.min(h - 12, cy + outerR + vGap));
     if (this.facesPct.length >= 4) {
-      const sideGap: number = Math.max(4, d * 0.025);
-      this.ctx.font = `bold ${Math.max(8, Math.round(d * 0.078))}px monospace`;
+      const sideGap: number = Math.max(6, Math.min(10, (w / 2 - outerR) * 0.16));
+      this.ctx.font = 'bold 14vp monospace';
       this.ctx.textAlign = 'right';
       this.ctx.fillText(`${Math.round(this.facesPct[2])}`, cx - outerR - sideGap, cy);
       this.ctx.textAlign = 'left';

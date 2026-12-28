@@ -1260,20 +1260,20 @@ struct Index {
             hitFlash: this.frame.annunciators.hit === 'MAJOR_FLASHING'
           })
         }
-        .layoutWeight(1.2)
+        .layoutWeight(1.18)
         .height('100%')
         .padding(2)
         .justifyContent(FlexAlign.Center)
         .alignItems(HorizontalAlign.Center)
 
-        // Dense auxiliary defense / weapon / countermeasure / objective column
+        // Auxiliary defense / weapon / countermeasure / objective column (matched to FlightCard font sizes)
         Column({ space: 5 }) {
           Row() {
             Text(`SHLD ${Math.round(this.frame.vehicle.shields.levelPct)}%`)
-              .fontSize(15).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
+              .fontSize(19).fontWeight(FontWeight.Bold).fontColor('#D8F5FC').maxLines(1)
             Blank()
             Text(this.frame.weapons.gimbalsLocked ? 'GIMB' : 'FREE')
-              .fontSize(9.5).fontWeight(FontWeight.Bold).fontColor('#F0AD4E')
+              .fontSize(10.5).fontWeight(FontWeight.Bold).fontColor('#F0AD4E')
               .padding({ left: 5, right: 5, top: 2, bottom: 2 }).backgroundColor('#241705').border({ width: 1, color: '#8A5B14' })
           }
           .layoutWeight(1).width('100%').padding({ left: 7, right: 7 })
@@ -1281,9 +1281,9 @@ struct Index {
           .alignItems(VerticalAlign.Center)
 
           Row() {
-            Text(this.frame.weapons.presetName).fontSize(10.5).fontWeight(FontWeight.Bold).fontColor('#89C2D4')
+            Text(this.frame.weapons.presetName).fontSize(12.5).fontWeight(FontWeight.Bold).fontColor('#89C2D4').maxLines(1)
             Blank()
-            Text(`${this.frame.weapons.readyCount}/${this.frame.weapons.totalCount} RDY`).fontSize(10.5).fontWeight(FontWeight.Bold).fontColor('#5CD9A2')
+            Text(`${this.frame.weapons.readyCount}/${this.frame.weapons.totalCount} RDY`).fontSize(12.5).fontWeight(FontWeight.Bold).fontColor('#5CD9A2').maxLines(1)
           }
           .layoutWeight(1).width('100%').padding({ left: 7, right: 7 })
           .backgroundColor('#03080D').border({ width: 1, color: '#143044' })
@@ -1291,17 +1291,17 @@ struct Index {
 
           Row({ space: 5 }) {
             Row() {
-              Text('DCY').fontSize(9.5).fontColor('#A87A2A')
+              Text('DCY').fontSize(11).fontWeight(FontWeight.Medium).fontColor('#A87A2A')
               Blank()
-              Text(`${this.frame.weapons.decoyCount}`).fontSize(14).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
+              Text(`${this.frame.weapons.decoyCount}`).fontSize(20).fontWeight(FontWeight.Bold).fontColor('#D8F5FC').maxLines(1)
             }
             .layoutWeight(1).height('100%').padding({ left: 6, right: 6 }).alignItems(VerticalAlign.Center)
             .backgroundColor('#03080D').border({ width: 1, color: '#143044' })
 
             Row() {
-              Text('NSE').fontSize(9.5).fontColor('#5B8FA6')
+              Text('NSE').fontSize(11).fontWeight(FontWeight.Medium).fontColor('#5B8FA6')
               Blank()
-              Text(`${this.frame.weapons.noiseCount}`).fontSize(14).fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
+              Text(`${this.frame.weapons.noiseCount}`).fontSize(20).fontWeight(FontWeight.Bold).fontColor('#D8F5FC').maxLines(1)
             }
             .layoutWeight(1).height('100%').padding({ left: 6, right: 6 }).alignItems(VerticalAlign.Center)
             .backgroundColor('#03080D').border({ width: 1, color: '#143044' })
@@ -1309,29 +1309,29 @@ struct Index {
 
           Row({ space: 5 }) {
             Row() {
-              Text('PORT').fontSize(9).fontColor('#5B8FA6')
+              Text('PORT').fontSize(10.5).fontWeight(FontWeight.Medium).fontColor('#5B8FA6')
               Blank()
               Text(`${this.frame.vehicle.shields.facesPct.length >= 4 ? Math.round(this.frame.vehicle.shields.facesPct[2]) : Math.round(this.frame.vehicle.shields.levelPct)}%`)
-                .fontSize(12).fontWeight(FontWeight.Bold).fontColor('#BEEBF5')
+                .fontSize(16.5).fontWeight(FontWeight.Bold).fontColor('#BEEBF5').maxLines(1)
             }
-            .layoutWeight(1).height('100%').padding({ left: 6, right: 6 }).alignItems(VerticalAlign.Center)
+            .layoutWeight(1).height('100%').padding({ left: 5, right: 5 }).alignItems(VerticalAlign.Center)
             .backgroundColor('#03080D').border({ width: 1, color: '#143044' })
 
             Row() {
-              Text('STBD').fontSize(9).fontColor('#5B8FA6')
+              Text('STBD').fontSize(10.5).fontWeight(FontWeight.Medium).fontColor('#5B8FA6')
               Blank()
               Text(`${this.frame.vehicle.shields.facesPct.length >= 4 ? Math.round(this.frame.vehicle.shields.facesPct[3]) : Math.round(this.frame.vehicle.shields.levelPct)}%`)
-                .fontSize(12).fontWeight(FontWeight.Bold).fontColor('#BEEBF5')
+                .fontSize(16.5).fontWeight(FontWeight.Bold).fontColor('#BEEBF5').maxLines(1)
             }
-            .layoutWeight(1).height('100%').padding({ left: 6, right: 6 }).alignItems(VerticalAlign.Center)
+            .layoutWeight(1).height('100%').padding({ left: 5, right: 5 }).alignItems(VerticalAlign.Center)
             .backgroundColor('#03080D').border({ width: 1, color: '#143044' })
           }.layoutWeight(1).width('100%')
 
           Column({ space: 3 }) {
             Row() {
               Text(`OBJ ${this.frame.actor.contractCompleted}/${this.frame.actor.contractTotal}`)
-                .fontSize(9.5).fontColor('#7DB6CB').layoutWeight(1).maxLines(1)
-              Text(`T-${Math.round(this.frame.actor.contractEtaSec / 60)}m`).fontSize(9.5).fontColor('#E89A2C')
+                .fontSize(11).fontWeight(FontWeight.Medium).fontColor('#7DB6CB').layoutWeight(1).maxLines(1)
+              Text(`T-${Math.round(this.frame.actor.contractEtaSec / 60)}m`).fontSize(11).fontWeight(FontWeight.Medium).fontColor('#E89A2C')
             }.width('100%')
             SegmentedHudBar({
               percent: this.frame.actor.contractTotal > 0 ? (this.frame.actor.contractCompleted / this.frame.actor.contractTotal) * 100 : 0,
@@ -1341,12 +1341,12 @@ struct Index {
           .layoutWeight(1).width('100%').padding({ left: 7, right: 7 }).justifyContent(FlexAlign.Center)
           .backgroundColor('#03080D').border({ width: 1, color: '#143044' })
         }
-        .layoutWeight(0.88)
+        .layoutWeight(0.95)
         .height('100%')
       }
       .layoutWeight(1)
       .width('100%')
-      .padding(10)
+      .padding(7)
       .alignItems(VerticalAlign.Center)
     }
     .width('100%')
@@ -2029,16 +2029,16 @@ struct Index {
 
             Row({ space: 6 }) {
               Row() {
-                Text('DECOY 诱饵').fontSize(10).fontColor('#A87A2A')
+                Text('DECOY 诱饵').fontSize(11.5).fontWeight(FontWeight.Medium).fontColor('#A87A2A')
                 Blank()
-                Text(`${this.frame.weapons.decoyCount}`).fontSize(18).fontWeight(FontWeight.Bold).fontColor('#E6FAFF')
-              }.layoutWeight(1).padding({ left: 10, right: 10, top: 6, bottom: 6 }).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
+                Text(`${this.frame.weapons.decoyCount}`).fontSize(22).fontWeight(FontWeight.Bold).fontColor('#E6FAFF')
+              }.layoutWeight(1).padding({ left: 10, right: 10, top: 6, bottom: 6 }).backgroundColor('#03080D').border({ width: 1, color: '#143044' }).alignItems(VerticalAlign.Center)
 
               Row() {
-                Text('NOISE 箔条').fontSize(10).fontColor('#5B8FA6')
+                Text('NOISE 箔条').fontSize(11.5).fontWeight(FontWeight.Medium).fontColor('#5B8FA6')
                 Blank()
-                Text(`${this.frame.weapons.noiseCount}`).fontSize(18).fontWeight(FontWeight.Bold).fontColor('#E6FAFF')
-              }.layoutWeight(1).padding({ left: 10, right: 10, top: 6, bottom: 6 }).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
+                Text(`${this.frame.weapons.noiseCount}`).fontSize(22).fontWeight(FontWeight.Bold).fontColor('#E6FAFF')
+              }.layoutWeight(1).padding({ left: 10, right: 10, top: 6, bottom: 6 }).backgroundColor('#03080D').border({ width: 1, color: '#143044' }).alignItems(VerticalAlign.Center)
             }.width('100%')
           }
           .layoutWeight(1).width('100%').padding(8)
