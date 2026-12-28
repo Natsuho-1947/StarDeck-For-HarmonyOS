@@ -160,10 +160,10 @@
 | `spool_ratio` | `float` | 充能进度（`0.0–1.0`） | ✅（`SPOOL`） |
 | `calibration_ratio` | `float` | 校准进度（`0.0–1.0`） | ✅（`CALIB`） |
 | `destination` | `LocationName?` | 目标名称（**仅锁定可见命名地标时提供**；动态任务信标可能为空） | ✅（空时回退提示任务信标/未命名信标） |
-| `eta_seconds` | `float?` | 预计到达剩余秒数（**仅 `TRAVELING` 时提供；不含冷却倒计时**） | ✅（冷却时客户端自行秒表计时） |
+| `eta_seconds` | `float?` | 预计到达剩余秒数（**仅 `TRAVELING` 时提供；不含冷却倒计时**） | ✅（`COOLDOWN` 时无字段则显示 `--`） |
 | `remaining_distance_m` | `double?` | 沿航线剩余距离（米，仅 `TRAVELING` 等有效） | ✅ |
 
-> 注：官方 v1 **没有** `cooldown_seconds` 剩余冷却倒计时字段。StarDeck 在进入 `COOLDOWN` 时使用本地正计时（`COOL TIME`）辅助提示。
+> 注：官方 v1 **没有** `cooldown_seconds` 剩余冷却倒计时字段。StarDeck 不做本地猜测读秒，`COOLDOWN` 期间仅显示状态提示（若未来 CIG 在 `eta_seconds` 提供值则自动显示）。
 
 ### 2.10 武器与反制 `WeaponsFrame`
 

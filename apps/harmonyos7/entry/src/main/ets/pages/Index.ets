@@ -28,35 +28,16 @@ struct Index {
   @State lastFeedback: string = '';
   @State frame: TelemetryFrame = createDefaultFrame();
   @State flashPhase: boolean = false;
-  @State cooldownElapsedSec: number = 0;
 
   private client: TelemetryClient | null = null;
   private flashTimer: number = -1;
   private gearTimer: number = -1;
   private lastLocomotion: string = 'SEATED';
-  private cooldownStartMs: number = 0;
-
-  private syncCooldownTimer(qtState: string): void {
-    if (qtState === 'COOLDOWN') {
-      if (this.cooldownStartMs === 0) {
-        this.cooldownStartMs = Date.now();
-        this.cooldownElapsedSec = 0;
-      } else {
-        this.cooldownElapsedSec = (Date.now() - this.cooldownStartMs) / 1000;
-      }
-    } else if (this.cooldownStartMs !== 0 || this.cooldownElapsedSec !== 0) {
-      this.cooldownStartMs = 0;
-      this.cooldownElapsedSec = 0;
-    }
-  }
 
   aboutToAppear(): void {
     this.loadSavedBridgeUrl();
     this.flashTimer = setInterval(() => {
       this.flashPhase = !this.flashPhase;
-      if (this.frame.vehicle.quantum.state === 'COOLDOWN') {
-        this.syncCooldownTimer('COOLDOWN');
-      }
     }, 520);
 
     this.client = new TelemetryClient({
@@ -84,7 +65,6 @@ struct Index {
       },
       onTelemetry: (nextFrame: TelemetryFrame) => {
         this.frame = nextFrame;
-        this.syncCooldownTimer(nextFrame.vehicle.quantum.state);
         // Auto-switch between Ship MFD and ON-FOOT when player enters/leaves seat
         const loc: string = nextFrame.actor.locomotion;
         if (loc !== this.lastLocomotion) {
@@ -266,7 +246,6 @@ struct Index {
       this.lastFeedback = 'PING SENT';
     }
 
-    this.syncCooldownTimer(nextQtState);
     this.frame = {
       type: this.frame.type,
       ts: Date.now(),
@@ -971,7 +950,7 @@ struct Index {
       return 'ETA';
     }
     if (q.state === 'COOLDOWN') {
-      return q.etaSec > 0 ? 'COOL REM' : 'COOL TIME';
+      return 'STATUS';
     }
     return 'DIST';
   }
@@ -982,10 +961,7 @@ struct Index {
       return `${Math.round(q.etaSec)}s`;
     }
     if (q.state === 'COOLDOWN') {
-      if (q.etaSec > 0) {
-        return `${Math.round(q.etaSec)}s`;
-      }
-      return `${this.cooldownElapsedSec.toFixed(1)}s`;
+      return q.etaSec > 0 ? `${Math.round(q.etaSec)}s` : '--';
     }
     if (q.remainingDistanceM > 0) {
       return `${(q.remainingDistanceM / 1000000000).toFixed(1)}M km`;
