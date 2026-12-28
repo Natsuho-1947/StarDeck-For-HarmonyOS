@@ -862,12 +862,12 @@ struct Index {
       .backgroundColor('#0A1A26')
       .border({ width: { bottom: 1 }, color: '#1A3F54' })
       Column({ space: 8 }) {
-        // In-game style scrolling compass tape + upward caret & live heading readout
+        // In-game style scrolling compass tape (flattened, exact 16vp bold fonts retained)
         Column() {
           CompassTapeGauge({ headingDeg: this.frame.vehicle.flight.headingDeg })
         }
         .width('100%')
-        .height(72)
+        .height(62)
 
         // Hero Speed Arc fills its full available space in BOTH landscape and portrait
         Row({ space: 8 }) {
@@ -1431,7 +1431,7 @@ struct Index {
               }).layoutWeight(1).height('100%')
 
               CockpitButton({
-                title: 'ADV HUD',
+                title: 'ADV\nHUD',
                 subtitle: (this.frame.vehicle.masterMode === 'NAV' ? this.frame.vehicle.ifcs.advancedHudNav : this.frame.vehicle.ifcs.advancedHudScm) ? 'ON' : 'OFF',
                 active: this.frame.vehicle.masterMode === 'NAV' ? this.frame.vehicle.ifcs.advancedHudNav : this.frame.vehicle.ifcs.advancedHudScm,
                 ledMode: (this.frame.vehicle.masterMode === 'NAV' ? this.frame.vehicle.ifcs.advancedHudNav : this.frame.vehicle.ifcs.advancedHudScm) ? 'on' : 'off',
@@ -1547,11 +1547,11 @@ struct Index {
           }).layoutWeight(1).height('100%')
 
           CockpitButton({
-            title: 'CARGO', subtitle: this.isLandscape ? '货运区' : '',
+            title: 'READY', subtitle: this.isLandscape ? '起飞准备' : '',
             active: false,
             ledMode: 'off',
-            accent: '#E89A2C', titleSize: this.isLandscape ? 11.5 : 10.5, subSize: 9,
-            onPress: () => { this.handleAction('atc_loading_area'); }
+            accent: '#33C784', titleSize: this.isLandscape ? 11.5 : 10.5, subSize: 9,
+            onPress: () => { this.handleAction('flight_ready'); }
           }).layoutWeight(1).height('100%')
         }
         .layoutWeight(0.85)
@@ -1900,17 +1900,17 @@ struct Index {
           }).layoutWeight(1).height('100%')
         }.layoutWeight(1).width('100%')
 
-        // 4 real single-tap quick actions
+        // 4 real single-tap quick actions (CARGO swapped here from ControlsCard)
         Row({ space: 5 }) {
           CockpitButton({
-            title: 'READY',
-            subtitle: '起飞准备',
+            title: 'CARGO',
+            subtitle: '货运区',
             active: false,
             ledMode: 'off',
-            accent: '#33C784',
+            accent: '#E89A2C',
             titleSize: 11.5,
             subSize: 8.5,
-            onPress: () => { this.handleAction('flight_ready'); }
+            onPress: () => { this.handleAction('atc_loading_area'); }
           }).layoutWeight(1).height('100%')
 
           CockpitButton({
@@ -2129,70 +2129,54 @@ struct Index {
         .layoutWeight(1.3).width('100%').backgroundColor('#060D15').border({ width: 1, color: '#1B4358' })
 
         Column() {
-          this.PanelHeader('PORTS & IFCS / 挂点锁与飞控辅助', 'ACTION')
-          Column({ space: 6 }) {
-            Row({ space: 6 }) {
-              CockpitButton({
-                title: 'LOCK PORT', subtitle: '锁定挂点',
-                active: false, ledMode: 'off', accent: '#E89A2C',
-                titleSize: 12, subSize: 9.5,
-                onPress: () => { this.handleAction('lock_ports'); }
-              }).layoutWeight(1).height('100%')
+          this.PanelHeader('PORT & IFCS / 挂点锁与飞控辅助', 'ACTION')
+          Row({ space: 6 }) {
+            CockpitButton({
+              title: 'PORT\nLOCK', subtitle: '切换挂点锁',
+              active: false, ledMode: 'off', accent: '#E89A2C',
+              titleSize: 12, subSize: 9,
+              onPress: () => { this.handleAction('toggle_portlocks'); }
+            }).layoutWeight(1).height('100%')
 
-              CockpitButton({
-                title: 'UNLOCK', subtitle: '解锁挂点',
-                active: false, ledMode: 'off', accent: '#33C784',
-                titleSize: 12, subSize: 9.5,
-                onPress: () => { this.handleAction('unlock_ports'); }
-              }).layoutWeight(1).height('100%')
+            CockpitButton({
+              title: 'GRAV C', subtitle: this.frame.vehicle.ifcs.gravityComp ? '重力补偿 ON' : 'OFF',
+              active: this.frame.vehicle.ifcs.gravityComp,
+              ledMode: this.frame.vehicle.ifcs.gravityComp ? 'on' : 'off',
+              accent: '#2DC4E4', titleSize: 12, subSize: 9.5,
+              onPress: () => { this.handleAction('toggle_grav_comp'); }
+            }).layoutWeight(1).height('100%')
 
-              CockpitButton({
-                title: 'TOGGLE', subtitle: '切换挂点锁',
-                active: false, ledMode: 'off', accent: '#2DC4E4',
-                titleSize: 12, subSize: 9.5,
-                onPress: () => { this.handleAction('toggle_portlocks'); }
-              }).layoutWeight(1).height('100%')
-            }.layoutWeight(1).width('100%')
+            CockpitButton({
+              title: 'WIND C', subtitle: this.frame.vehicle.ifcs.windComp ? '风力补偿 ON' : 'OFF',
+              active: this.frame.vehicle.ifcs.windComp,
+              ledMode: this.frame.vehicle.ifcs.windComp ? 'on' : 'off',
+              accent: '#2DC4E4', titleSize: 12, subSize: 9.5,
+              onPress: () => { this.handleAction('toggle_wind_comp'); }
+            }).layoutWeight(1).height('100%')
 
-            Row({ space: 6 }) {
-              CockpitButton({
-                title: 'GRAV C', subtitle: this.frame.vehicle.ifcs.gravityComp ? '重力补偿 ON' : 'OFF',
-                active: this.frame.vehicle.ifcs.gravityComp,
-                ledMode: this.frame.vehicle.ifcs.gravityComp ? 'on' : 'off',
-                accent: '#2DC4E4', titleSize: 12, subSize: 9.5,
-                onPress: () => { this.handleAction('toggle_grav_comp'); }
-              }).layoutWeight(1).height('100%')
-
-              CockpitButton({
-                title: 'WIND C', subtitle: this.frame.vehicle.ifcs.windComp ? '风力补偿 ON' : 'OFF',
-                active: this.frame.vehicle.ifcs.windComp,
-                ledMode: this.frame.vehicle.ifcs.windComp ? 'on' : 'off',
-                accent: '#2DC4E4', titleSize: 12, subSize: 9.5,
-                onPress: () => { this.handleAction('toggle_wind_comp'); }
-              }).layoutWeight(1).height('100%')
-
-              CockpitButton({
-                title: 'STAB', subtitle: this.frame.vehicle.ifcs.stability ? '稳定辅助 ON' : 'OFF',
-                active: this.frame.vehicle.ifcs.stability,
-                ledMode: this.frame.vehicle.ifcs.stability ? 'on' : 'off',
-                accent: '#2DC4E4', titleSize: 12, subSize: 9.5,
-                onPress: () => { this.handleAction('toggle_stability'); }
-              }).layoutWeight(1).height('100%')
-            }.layoutWeight(1).width('100%')
+            CockpitButton({
+              title: 'STAB', subtitle: this.frame.vehicle.ifcs.stability ? '稳定辅助 ON' : 'OFF',
+              active: this.frame.vehicle.ifcs.stability,
+              ledMode: this.frame.vehicle.ifcs.stability ? 'on' : 'off',
+              accent: '#2DC4E4', titleSize: 12, subSize: 9.5,
+              onPress: () => { this.handleAction('toggle_stability'); }
+            }).layoutWeight(1).height('100%')
           }
           .layoutWeight(1).width('100%').padding(8)
         }
-        .layoutWeight(0.95).width('100%').backgroundColor('#060D15').border({ width: 1, color: '#1B4358' })
+        .layoutWeight(0.85).width('100%').backgroundColor('#060D15').border({ width: 1, color: '#1B4358' })
       }
-      .layoutWeight(5.2).height('100%')
+      .layoutWeight(5.8).height('100%')
 
-      // Right: Virtual Speed Limiter Thumb Wheel
+      // Right: Slim Virtual Speed Limiter Thumb Wheel
       Column() {
-        this.PanelHeader('LIMITER / 限速拨轮', this.frame.vehicle.ifcs.speedLimiter ? 'ON' : 'OFF')
+        this.PanelHeader('LIM', this.frame.vehicle.ifcs.speedLimiter ? 'ON' : 'OFF')
         Column({ space: 6 }) {
           SpeedLimiterWheel({
             limiterActive: this.frame.vehicle.ifcs.speedLimiter,
+            displayLimit: this.sourceName === 'grpc' ? '' : `${Math.round(this.frame.vehicle.flight.scmMps)}`,
             accent: '#2DC4E4',
+            slim: true,
             onStep: (direction: string, holdMs: number) => {
               this.handleAction(direction === 'up' ? 'speed_limiter_up' : 'speed_limiter_down', holdMs);
             }
@@ -2201,19 +2185,19 @@ struct Index {
           Column() {
             CockpitButton({
               title: 'LIM',
-              subtitle: this.frame.vehicle.ifcs.speedLimiter ? '已启用' : '已关闭',
+              subtitle: this.frame.vehicle.ifcs.speedLimiter ? 'ON' : 'OFF',
               active: this.frame.vehicle.ifcs.speedLimiter,
               ledMode: this.frame.vehicle.ifcs.speedLimiter ? 'on' : 'off',
               accent: '#2DC4E4',
-              titleSize: 13,
-              subSize: 9.5,
+              titleSize: 12,
+              subSize: 9,
               onPress: () => { this.handleAction('toggle_speed_limiter'); }
             })
-          }.width('100%').height(58)
+          }.width('100%').height(52)
         }
-        .layoutWeight(1).width('100%').padding(8)
+        .layoutWeight(1).width('100%').padding(6)
       }
-      .layoutWeight(2.3).height('100%').backgroundColor('#060D15').border({ width: 1, color: '#1B4358' })
+      .layoutWeight(1.5).height('100%').backgroundColor('#060D15').border({ width: 1, color: '#1B4358' })
     }
     .layoutWeight(1)
     .width('100%')
@@ -2470,7 +2454,7 @@ struct Index {
           })
         }
         .width('100%')
-        .height(this.isLandscape ? 38 : 32)
+        .height(this.isLandscape ? 28 : 26)
       }
 
       if (this.activePage === 'weapons') {
@@ -2482,36 +2466,72 @@ struct Index {
       } else if (this.activePage === 'foot') {
         this.FootPage()
       } else if (this.isLandscape) {
-        // 3420x2160 & 2160x1574: 3-column battle deck, hero speed & shield + mission card below QDRV
+        // 3420x2160 & 2160x1574: 3-column battle deck + slim limiter wheel on far right
         Row({ space: 6 }) {
           Column({ space: 6 }) {
-            Column() { this.FlightCard() }.layoutWeight(1.16).width('100%')
-            Column() { this.QuantumCard() }.layoutWeight(0.47).width('100%')
-            Column() { this.MissionCard() }.layoutWeight(0.37).width('100%')
-          }.layoutWeight(1.06).height('100%')
+            Column() { this.FlightCard() }.layoutWeight(1.07).width('100%')
+            Column() { this.QuantumCard() }.layoutWeight(0.57).width('100%')
+            Column() { this.MissionCard() }.layoutWeight(0.36).width('100%')
+          }.layoutWeight(1.08).height('100%')
 
           Column({ space: 6 }) {
             Column() { this.DefenseCard() }.layoutWeight(1.00).width('100%')
             Column() { this.MainPowerQuickCard() }.layoutWeight(1.00).width('100%')
           }.layoutWeight(1.02).height('100%')
 
-          Column() { this.ControlsCard() }.layoutWeight(0.92).height('100%')
+          Column() { this.ControlsCard() }.layoutWeight(0.84).height('100%')
+
+          // Far-right slim virtual speed limiter wheel with live speed/step readout
+          Column() {
+            SpeedLimiterWheel({
+              limiterActive: this.frame.vehicle.ifcs.speedLimiter,
+              displayLimit: this.sourceName === 'grpc' ? '' : `${Math.round(this.frame.vehicle.flight.scmMps)}`,
+              accent: '#2DC4E4',
+              slim: true,
+              onStep: (direction: string, holdMs: number) => {
+                this.handleAction(direction === 'up' ? 'speed_limiter_up' : 'speed_limiter_down', holdMs);
+              }
+            })
+          }
+          .width(68)
+          .height('100%')
+          .padding(4)
+          .backgroundColor('#060D15')
+          .border({ width: 1, color: '#1B4358' })
         }
         .layoutWeight(1)
         .width('100%')
       } else {
         // 2160x3420 portrait: 4-tier vertical stack with mission card directly beneath QDRV
         Column({ space: 6 }) {
-          Column() { this.FlightCard() }.layoutWeight(1.12).width('100%')
+          Column() { this.FlightCard() }.layoutWeight(1.08).width('100%')
           Row({ space: 6 }) {
             Column({ space: 6 }) {
-              Column() { this.QuantumCard() }.layoutWeight(0.56).width('100%')
-              Column() { this.MissionCard() }.layoutWeight(0.44).width('100%')
-            }.layoutWeight(0.92).height('100%')
-            Column() { this.DefenseCard() }.layoutWeight(1.08).height('100%')
-          }.layoutWeight(0.94).width('100%')
+              Column() { this.QuantumCard() }.layoutWeight(0.59).width('100%')
+              Column() { this.MissionCard() }.layoutWeight(0.41).width('100%')
+            }.layoutWeight(0.95).height('100%')
+            Column() { this.DefenseCard() }.layoutWeight(1.05).height('100%')
+          }.layoutWeight(0.96).width('100%')
           Column() { this.MainPowerQuickCard() }.layoutWeight(0.84).width('100%')
-          Column() { this.ControlsCard() }.layoutWeight(1.10).width('100%')
+          Row({ space: 6 }) {
+            Column() { this.ControlsCard() }.layoutWeight(1).height('100%')
+            Column() {
+              SpeedLimiterWheel({
+                limiterActive: this.frame.vehicle.ifcs.speedLimiter,
+                displayLimit: this.sourceName === 'grpc' ? '' : `${Math.round(this.frame.vehicle.flight.scmMps)}`,
+                accent: '#2DC4E4',
+                slim: true,
+                onStep: (direction: string, holdMs: number) => {
+                  this.handleAction(direction === 'up' ? 'speed_limiter_up' : 'speed_limiter_down', holdMs);
+                }
+              })
+            }
+            .width(66)
+            .height('100%')
+            .padding(4)
+            .backgroundColor('#060D15')
+            .border({ width: 1, color: '#1B4358' })
+          }.layoutWeight(1.12).width('100%')
         }
         .layoutWeight(1)
         .width('100%')

@@ -1,26 +1,58 @@
 @Component
 export struct SpeedLimiterWheel {
   @Prop limiterActive: boolean = false;
+  @Prop displayLimit: string = '';
   @Prop accent: string = '#2DC4E4';
+  @Prop slim: boolean = false;
   onStep: (direction: string, holdMs: number) => void = (_direction: string, _holdMs: number) => {};
 
   @State private wheelOffset: number = 0;
   @State private lastPulseDir: string = '';
+  @State private stepDelta: number = 0;
   private dragAccum: number = 0;
   private slats: number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
   private triggerStep(direction: string): void {
     this.lastPulseDir = direction;
+    this.stepDelta += direction === 'up' ? 1 : -1;
     this.wheelOffset = (this.wheelOffset + (direction === 'up' ? -10 : 10)) % 20;
     this.onStep(direction, 120);
   }
 
+  private readoutText(): string {
+    if (this.displayLimit.length > 0) {
+      return this.displayLimit;
+    }
+    if (this.stepDelta > 0) {
+      return `+${this.stepDelta}`;
+    }
+    return `${this.stepDelta}`;
+  }
+
   build() {
-    Column({ space: 4 }) {
-      Button('▲ +')
+    Column({ space: 3 }) {
+      // Live limiter speed / step readout (always visible while scrolling!)
+      Column({ space: 1 }) {
+        Text(this.displayLimit.length > 0 ? 'LIM M/S' : 'LIM STEP')
+          .fontSize(this.slim ? 8 : 9)
+          .fontWeight(FontWeight.Bold)
+          .fontColor('#5B8FA6')
+        Text(this.readoutText())
+          .fontSize(this.slim ? 14 : 17)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(this.lastPulseDir === 'up' ? '#5CD9A2' : (this.lastPulseDir === 'down' ? '#F0AD4E' : (this.limiterActive ? '#E6FAFF' : '#7D9FB0')))
+          .maxLines(1)
+      }
+      .width('100%')
+      .padding({ top: 4, bottom: 4, left: 2, right: 2 })
+      .backgroundColor('#03080D')
+      .border({ width: { top: 2, left: 1, right: 1, bottom: 1 }, color: this.limiterActive ? this.accent : '#1F4156' })
+      .alignItems(HorizontalAlign.Center)
+
+      Button(this.slim ? '▲' : '▲ +')
         .width('100%')
-        .height(34)
-        .fontSize(12)
+        .height(this.slim ? 26 : 32)
+        .fontSize(this.slim ? 11 : 12)
         .fontWeight(FontWeight.Bold)
         .fontColor('#E6FAFF')
         .backgroundColor('#0E2534')
@@ -35,14 +67,14 @@ export struct SpeedLimiterWheel {
         Column({ space: 6 }) {
           ForEach(this.slats, (idx: number) => {
             Row()
-              .width('78%')
+              .width(this.slim ? '72%' : '78%')
               .height(idx === 4 ? 4 : 3)
               .backgroundColor(
                 idx === 4
                   ? (this.limiterActive ? this.accent : '#5D859B')
                   : (Math.abs(idx - 4) <= 2 ? '#2B536A' : '#183040')
               )
-          }, (idx: number) => `slat-${idx}-${this.limiterActive ? 1 : 0}`)
+          }, (idx: number) => `slat-${idx}-${this.limiterActive ? 1 : 0}-${this.slim ? 1 : 0}`)
         }
         .width('100%')
         .alignItems(HorizontalAlign.Center)
@@ -70,7 +102,7 @@ export struct SpeedLimiterWheel {
           })
           .onActionUpdate((event: GestureEvent) => {
             const delta: number = event.offsetY - this.dragAccum;
-            if (Math.abs(delta) >= 22) {
+            if (Math.abs(delta) >= 20) {
               if (delta < 0) {
                 this.triggerStep('up');
               } else {
@@ -85,10 +117,10 @@ export struct SpeedLimiterWheel {
           })
       )
 
-      Button('▼ −')
+      Button(this.slim ? '▼' : '▼ −')
         .width('100%')
-        .height(34)
-        .fontSize(12)
+        .height(this.slim ? 26 : 32)
+        .fontSize(this.slim ? 11 : 12)
         .fontWeight(FontWeight.Bold)
         .fontColor('#E6FAFF')
         .backgroundColor('#0E2534')
@@ -98,11 +130,13 @@ export struct SpeedLimiterWheel {
           this.triggerStep('down');
         })
 
-      Text(this.lastPulseDir === 'up' ? 'LIMITER ▲' : (this.lastPulseDir === 'down' ? 'LIMITER ▼' : '上下拖动滚轮'))
-        .fontSize(9.5)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(this.limiterActive ? this.accent : '#658CA1')
-        .textAlign(TextAlign.Center)
+      if (!this.slim) {
+        Text(this.lastPulseDir === 'up' ? 'SPEED UP ▲' : (this.lastPulseDir === 'down' ? 'SPEED DN ▼' : '上下拖动滚轮'))
+          .fontSize(9)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(this.limiterActive ? this.accent : '#658CA1')
+          .textAlign(TextAlign.Center)
+      }
     }
     .width('100%')
     .height('100%')
@@ -136,25 +170,25 @@ export struct OperatorModeDial {
   build() {
     Row({ space: 4 }) {
       ForEach(OPERATOR_MODES, (item: ModeEntry) => {
-        Column({ space: 1 }) {
+        Row({ space: this.compact ? 0 : 4 }) {
           Row()
-            .width('60%')
-            .height(2.5)
+            .width(3)
+            .height('60%')
             .backgroundColor(this.currentMode === item.opKey ? item.accent : '#1A2B36')
           Text(item.code)
-            .fontSize(this.compact ? 10.5 : 12)
+            .fontSize(this.compact ? 10 : 11)
             .fontWeight(FontWeight.Bold)
             .fontColor(this.currentMode === item.opKey ? '#FFFFFF' : '#7D9FB0')
           if (!this.compact) {
             Text(item.label)
-              .fontSize(9)
+              .fontSize(9.5)
               .fontColor(this.currentMode === item.opKey ? item.accent : '#567585')
           }
         }
         .layoutWeight(1)
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .alignItems(HorizontalAlign.Center)
+        .alignItems(VerticalAlign.Center)
         .backgroundColor(this.currentMode === item.opKey ? '#112A3A' : '#050C13')
         .border({
           width: 1,

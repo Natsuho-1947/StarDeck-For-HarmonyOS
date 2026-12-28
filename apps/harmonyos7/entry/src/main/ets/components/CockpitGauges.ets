@@ -47,8 +47,8 @@ export struct CompassTapeGauge {
 
     const hdg: number = this.normDeg(this.headingDeg);
     const cx: number = w / 2;
-    const rulerTop: number = 2;
-    const rulerBottom: number = Math.round(h * 0.56);
+    const rulerTop: number = 1;
+    const rulerBottom: number = Math.round(h * 0.54);
     const spanDeg: number = 84; // ±42° visible window for crisp, large arm's-length labels
     const pxPerDeg: number = w / spanDeg;
 
@@ -87,10 +87,10 @@ export struct CompassTapeGauge {
       const isMajor30: boolean = deg % 30 === 0 && !isCardinal;
       const isTen: boolean = deg % 10 === 0;
 
-      const tickH: number = isCardinal ? 13 : (isMajor30 || isIntercardinal ? 10 : (isTen ? 7.5 : 4.5));
+      const tickH: number = isCardinal ? 9 : (isMajor30 || isIntercardinal ? 7 : (isTen ? 5 : 3));
       this.ctx.globalAlpha = fade;
       this.ctx.strokeStyle = isCardinal ? '#7CE5F7' : (isMajor30 || isIntercardinal ? '#2DC4E4' : '#4C7B91');
-      this.ctx.lineWidth = isCardinal ? 2.2 : 1.2;
+      this.ctx.lineWidth = isCardinal ? 2.0 : 1.1;
       this.ctx.beginPath();
       this.ctx.moveTo(x, rulerBottom);
       this.ctx.lineTo(x, rulerBottom - tickH);
@@ -99,7 +99,7 @@ export struct CompassTapeGauge {
       if (isCardinal || isMajor30 || isIntercardinal) {
         this.ctx.fillStyle = isCardinal ? '#E6FAFF' : (isIntercardinal ? '#9BE0F0' : '#85BFD4');
         this.ctx.font = `bold ${isCardinal ? 16 : 13}vp monospace`;
-        this.ctx.fillText(this.formatTickLabel(deg), x, rulerTop + 3);
+        this.ctx.fillText(this.formatTickLabel(deg), x, rulerTop + 2);
       }
     }
 
@@ -109,24 +109,24 @@ export struct CompassTapeGauge {
     this.ctx.strokeStyle = '#2DC4E4';
     this.ctx.lineWidth = 2;
     this.ctx.beginPath();
-    this.ctx.moveTo(cx, rulerBottom - 13);
+    this.ctx.moveTo(cx, rulerBottom - 9);
     this.ctx.lineTo(cx, rulerBottom + 1);
     this.ctx.stroke();
 
     // Upward pointer caret (▲) directly beneath center mark
-    const arrowTipY: number = rulerBottom + 2;
-    const arrowBaseY: number = arrowTipY + 7;
+    const arrowTipY: number = rulerBottom + 1;
+    const arrowBaseY: number = arrowTipY + 5;
     this.ctx.fillStyle = '#2DC4E4';
     this.ctx.beginPath();
     this.ctx.moveTo(cx, arrowTipY);
-    this.ctx.lineTo(cx - 7, arrowBaseY);
-    this.ctx.lineTo(cx + 7, arrowBaseY);
+    this.ctx.lineTo(cx - 6, arrowBaseY);
+    this.ctx.lineTo(cx + 6, arrowBaseY);
     this.ctx.closePath();
     this.ctx.fill();
 
-    // Live boxed heading readout directly below arrow (use vp unit for high-DPI FoldS parity with Text.fontSize)
+    // Live boxed heading readout directly below arrow (kept at crisp 16vp bold)
     const boxW: number = 78;
-    const boxH: number = Math.max(22, h - arrowBaseY - 2);
+    const boxH: number = Math.max(20, h - arrowBaseY - 2);
     const boxX: number = cx - boxW / 2;
     const boxY: number = arrowBaseY + 1;
     this.ctx.fillStyle = '#071B27';
@@ -362,7 +362,7 @@ export struct ShieldWireframeGauge {
     const cx: number = w / 2;
     const cy: number = h / 2;
     const d: number = Math.min(w, h);
-    const r: number = d * 0.36;
+    const r: number = d * 0.33;
     const lw: number = Math.max(5, Math.round(d * 0.052));
 
     // Outer track ring
@@ -418,12 +418,12 @@ export struct ShieldWireframeGauge {
     this.ctx.font = `bold ${Math.max(9, Math.round(d * 0.088))}px monospace`;
     const fVal: number = this.facesPct.length > 0 ? Math.round(this.facesPct[0]) : 0;
     const aVal: number = this.facesPct.length > 1 ? Math.round(this.facesPct[1]) : fVal;
-    this.ctx.fillText(`F ${fVal}`, cx, cy - r - d * 0.09);
-    this.ctx.fillText(`A ${aVal}`, cx, cy + r + d * 0.09);
+    this.ctx.fillText(`F ${fVal}`, cx, cy - r - d * 0.115);
+    this.ctx.fillText(`A ${aVal}`, cx, cy + r + d * 0.115);
     if (this.facesPct.length >= 4) {
       this.ctx.font = `bold ${Math.max(8, Math.round(d * 0.078))}px monospace`;
-      this.ctx.fillText(`${Math.round(this.facesPct[2])}`, cx - r - d * 0.095, cy);
-      this.ctx.fillText(`${Math.round(this.facesPct[3])}`, cx + r + d * 0.095, cy);
+      this.ctx.fillText(`${Math.round(this.facesPct[2])}`, cx - r - d * 0.145, cy);
+      this.ctx.fillText(`${Math.round(this.facesPct[3])}`, cx + r + d * 0.145, cy);
     }
   }
 
