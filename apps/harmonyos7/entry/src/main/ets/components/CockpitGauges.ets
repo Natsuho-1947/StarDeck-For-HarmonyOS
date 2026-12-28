@@ -365,7 +365,7 @@ export struct ShieldWireframeGauge {
     const lw: number = Math.max(6, Math.round(d * 0.056));
     // Maximize ring size while reserving exact vp room for 14vp "100" (sides) & 15vp "F 100" (top/bottom)
     const maxRByW: number = w / 2 - 34 - lw / 2;
-    const maxRByH: number = h / 2 - 24 - lw / 2;
+    const maxRByH: number = h / 2 - 22 - lw / 2;
     const r: number = Math.max(26, Math.min(maxRByW, maxRByH));
     const outerR: number = r + lw / 2;
 
@@ -422,7 +422,7 @@ export struct ShieldWireframeGauge {
     this.ctx.font = 'bold 15vp monospace';
     const fVal: number = this.facesPct.length > 0 ? Math.round(this.facesPct[0]) : 0;
     const aVal: number = this.facesPct.length > 1 ? Math.round(this.facesPct[1]) : fVal;
-    const vGap: number = Math.max(10, (h / 2 - outerR) / 2);
+    const vGap: number = 11;
     this.ctx.fillText(`F ${fVal}`, cx, Math.max(10, cy - outerR - vGap));
     this.ctx.fillText(`A ${aVal}`, cx, Math.min(h - 10, cy + outerR + vGap));
     if (this.facesPct.length >= 4) {
