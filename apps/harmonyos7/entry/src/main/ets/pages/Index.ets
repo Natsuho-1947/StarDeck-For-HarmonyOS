@@ -1125,20 +1125,20 @@ struct Index {
           Text(`${Math.round(this.frame.vehicle.quantum.calibrationPct)}%`).width(34).fontSize(10.5).fontWeight(FontWeight.Bold).textAlign(TextAlign.End).fontColor('#F0AD4E')
         }.width('100%')
 
-        Row({ space: 5 }) {
-          Text('LOC').fontSize(9).fontWeight(FontWeight.Bold).fontColor('#5B8FA6')
+        Row({ space: 7 }) {
+          Text('LOC').fontSize(10.5).fontWeight(FontWeight.Bold).fontColor('#2DC4E4')
           Text(this.frame.actor.locationPath.length > 0 ? this.frame.actor.locationPath : '区域未知')
-            .fontSize(10.5)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(this.frame.actor.locationPath.length > 0 ? '#BEEBF5' : '#6A8391')
+            .fontSize(13.5)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(this.frame.actor.locationPath.length > 0 ? '#E6FAFF' : '#7D9FB0')
             .layoutWeight(1)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
         .width('100%')
-        .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+        .padding({ left: 8, right: 8, top: 5, bottom: 5 })
         .backgroundColor('#03080D')
-        .border({ width: 1, color: '#143044' })
+        .border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
       }
       .layoutWeight(1)
       .width('100%')
@@ -1548,9 +1548,9 @@ struct Index {
 
           CockpitButton({
             title: 'READY', subtitle: this.isLandscape ? '起飞准备' : '',
-            active: false,
-            ledMode: 'off',
-            accent: '#33C784', titleSize: this.isLandscape ? 11.5 : 10.5, subSize: 9,
+            active: true,
+            ledMode: 'on',
+            accent: '#DF3E47', titleSize: this.isLandscape ? 11.5 : 10.5, subSize: 9,
             onPress: () => { this.handleAction('flight_ready'); }
           }).layoutWeight(1).height('100%')
         }
@@ -2166,38 +2166,7 @@ struct Index {
         }
         .layoutWeight(0.85).width('100%').backgroundColor('#060D15').border({ width: 1, color: '#1B4358' })
       }
-      .layoutWeight(5.8).height('100%')
-
-      // Right: Slim Virtual Speed Limiter Thumb Wheel
-      Column() {
-        this.PanelHeader('LIM', this.frame.vehicle.ifcs.speedLimiter ? 'ON' : 'OFF')
-        Column({ space: 6 }) {
-          SpeedLimiterWheel({
-            limiterActive: this.frame.vehicle.ifcs.speedLimiter,
-            displayLimit: this.sourceName === 'grpc' ? '' : `${Math.round(this.frame.vehicle.flight.scmMps)}`,
-            accent: '#2DC4E4',
-            slim: true,
-            onStep: (direction: string, holdMs: number) => {
-              this.handleAction(direction === 'up' ? 'speed_limiter_up' : 'speed_limiter_down', holdMs);
-            }
-          }).layoutWeight(1).width('100%')
-
-          Column() {
-            CockpitButton({
-              title: 'LIM',
-              subtitle: this.frame.vehicle.ifcs.speedLimiter ? 'ON' : 'OFF',
-              active: this.frame.vehicle.ifcs.speedLimiter,
-              ledMode: this.frame.vehicle.ifcs.speedLimiter ? 'on' : 'off',
-              accent: '#2DC4E4',
-              titleSize: 12,
-              subSize: 9,
-              onPress: () => { this.handleAction('toggle_speed_limiter'); }
-            })
-          }.width('100%').height(52)
-        }
-        .layoutWeight(1).width('100%').padding(6)
-      }
-      .layoutWeight(1.5).height('100%').backgroundColor('#060D15').border({ width: 1, color: '#1B4358' })
+      .layoutWeight(5.4).height('100%')
     }
     .layoutWeight(1)
     .width('100%')
@@ -2402,35 +2371,35 @@ struct Index {
   BottomNavBar() {
     Row({ space: 5 }) {
       Button('// MFD')
-        .layoutWeight(1).height(46).fontSize(13).fontWeight(FontWeight.Bold).letterSpacing(1.1).borderRadius(0)
+        .layoutWeight(1).height(34).fontSize(12).fontWeight(FontWeight.Bold).letterSpacing(1.0).borderRadius(0)
         .fontColor(this.activePage === 'mfd' ? '#E2F8FD' : '#779BAE')
         .backgroundColor(this.activePage === 'mfd' ? '#103447' : '#060D15')
         .border({ width: { top: this.activePage === 'mfd' ? 2.5 : 1, left: 1, right: 1, bottom: 1 }, color: this.activePage === 'mfd' ? '#2DC4E4' : '#1A3B4E' })
         .onClick(() => { this.activePage = 'mfd'; })
 
       Button('// 武器·炮塔')
-        .layoutWeight(1).height(46).fontSize(12.5).fontWeight(FontWeight.Bold).letterSpacing(0.8).borderRadius(0)
+        .layoutWeight(1).height(34).fontSize(11.5).fontWeight(FontWeight.Bold).letterSpacing(0.6).borderRadius(0)
         .fontColor(this.activePage === 'weapons' ? '#E2F8FD' : '#779BAE')
         .backgroundColor(this.activePage === 'weapons' ? '#103447' : '#060D15')
         .border({ width: { top: this.activePage === 'weapons' ? 2.5 : 1, left: 1, right: 1, bottom: 1 }, color: this.activePage === 'weapons' ? '#2DC4E4' : '#1A3B4E' })
         .onClick(() => { this.activePage = 'weapons'; })
 
       Button('// 电力')
-        .layoutWeight(1).height(46).fontSize(13).fontWeight(FontWeight.Bold).letterSpacing(1.0).borderRadius(0)
+        .layoutWeight(1).height(34).fontSize(12).fontWeight(FontWeight.Bold).letterSpacing(0.8).borderRadius(0)
         .fontColor(this.activePage === 'power' ? '#E2F8FD' : '#779BAE')
         .backgroundColor(this.activePage === 'power' ? '#103447' : '#060D15')
         .border({ width: { top: this.activePage === 'power' ? 2.5 : 1, left: 1, right: 1, bottom: 1 }, color: this.activePage === 'power' ? '#2DC4E4' : '#1A3B4E' })
         .onClick(() => { this.activePage = 'power'; })
 
       Button('// 工作')
-        .layoutWeight(1).height(46).fontSize(13).fontWeight(FontWeight.Bold).letterSpacing(1.0).borderRadius(0)
+        .layoutWeight(1).height(34).fontSize(12).fontWeight(FontWeight.Bold).letterSpacing(0.8).borderRadius(0)
         .fontColor(this.activePage === 'work' ? '#FFE5C4' : '#B58555')
         .backgroundColor(this.activePage === 'work' ? '#3B220B' : '#120B05')
         .border({ width: { top: this.activePage === 'work' ? 2.5 : 1, left: 1, right: 1, bottom: 1 }, color: this.activePage === 'work' ? '#FF9429' : '#5A3410' })
         .onClick(() => { this.activePage = 'work'; })
 
       Button('// 徒步')
-        .layoutWeight(1).height(46).fontSize(13).fontWeight(FontWeight.Bold).letterSpacing(1.0).borderRadius(0)
+        .layoutWeight(1).height(34).fontSize(12).fontWeight(FontWeight.Bold).letterSpacing(0.8).borderRadius(0)
         .fontColor(this.activePage === 'foot' ? '#E2F8FD' : '#779BAE')
         .backgroundColor(this.activePage === 'foot' ? '#103447' : '#060D15')
         .border({ width: { top: this.activePage === 'foot' ? 2.5 : 1, left: 1, right: 1, bottom: 1 }, color: this.activePage === 'foot' ? '#2DC4E4' : '#1A3B4E' })
@@ -2469,8 +2438,8 @@ struct Index {
         // 3420x2160 & 2160x1574: 3-column battle deck + slim limiter wheel on far right
         Row({ space: 6 }) {
           Column({ space: 6 }) {
-            Column() { this.FlightCard() }.layoutWeight(1.07).width('100%')
-            Column() { this.QuantumCard() }.layoutWeight(0.57).width('100%')
+            Column() { this.FlightCard() }.layoutWeight(1.05).width('100%')
+            Column() { this.QuantumCard() }.layoutWeight(0.59).width('100%')
             Column() { this.MissionCard() }.layoutWeight(0.36).width('100%')
           }.layoutWeight(1.08).height('100%')
 
@@ -2507,8 +2476,8 @@ struct Index {
           Column() { this.FlightCard() }.layoutWeight(1.08).width('100%')
           Row({ space: 6 }) {
             Column({ space: 6 }) {
-              Column() { this.QuantumCard() }.layoutWeight(0.59).width('100%')
-              Column() { this.MissionCard() }.layoutWeight(0.41).width('100%')
+              Column() { this.QuantumCard() }.layoutWeight(0.61).width('100%')
+              Column() { this.MissionCard() }.layoutWeight(0.39).width('100%')
             }.layoutWeight(0.95).height('100%')
             Column() { this.DefenseCard() }.layoutWeight(1.05).height('100%')
           }.layoutWeight(0.96).width('100%')

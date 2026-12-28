@@ -79,6 +79,9 @@ export struct CockpitButton {
       if (this.accent === '#E89A2C') {
         return '#241807';
       }
+      if (this.accent === '#DF3E47') {
+        return '#2C1014';
+      }
       return '#0C2433';
     }
     // Keep inactive keycaps clearly legible (never murky/broken dark!)
@@ -135,7 +138,9 @@ export struct CockpitButton {
                     ? '#F6BC66'
                     : (this.resolvedLedMode() === 'alert'
                       ? '#FF8A91'
-                      : (this.resolvedLedMode() === 'on' ? this.accent : '#6E8D9E'))
+                      : (this.resolvedLedMode() === 'on'
+                        ? (this.accent === '#DF3E47' ? '#FF7B83' : this.accent)
+                        : '#6E8D9E'))
               )
               .maxLines(1)
           }
@@ -175,8 +180,8 @@ export struct CockpitButton {
         },
         color: {
           top: this.pressed ? '#050A0F' : this.borderAccent(),
-          left: this.resolvedLedMode() !== 'off' ? '#24526B' : '#1B3040',
-          right: this.resolvedLedMode() !== 'off' ? '#24526B' : '#1B3040',
+          left: this.resolvedLedMode() !== 'off' ? (this.accent === '#DF3E47' ? '#6B2830' : '#24526B') : '#1B3040',
+          right: this.resolvedLedMode() !== 'off' ? (this.accent === '#DF3E47' ? '#6B2830' : '#24526B') : '#1B3040',
           bottom: this.pressed ? '#04080C' : '#03060A'
         }
       })
