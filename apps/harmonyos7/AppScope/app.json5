@@ -1,6 +1,6 @@
 {
   "app": {
-    "bundleName": "com.stardeck.harmonyos",
+    "bundleName": "com.stardeck.sdoh",
     "vendor": "stardeck-community",
     "versionCode": 1000000,
     "versionName": "0.1.0",
