@@ -6,9 +6,15 @@ export struct SpeedLimiterWheel {
   onStep: (direction: string, holdMs: number) => void = (_direction: string, _holdMs: number) => {};
 
   @State private pulseDir: string = ''; // '' | 'up' | 'down'
+  @State private pulseBoost: boolean = false;
   private wheelPhase: number = 0;
   private lastDragY: number = 0;
+  private lastDragMs: number = 0;
+  private lastSendMs: number = 0;
+  private smoothSpeedVpS: number = 0;
   private stepAccum: number = 0;
+  private pendingSteps: number = 0;
+  private pendingDir: string = '';
   private pulseTimer: number = -1;
   private canvasSettings: RenderingContextSettings = new RenderingContextSettings(true);
   private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.canvasSettings);
@@ -16,8 +22,8 @@ export struct SpeedLimiterWheel {
   private canvasH: number = 0;
 
   private readonly pitchVp: number = 9;
-  private readonly stepVp: number = 10;
-  private readonly pulseHoldMs: number = 45;
+  private readonly stepVp: number = 12;
+  private readonly clickHoldMs: number = 100;
 
   aboutToDisappear(): void {
     if (this.pulseTimer !== -1) {
@@ -26,25 +32,57 @@ export struct SpeedLimiterWheel {
     }
   }
 
-  private flashDirection(direction: string): void {
+  private flashDirection(direction: string, boosted: boolean): void {
     this.pulseDir = direction;
+    this.pulseBoost = boosted;
     if (this.pulseTimer !== -1) {
       clearTimeout(this.pulseTimer);
     }
     this.pulseTimer = setTimeout(() => {
       this.pulseDir = '';
+      this.pulseBoost = false;
       this.pulseTimer = -1;
-    }, 180);
+    }, boosted ? 220 : 160);
   }
 
-  private triggerStep(direction: string, advanceWheel: boolean): void {
+  private triggerStep(direction: string, advanceWheel: boolean, holdMs: number, boosted: boolean): void {
     if (advanceWheel) {
       // Advance continuously without resetting or rebounding
       this.wheelPhase += direction === 'up' ? -this.pitchVp : this.pitchVp;
       this.redraw();
     }
-    this.flashDirection(direction);
-    this.onStep(direction, this.pulseHoldMs);
+    this.flashDirection(direction, boosted);
+    this.onStep(direction, Math.max(40, Math.min(650, Math.round(holdMs))));
+  }
+
+  private flushPendingDrag(force: boolean): void {
+    if (this.pendingSteps <= 0 || this.pendingDir.length === 0) {
+      return;
+    }
+    const nowMs: number = Date.now();
+    const speed: number = this.smoothSpeedVpS;
+    // Velocity-based acceleration curve: slow = fine tweak, fast flick = large jump
+    let baseHoldMs: number = 60;
+    let minGapMs: number = 90;
+    let boosted: boolean = false;
+    if (speed >= 360) {
+      baseHoldMs = 260;
+      minGapMs = 120;
+      boosted = true;
+    } else if (speed >= 160) {
+      baseHoldMs = 140;
+      minGapMs = 105;
+      boosted = false;
+    }
+    if (!force && (nowMs - this.lastSendMs) < minGapMs) {
+      return;
+    }
+    const combinedHoldMs: number = Math.min(650, baseHoldMs * Math.min(this.pendingSteps, 3));
+    const dir: string = this.pendingDir;
+    this.pendingSteps = 0;
+    this.pendingDir = '';
+    this.lastSendMs = nowMs;
+    this.triggerStep(dir, false, combinedHoldMs, boosted);
   }
 
   private redraw(): void {
@@ -133,11 +171,11 @@ export struct SpeedLimiterWheel {
         .fontSize(this.slim ? 11.5 : 12.5)
         .fontWeight(FontWeight.Bold)
         .fontColor(this.pulseDir === 'up' ? '#041016' : '#E6FAFF')
-        .backgroundColor(this.pulseDir === 'up' ? '#5CD9A2' : '#0E2534')
+        .backgroundColor(this.pulseDir === 'up' ? (this.pulseBoost ? '#8DF5C3' : '#5CD9A2') : '#0E2534')
         .borderRadius(0)
-        .border({ width: 1, color: this.pulseDir === 'up' ? '#5CD9A2' : (this.limiterActive ? this.accent : '#21445A') })
+        .border({ width: 1, color: this.pulseDir === 'up' ? (this.pulseBoost ? '#C4FCE0' : '#5CD9A2') : (this.limiterActive ? this.accent : '#21445A') })
         .onClick(() => {
-          this.triggerStep('up', true);
+          this.triggerStep('up', true, this.clickHoldMs, false);
         })
 
       // Continuous non-rebounding cylindrical thumb roller
@@ -160,28 +198,48 @@ export struct SpeedLimiterWheel {
           PanGesture({ direction: PanDirection.Vertical, distance: 2 })
             .onActionStart(() => {
               this.lastDragY = 0;
+              this.lastDragMs = Date.now();
+              this.smoothSpeedVpS = 0;
               this.stepAccum = 0;
+              this.pendingSteps = 0;
+              this.pendingDir = '';
             })
             .onActionUpdate((event: GestureEvent) => {
+              const nowMs: number = Date.now();
               const dy: number = event.offsetY - this.lastDragY;
+              const dtSec: number = Math.max(0.012, (nowMs - this.lastDragMs) / 1000);
               this.lastDragY = event.offsetY;
+              this.lastDragMs = nowMs;
+
+              // Smoothed instantaneous drag speed in vp/sec
+              const rawSpeed: number = Math.abs(dy) / dtSec;
+              this.smoothSpeedVpS = this.smoothSpeedVpS === 0 ? rawSpeed : (this.smoothSpeedVpS * 0.6 + rawSpeed * 0.4);
+
               // Direct 1:1 roller movement; stays wherever released (no rebound!)
               this.wheelPhase += dy;
               this.stepAccum += dy;
               this.redraw();
+
               while (Math.abs(this.stepAccum) >= this.stepVp) {
+                const dir: string = this.stepAccum < 0 ? 'up' : 'down';
                 if (this.stepAccum < 0) {
                   this.stepAccum += this.stepVp;
-                  this.triggerStep('up', false);
                 } else {
                   this.stepAccum -= this.stepVp;
-                  this.triggerStep('down', false);
                 }
+                if (this.pendingDir.length > 0 && this.pendingDir !== dir) {
+                  this.flushPendingDrag(true);
+                }
+                this.pendingDir = dir;
+                this.pendingSteps += 1;
               }
+              this.flushPendingDrag(false);
             })
             .onActionEnd(() => {
+              this.flushPendingDrag(true);
               this.lastDragY = 0;
               this.stepAccum = 0;
+              this.smoothSpeedVpS = 0;
             })
         )
 
@@ -191,11 +249,11 @@ export struct SpeedLimiterWheel {
         .fontSize(this.slim ? 11.5 : 12.5)
         .fontWeight(FontWeight.Bold)
         .fontColor(this.pulseDir === 'down' ? '#160E02' : '#E6FAFF')
-        .backgroundColor(this.pulseDir === 'down' ? '#F0AD4E' : '#0E2534')
+        .backgroundColor(this.pulseDir === 'down' ? (this.pulseBoost ? '#FFD166' : '#F0AD4E') : '#0E2534')
         .borderRadius(0)
-        .border({ width: 1, color: this.pulseDir === 'down' ? '#F0AD4E' : (this.limiterActive ? this.accent : '#21445A') })
+        .border({ width: 1, color: this.pulseDir === 'down' ? (this.pulseBoost ? '#FFE6A3' : '#F0AD4E') : (this.limiterActive ? this.accent : '#21445A') })
         .onClick(() => {
-          this.triggerStep('down', true);
+          this.triggerStep('down', true, this.clickHoldMs, false);
         })
     }
     .width('100%')
