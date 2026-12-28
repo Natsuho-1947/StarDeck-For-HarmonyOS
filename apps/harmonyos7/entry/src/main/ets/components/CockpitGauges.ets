@@ -416,15 +416,15 @@ export struct ShieldWireframeGauge {
     this.ctx.textAlign = 'center';
     this.ctx.textBaseline = 'middle';
     this.ctx.fillStyle = '#8AD8E8';
-    this.ctx.font = `bold ${Math.max(9, Math.round(d * 0.084))}px monospace`;
+    this.ctx.font = `bold ${Math.max(9, Math.round(d * 0.088))}px monospace`;
     const fVal: number = this.facesPct.length > 0 ? Math.round(this.facesPct[0]) : 0;
     const aVal: number = this.facesPct.length > 1 ? Math.round(this.facesPct[1]) : fVal;
     const vGap: number = d * 0.085;
     this.ctx.fillText(`F ${fVal}`, cx, Math.max(10, cy - outerR - vGap));
     this.ctx.fillText(`A ${aVal}`, cx, Math.min(h - 10, cy + outerR + vGap));
     if (this.facesPct.length >= 4) {
-      const sideGap: number = Math.max(5, d * 0.032);
-      this.ctx.font = `bold ${Math.max(8, Math.round(d * 0.072))}px monospace`;
+      const sideGap: number = Math.max(4, d * 0.025);
+      this.ctx.font = `bold ${Math.max(8, Math.round(d * 0.078))}px monospace`;
       this.ctx.textAlign = 'right';
       this.ctx.fillText(`${Math.round(this.facesPct[2])}`, cx - outerR - sideGap, cy);
       this.ctx.textAlign = 'left';
