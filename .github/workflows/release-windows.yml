@@ -1,0 +1,89 @@
+name: Build & Release Windows Bridge
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: bridge
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: bridge/requirements.txt
+
+      - name: Install dependencies & PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+
+      - name: Run bridge unit tests
+        working-directory: .
+        run: python -m unittest bridge/tests/test_bridge.py -v
+
+      - name: Download official Star Citizen telemetry protos
+        run: |
+          $protoSrc = "proto\sc\game\telemetry\v1"
+          $protoOut = "proto\generated"
+          New-Item -ItemType Directory -Force -Path $protoSrc, $protoOut | Out-Null
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/cig-oss/starcitizen-sdk/main/crates/sc-telemetry-proto/proto/sc/game/telemetry/v1/api.proto" -OutFile "$protoSrc\api.proto"
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/cig-oss/starcitizen-sdk/main/crates/sc-telemetry-proto/proto/sc/game/telemetry/v1/types.proto" -OutFile "$protoSrc\types.proto"
+
+      - name: Compile gRPC Python stubs
+        run: |
+          python -m grpc_tools.protoc -I proto --python_out=proto\generated --grpc_python_out=proto\generated proto\sc\game\telemetry\v1\types.proto proto\sc\game\telemetry\v1\api.proto
+
+      - name: Build single-file GUI executable
+        run: |
+          python -m PyInstaller --noconfirm --onefile --noconsole `
+            --name stardeck-bridge `
+            --icon "gui\stardeck.ico" `
+            --paths . `
+            --paths proto\generated `
+            --add-data "gui;gui" `
+            --hidden-import sc.game.telemetry.v1.api_pb2 `
+            --hidden-import sc.game.telemetry.v1.api_pb2_grpc `
+            --hidden-import sc.game.telemetry.v1.types_pb2 `
+            --hidden-import keyring.backends.Windows `
+            --hidden-import pystray._win32 `
+            gui_app.py
+
+      - name: Generate SHA-256 checksum
+        run: |
+          $hash = (Get-FileHash -Path "dist\stardeck-bridge.exe" -Algorithm SHA256).Hash.ToLower()
+          "$hash  stardeck-bridge.exe" | Out-File -FilePath "dist\SHA256SUMS.txt" -Encoding ascii
+          Get-Content "dist\SHA256SUMS.txt"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: stardeck-bridge-windows
+          path: |
+            bridge/dist/stardeck-bridge.exe
+            bridge/dist/SHA256SUMS.txt
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            bridge/dist/stardeck-bridge.exe
+            bridge/dist/SHA256SUMS.txt
