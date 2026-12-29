@@ -38,6 +38,8 @@ struct Index {
   @State privacyAccepted: boolean = false;
   @StorageProp('safeTopVp') safeTopVp: number = 0;
   @StorageProp('safeBottomVp') safeBottomVp: number = 0;
+  @StorageProp('titleBtnRightVp') titleBtnRightVp: number = 0;
+  @StorageProp('titleBtnBottomVp') titleBtnBottomVp: number = 0;
 
   private client: TelemetryClient | null = null;
   private flashTimer: number = -1;
@@ -697,6 +699,8 @@ struct Index {
             .fontColor('#D8F5FC')
             .letterSpacing(1.2)
             .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .flexShrink(1)
         }
 
         Blank()
@@ -768,8 +772,19 @@ struct Index {
             }
             this.showSettings = !this.showSettings;
           })
+
+        if (this.titleBtnRightVp > 0) {
+          // Leave room for native min/max/close buttons (parent Column has right: 8vp, Row has space: 8vp)
+          Row().width(Math.max(0, this.titleBtnRightVp - 8))
+        }
       }
       .width('100%')
+      .constraintSize({
+        minHeight: this.titleBtnBottomVp > 0
+          ? Math.max(24, this.titleBtnBottomVp - Math.max(8, this.safeTopVp))
+          : 0
+      })
+      .alignItems(VerticalAlign.Center)
 
       if (this.activePage !== 'foot') {
         Row({ space: 4 }) {

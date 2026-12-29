@@ -29,6 +29,26 @@ export default class EntryAbility extends UIAbility {
     }
   }
 
+  private updateTitleButtonArea(win: window.Window, providedRect?: window.TitleButtonRect): void {
+    try {
+      // TitleButtonRect fields (right, top, width, height) are already in vp
+      const rect: window.TitleButtonRect = providedRect ?? win.getTitleButtonRect();
+      hilog.info(DOMAIN, TAG, 'TitleButtonRect: right=%{public}d top=%{public}d width=%{public}d height=%{public}d',
+        rect.right, rect.top, rect.width, rect.height);
+      const rightOffsetVp: number = rect.right > 0 ? rect.right : 0;
+      const topOffsetVp: number = rect.top > 0 ? rect.top : 0;
+      const hasButtons: boolean = rect.width > 0 && rect.height > 0;
+      const rightReserveVp: number = hasButtons ? Math.round(rightOffsetVp + rect.width) : 0;
+      const bottomReserveVp: number = hasButtons ? Math.round(topOffsetVp + rect.height) : 0;
+      AppStorage.setOrCreate('titleBtnRightVp', rightReserveVp);
+      AppStorage.setOrCreate('titleBtnBottomVp', bottomReserveVp);
+    } catch (err) {
+      AppStorage.setOrCreate('titleBtnRightVp', 0);
+      AppStorage.setOrCreate('titleBtnBottomVp', 0);
+      hilog.warn(DOMAIN, TAG, 'getTitleButtonRect unavailable on this device');
+    }
+  }
+
   onWindowStageCreate(windowStage: window.WindowStage): void {
     hilog.info(DOMAIN, TAG, 'onWindowStageCreate');
     windowStage.loadContent('pages/Index', (err) => {
@@ -68,9 +88,19 @@ export default class EntryAbility extends UIAbility {
         try {
           win.on('avoidAreaChange', () => {
             this.updateAvoidArea(win);
+            this.updateTitleButtonArea(win);
           });
         } catch (listenErr) {
           hilog.warn(DOMAIN, TAG, 'Failed to listen avoidAreaChange');
+        }
+        // Reserve top-right system window control buttons (min / max / close) on 2in1 / freeform windows
+        this.updateTitleButtonArea(win);
+        try {
+          win.on('windowTitleButtonRectChange', (rect: window.TitleButtonRect) => {
+            this.updateTitleButtonArea(win, rect);
+          });
+        } catch (btnListenErr) {
+          hilog.warn(DOMAIN, TAG, 'Failed to listen windowTitleButtonRectChange');
         }
       });
     });
