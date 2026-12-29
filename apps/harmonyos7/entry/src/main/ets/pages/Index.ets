@@ -36,6 +36,8 @@ struct Index {
   @State showPrivacyModal: boolean = false;
   @State privacyIsFirstLaunch: boolean = false;
   @State privacyAccepted: boolean = false;
+  @StorageProp('safeTopVp') safeTopVp: number = 0;
+  @StorageProp('safeBottomVp') safeBottomVp: number = 0;
 
   private client: TelemetryClient | null = null;
   private flashTimer: number = -1;
@@ -2774,7 +2776,12 @@ struct Index {
       }
       .width('100%')
       .height('100%')
-      .padding(8)
+      .padding({
+        top: Math.max(8, this.safeTopVp),
+        bottom: Math.max(8, this.safeBottomVp),
+        left: 8,
+        right: 8
+      })
       .backgroundColor('#03060A')
       .onAreaChange((_oldVal: Area, newVal: Area) => {
         const w: number = Number(newVal.width);
