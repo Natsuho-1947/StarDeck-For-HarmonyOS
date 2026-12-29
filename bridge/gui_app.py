@@ -250,6 +250,40 @@ def apply_windows_dwm_style(window: Any, title: str = APP_NAME) -> bool:
         margins = MARGINS(1, 1, 1, 1)
         dwmapi.DwmExtendFrameIntoClientArea(wintypes.HWND(hwnd), ctypes.byref(margins))
 
+        # Set explicit AppUserModelID + window HICON so taskbar/Alt+Tab use StarDeck icon, not Python's
+        ico_path = get_resource_path("gui/stardeck.ico")
+        if ico_path.exists():
+            try:
+                IMAGE_ICON = 1
+                LR_LOADFROMFILE = 0x0010
+                WM_SETICON = 0x0080
+                ICON_SMALL = 0
+                ICON_BIG = 1
+                user32.LoadImageW.argtypes = [
+                    wintypes.HINSTANCE,
+                    wintypes.LPCWSTR,
+                    wintypes.UINT,
+                    ctypes.c_int,
+                    ctypes.c_int,
+                    wintypes.UINT,
+                ]
+                user32.LoadImageW.restype = wintypes.HANDLE
+                user32.SendMessageW.argtypes = [
+                    wintypes.HWND,
+                    wintypes.UINT,
+                    wintypes.WPARAM,
+                    wintypes.LPARAM,
+                ]
+                user32.SendMessageW.restype = ctypes.c_ssize_t
+                hicon_sm = user32.LoadImageW(None, str(ico_path), IMAGE_ICON, 16, 16, LR_LOADFROMFILE)
+                hicon_lg = user32.LoadImageW(None, str(ico_path), IMAGE_ICON, 48, 48, LR_LOADFROMFILE)
+                if hicon_sm:
+                    user32.SendMessageW(wintypes.HWND(hwnd), WM_SETICON, ICON_SMALL, int(hicon_sm))
+                if hicon_lg:
+                    user32.SendMessageW(wintypes.HWND(hwnd), WM_SETICON, ICON_BIG, int(hicon_lg))
+            except Exception as exc:
+                logging.getLogger("stardeck-gui").debug("Window icon apply skipped: %s", exc)
+
         # Trigger frame refresh so shadow & corners appear immediately without resize
         SWP_NOMOVE = 0x0002
         SWP_NOSIZE = 0x0001
@@ -410,15 +444,20 @@ class BridgeController:
 
 
 def build_tray_icon():
-    """Draws a crisp obsidian-gold M1 Fold-Star icon for the Windows system tray."""
+    """Loads the obsidian-gold M1 Fold-Star .ico icon (falls back to drawn icon)."""
     from PIL import Image, ImageDraw
+
+    ico_path = get_resource_path("gui/stardeck.ico")
+    if ico_path.exists():
+        try:
+            return Image.open(ico_path).convert("RGBA")
+        except Exception:
+            pass
 
     size = 64
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    # Obsidian rounded square backdrop
     d.rounded_rectangle([2, 2, size - 2, size - 2], radius=14, fill=(14, 13, 10, 255), outline=(226, 179, 75, 220), width=2)
-    # Stylized M1 split star mark
     gold = (226, 179, 75, 255)
     d.polygon([(14, 21), (29, 13), (29, 25), (20, 32), (29, 39), (29, 51), (14, 43)], fill=gold)
     d.polygon([(50, 21), (35, 13), (35, 25), (44, 32), (35, 39), (35, 51), (50, 43)], fill=gold)
@@ -540,6 +579,13 @@ class DesktopApi:
 
 
 def main() -> None:
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("com.stardeck.sdoh.bridge")
+        except Exception:
+            pass
+
     parser = argparse.ArgumentParser(description="StarDeck Bridge Desktop GUI")
     parser.add_argument("--no-tray", action="store_true", help="Disable system tray icon")
     parser.add_argument("--debug", action="store_true", help="Enable WebView DevTools")

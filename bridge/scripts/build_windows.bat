@@ -32,7 +32,7 @@ if not exist "proto\generated\sc\game\telemetry\v1\api_pb2_grpc.py" (
 )
 
 echo [StarDeck] Building windowless GUI dist\stardeck-bridge.exe ...
-"%VENV_PY%" -m PyInstaller --noconfirm --onefile --noconsole --name stardeck-bridge --paths . --paths proto\generated --add-data "gui;gui" --hidden-import sc.game.telemetry.v1.api_pb2 --hidden-import sc.game.telemetry.v1.api_pb2_grpc --hidden-import sc.game.telemetry.v1.types_pb2 --hidden-import keyring.backends.Windows --hidden-import pystray._win32 gui_app.py
+"%VENV_PY%" -m PyInstaller --noconfirm --onefile --noconsole --name stardeck-bridge --icon "gui\stardeck.ico" --paths . --paths proto\generated --add-data "gui;gui" --hidden-import sc.game.telemetry.v1.api_pb2 --hidden-import sc.game.telemetry.v1.api_pb2_grpc --hidden-import sc.game.telemetry.v1.types_pb2 --hidden-import keyring.backends.Windows --hidden-import pystray._win32 gui_app.py
 if errorlevel 1 (
     echo [ERROR] PyInstaller failed.
     pause
