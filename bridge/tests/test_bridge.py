@@ -460,6 +460,12 @@ class TestBridgeV2Contract(unittest.TestCase):
             loaded = store.load()
             self.assertTrue(loaded["autoStart"])
 
+    def test_windows_dwm_helper_noop_on_non_windows(self) -> None:
+        from gui_app import apply_windows_dwm_style
+
+        if sys.platform != "win32":
+            self.assertFalse(apply_windows_dwm_style(object()))
+
 
 if __name__ == "__main__":
     unittest.main()

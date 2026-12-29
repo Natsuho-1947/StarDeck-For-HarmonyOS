@@ -171,6 +171,105 @@ def probe_tcp(host: str, port: int, timeout: float = 0.25) -> bool:
         return False
 
 
+def apply_windows_dwm_style(window: Any, title: str = APP_NAME) -> bool:
+    """Enables native Windows 11 rounded corners, dark border, and DWM drop shadow
+    on a frameless pywebview window (safe no-op on non-Windows platforms).
+    """
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        user32 = ctypes.windll.user32
+        user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+        user32.FindWindowW.restype = wintypes.HWND
+        user32.SetWindowPos.argtypes = [
+            wintypes.HWND,
+            wintypes.HWND,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
+            wintypes.UINT,
+        ]
+        user32.SetWindowPos.restype = wintypes.BOOL
+
+        hwnd = 0
+        native = getattr(window, "native", None)
+        handle = getattr(native, "Handle", None)
+        if handle is not None:
+            to_int64 = getattr(handle, "ToInt64", None)
+            if callable(to_int64):
+                hwnd = int(to_int64())
+            else:
+                hwnd = int(handle)
+        if not hwnd:
+            hwnd = int(user32.FindWindowW(None, title) or 0)
+        if not hwnd:
+            return False
+
+        dwmapi = ctypes.windll.dwmapi
+        dwmapi.DwmSetWindowAttribute.argtypes = [
+            wintypes.HWND,
+            wintypes.DWORD,
+            ctypes.c_void_p,
+            wintypes.DWORD,
+        ]
+        dwmapi.DwmSetWindowAttribute.restype = ctypes.c_long
+
+        def set_attr(attr: int, value: int) -> None:
+            val = ctypes.c_int(value)
+            dwmapi.DwmSetWindowAttribute(
+                wintypes.HWND(hwnd),
+                wintypes.DWORD(attr),
+                ctypes.byref(val),
+                wintypes.DWORD(ctypes.sizeof(val)),
+            )
+
+        # DWMWA_USE_IMMERSIVE_DARK_MODE (20) = 1
+        set_attr(20, 1)
+        # DWMWA_NCRENDERING_POLICY (2) = DWMNCRP_ENABLED (2)
+        set_attr(2, 2)
+        # DWMWA_WINDOW_CORNER_PREFERENCE (33) = DWMWCP_ROUND (2) [Windows 11+]
+        set_attr(33, 2)
+        # DWMWA_BORDER_COLOR (34) = COLORREF 0x00BBGGRR (warm obsidian edge #3A342B)
+        set_attr(34, 0x002B343A)
+
+        # Extend 1px non-client frame so DWM renders a crisp native drop shadow
+        class MARGINS(ctypes.Structure):
+            _fields_ = [
+                ("cxLeftWidth", ctypes.c_int),
+                ("cxRightWidth", ctypes.c_int),
+                ("cyTopHeight", ctypes.c_int),
+                ("cyBottomHeight", ctypes.c_int),
+            ]
+
+        dwmapi.DwmExtendFrameIntoClientArea.argtypes = [wintypes.HWND, ctypes.POINTER(MARGINS)]
+        dwmapi.DwmExtendFrameIntoClientArea.restype = ctypes.c_long
+        margins = MARGINS(1, 1, 1, 1)
+        dwmapi.DwmExtendFrameIntoClientArea(wintypes.HWND(hwnd), ctypes.byref(margins))
+
+        # Trigger frame refresh so shadow & corners appear immediately without resize
+        SWP_NOMOVE = 0x0002
+        SWP_NOSIZE = 0x0001
+        SWP_NOZORDER = 0x0004
+        SWP_FRAMECHANGED = 0x0020
+        user32.SetWindowPos(
+            wintypes.HWND(hwnd),
+            wintypes.HWND(0),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED,
+        )
+        return True
+    except Exception as exc:
+        logging.getLogger("stardeck-gui").debug("DWM style skipped: %s", exc)
+        return False
+
+
 class RingLogHandler(logging.Handler):
     def __init__(self, max_lines: int = 200) -> None:
         super().__init__()
@@ -500,6 +599,15 @@ def main() -> None:
             window.restore()
         except Exception:
             pass
+        apply_windows_dwm_style(window, APP_NAME)
+
+    def on_shown() -> None:
+        apply_windows_dwm_style(window, APP_NAME)
+
+    try:
+        window.events.shown += on_shown
+    except Exception:
+        pass
 
     def toggle_bridge_from_tray(_icon: Any = None, _item: Any = None) -> None:
         if controller.is_running:
