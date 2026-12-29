@@ -449,7 +449,7 @@
           <div class="pill-val"><span class="dot" id="dotGame"></span><span id="txtGame">未检测</span></div>
         </div>
         <div class="pill-card">
-          <div class="pill-lbl">FOLDS 设备</div>
+          <div class="pill-lbl">连接设备</div>
           <div class="pill-val"><span class="dot" id="dotClients"></span><span id="txtClients">0 台在线</span></div>
         </div>
       </div>
@@ -457,12 +457,12 @@
       <!-- LAN Endpoint Card -->
       <div class="card">
         <div class="card-hdr">
-          <div class="card-title"><span class="card-dot"></span>FoldS 连接地址</div>
+          <div class="card-title"><span class="card-dot"></span>设备连接地址</div>
           <span style="font-size:10px;color:var(--dim)" id="hzBadge">10 Hz · LAN</span>
         </div>
         <div class="endpoint-row">
           <div class="endpoint-url selectable" id="wsUrl">ws://192.168.1.100:29430/ws</div>
-          <button class="mini-btn" onclick="copyText(state.status.wsUrl || document.getElementById('wsUrl').textContent, '已复制 FoldS 连接地址')">复制地址</button>
+          <button class="mini-btn" onclick="copyText(state.status.wsUrl || document.getElementById('wsUrl').textContent, '已复制设备连接地址')">复制地址</button>
         </div>
         <div class="endpoint-sub">
           <span class="selectable">本机回环：<span id="localUrl">ws://127.0.0.1:29430/ws</span></span>
@@ -558,7 +558,7 @@
       </div>
       <h2>StarDeck For HarmonyOS</h2>
       <div class="ver" id="modalVer">Bridge v0.3.0 · Protocol v0.2</div>
-      <p class="desc">面向 HarmonyOS 7（FoldS 折叠屏）的星际公民官方 Telemetry API 实时遥测副屏与控制台。非官方开源社区项目，仅使用官方本地接口。</p>
+      <p class="desc">面向 HarmonyOS 设备的星际公民官方 Telemetry API 实时遥测副屏与控制台。非官方开源社区项目，仅使用官方本地接口。</p>
       <div class="repo-box selectable" id="modalRepo">https://github.com/Natsuho-1947/StarDeck-For-HarmonyOS</div>
       <div class="modal-actions">
         <button class="btn-primary" style="height:36px;font-size:12px" onclick="openRepo()">打开 GitHub 仓库</button>
@@ -580,7 +580,7 @@ let state = {
   bridgeVersion: "0.3.0",
   protocolVersion: "0.2",
   repoUrl: DEFAULT_REPO,
-  shareText: `StarDeck For HarmonyOS v0.3.0 — 面向 MateBook Fold S 的星际公民实时遥测副屏与控制台：${DEFAULT_REPO}`,
+  shareText: `StarDeck For HarmonyOS v0.3.0 — 面向 HarmonyOS 设备的星际公民实时遥测副屏与控制台：${DEFAULT_REPO}`,
   keyringAvailable: true,
   config: { mode: "grpc", bridgePort: 29430, scHost: "127.0.0.1", scPort: 2942, hz: 10, useTls: false, autoStart: false, rememberPassphrase: true },
   status: { running: false, mode: "grpc", bridgePort: 29430, scPort: 2942, lanIp: "192.168.1.28", wsUrl: "ws://192.168.1.28:29430/ws", clients: 0, gameConnected: false, scPortListening: false, lastError: "" },

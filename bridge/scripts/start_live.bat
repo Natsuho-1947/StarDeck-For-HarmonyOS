@@ -47,7 +47,7 @@ if "%SC_PASS%"=="" (
 )
 
 echo.
-echo [3/3] Tip: If FoldS cannot connect, run once in Admin PowerShell:
+echo [3/3] Tip: If your device cannot connect, run once in Admin PowerShell:
 echo   netsh advfirewall firewall add rule name="StarDeck Bridge" dir=in action=allow protocol=TCP localport=29430
 echo.
 

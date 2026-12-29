@@ -250,7 +250,7 @@ async def run_server_managed(
         emit(snapshot_status())
         logger.info("============================================================")
         logger.info("StarDeck Bridge v%s running [%s] (%d Hz)", BRIDGE_VERSION, source_name, stream_hz)
-        logger.info("请在 FoldS 的 LINK 输入框填入: %s", ws_url)
+        logger.info("请在设备端 LINK 输入框填入: %s", ws_url)
         logger.info("本机测试地址:                 ws://127.0.0.1:%d/ws", args.port)
         logger.info("============================================================")
         try:

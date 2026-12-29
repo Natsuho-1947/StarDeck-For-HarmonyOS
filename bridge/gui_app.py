@@ -542,7 +542,7 @@ class DesktopApi:
             "bridgeVersion": BRIDGE_VERSION,
             "protocolVersion": PROTOCOL_VERSION,
             "repoUrl": REPO_URL,
-            "shareText": f"StarDeck For HarmonyOS v{BRIDGE_VERSION} — 面向 MateBook Fold S 的星际公民实时遥测副屏与控制台：{REPO_URL}",
+            "shareText": f"StarDeck For HarmonyOS v{BRIDGE_VERSION} — 面向 HarmonyOS 设备的星际公民实时遥测副屏与控制台：{REPO_URL}",
             "config": cfg,
             "hasSavedPassphrase": bool(self._passphrase),
             "passphrase": self._passphrase,
