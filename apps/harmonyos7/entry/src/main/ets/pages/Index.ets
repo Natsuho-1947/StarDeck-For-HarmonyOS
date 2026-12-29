@@ -15,6 +15,7 @@ import { CompassTapeGauge, SegmentedHudBar, ShieldWireframeGauge, SpeedArcGauge 
 import { CockpitButton } from '../components/CockpitButton';
 import { AnnunciatorLamp, QuantumStatePillView, ReadOnlyBreakerView, VitalMetricTile } from '../components/HudWidgets';
 import { OperatorModeDial, SpeedLimiterWheel } from '../components/CockpitControls';
+import { PrivacyModalView } from '../components/PrivacyDialog';
 import { triggerHapticTick } from '../utils/Haptics';
 
 @Entry
@@ -32,6 +33,9 @@ struct Index {
   @State lastFeedback: string = '';
   @State frame: TelemetryFrame = createDefaultFrame();
   @State flashPhase: boolean = false;
+  @State showPrivacyModal: boolean = false;
+  @State privacyIsFirstLaunch: boolean = false;
+  @State privacyAccepted: boolean = false;
 
   private client: TelemetryClient | null = null;
   private flashTimer: number = -1;
@@ -133,6 +137,9 @@ struct Index {
   private loadSavedBridgeUrl(): void {
     const prefs: preferences.Preferences | null = this.getPrefs();
     if (!prefs) {
+      this.privacyAccepted = false;
+      this.privacyIsFirstLaunch = true;
+      this.showPrivacyModal = true;
       return;
     }
     try {
@@ -140,8 +147,45 @@ struct Index {
       if (typeof saved === 'string' && saved.trim().length > 0) {
         this.bridgeUrl = saved.trim();
       }
+      const accepted: preferences.ValueType = prefs.getSync('privacy_accepted', false);
+      if (accepted === true) {
+        this.privacyAccepted = true;
+        this.showPrivacyModal = false;
+      } else {
+        this.privacyAccepted = false;
+        this.privacyIsFirstLaunch = true;
+        this.showPrivacyModal = true;
+      }
     } catch (_err) {
-      // Ignore storage read failure
+      this.privacyAccepted = false;
+      this.privacyIsFirstLaunch = true;
+      this.showPrivacyModal = true;
+    }
+  }
+
+  private acceptPrivacyPolicy(): void {
+    this.privacyAccepted = true;
+    this.privacyIsFirstLaunch = false;
+    this.showPrivacyModal = false;
+    const prefs: preferences.Preferences | null = this.getPrefs();
+    if (prefs) {
+      try {
+        prefs.putSync('privacy_accepted', true);
+        prefs.flush().catch(() => {});
+      } catch (_err) {
+        // Ignore storage write failure
+      }
+    }
+  }
+
+  private declinePrivacyAndExit(): void {
+    try {
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext | undefined;
+      if (ctx) {
+        ctx.terminateSelf().catch(() => {});
+      }
+    } catch (_err) {
+      // Ignore if running in previewer
     }
   }
 
@@ -673,6 +717,19 @@ struct Index {
               this.handleAction('cycle_master_mode');
             })
         }
+
+        Text('关于')
+          .fontSize(9.5)
+          .fontWeight(FontWeight.Bold)
+          .fontColor('#7FA7B8')
+          .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+          .backgroundColor('#0B1722')
+          .border({ width: 1, color: '#1E4357' })
+          .onClick(() => {
+            triggerHapticTick(12);
+            this.privacyIsFirstLaunch = false;
+            this.showPrivacyModal = true;
+          })
 
         Text('DBG')
           .fontSize(9.5)
@@ -2617,8 +2674,9 @@ struct Index {
   }
 
   build() {
-    Column({ space: 6 }) {
-      this.TopHeader()
+    Stack() {
+      Column({ space: 6 }) {
+        this.TopHeader()
 
       if (this.activePage !== 'foot') {
         Row() {
@@ -2713,15 +2771,35 @@ struct Index {
       }
 
       this.BottomNavBar()
+      }
+      .width('100%')
+      .height('100%')
+      .padding(8)
+      .backgroundColor('#03060A')
+      .onAreaChange((_oldVal: Area, newVal: Area) => {
+        const w: number = Number(newVal.width);
+        const h: number = Number(newVal.height);
+        this.isLandscape = w >= h;
+      })
+
+      if (this.showPrivacyModal) {
+        PrivacyModalView({
+          firstLaunch: this.privacyIsFirstLaunch,
+          appVersion: '0.3.0',
+          onAccept: () => {
+            this.acceptPrivacyPolicy();
+          },
+          onDecline: () => {
+            this.declinePrivacyAndExit();
+          },
+          onClose: () => {
+            this.showPrivacyModal = false;
+          }
+        })
+      }
     }
     .width('100%')
     .height('100%')
-    .padding(8)
     .backgroundColor('#03060A')
-    .onAreaChange((_oldVal: Area, newVal: Area) => {
-      const w: number = Number(newVal.width);
-      const h: number = Number(newVal.height);
-      this.isLandscape = w >= h;
-    })
   }
 }
