@@ -435,6 +435,31 @@ class TestBridgeV2Contract(unittest.TestCase):
             )
             self.assertTrue(res["ok"], f"mock action failed: {action_id}")
 
+    def test_gui_config_store_excludes_secrets_and_clamps_ports(self) -> None:
+        import tempfile
+        from gui_app import ConfigStore
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = ConfigStore(Path(tmp) / "config.json")
+            saved = store.save(
+                {
+                    "mode": "grpc",
+                    "bridgePort": 999999,
+                    "scPort": 2942,
+                    "passphrase": "secret-should-not-persist",
+                    "hz": 50,
+                    "autoStart": True,
+                }
+            )
+            raw_text = store.path.read_text(encoding="utf-8")
+            self.assertNotIn("secret-should-not-persist", raw_text)
+            self.assertNotIn("passphrase", raw_text)
+            self.assertEqual(saved["bridgePort"], 29430)
+            self.assertEqual(saved["scPort"], 2942)
+            self.assertEqual(saved["hz"], 20)
+            loaded = store.load()
+            self.assertTrue(loaded["autoStart"])
+
 
 if __name__ == "__main__":
     unittest.main()

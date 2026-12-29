@@ -5,3 +5,9 @@ websockets>=13.0
 grpcio>=1.66.0
 grpcio-tools>=1.66.0
 protobuf>=5.27.0
+
+# Desktop GUI (GNX Obsidian Liquid Glass, tray, encrypted OS keyring)
+pywebview>=5.1
+pystray>=0.19.5
+Pillow>=10.0.0
+keyring>=25.0.0

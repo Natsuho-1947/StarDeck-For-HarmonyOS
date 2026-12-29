@@ -1,6 +1,5 @@
 @echo off
 setlocal
-chcp 65001 >nul
 set "PYTHONUTF8=1"
 cd /d "%~dp0\.."
 
@@ -32,14 +31,14 @@ if not exist "proto\generated\sc\game\telemetry\v1\api_pb2_grpc.py" (
     )
 )
 
-echo [StarDeck] Building dist\stardeck-bridge.exe ...
-"%VENV_PY%" -m PyInstaller --onefile --name stardeck-bridge --paths proto\generated --hidden-import sc.game.telemetry.v1.api_pb2 --hidden-import sc.game.telemetry.v1.api_pb2_grpc --hidden-import sc.game.telemetry.v1.types_pb2 server.py
+echo [StarDeck] Building windowless GUI dist\stardeck-bridge.exe ...
+"%VENV_PY%" -m PyInstaller --noconfirm --onefile --noconsole --name stardeck-bridge --paths . --paths proto\generated --add-data "gui;gui" --hidden-import sc.game.telemetry.v1.api_pb2 --hidden-import sc.game.telemetry.v1.api_pb2_grpc --hidden-import sc.game.telemetry.v1.types_pb2 --hidden-import keyring.backends.Windows --hidden-import pystray._win32 gui_app.py
 if errorlevel 1 (
     echo [ERROR] PyInstaller failed.
     pause
     exit /b 1
 )
 
-echo [OK] Generated single-file EXE: dist\stardeck-bridge.exe
+echo [OK] Generated GUI EXE: dist\stardeck-bridge.exe
 pause
 exit /b 0

@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StarDeck Bridge — GNX Console</title>
+<style>
+  :root {
+    --bg: #0b0a08;
+    --bg-2: #12100c;
+    --gold: #e2b34b;
+    --gold-soft: rgba(226, 179, 75, 0.22);
+    --gold-dim: #b88e36;
+    --ivory: #f5f1e8;
+    --muted: #9a9386;
+    --dim: #6f695e;
+    --green: #42d392;
+    --amber: #f2a93b;
+    --red: #ff6b6b;
+    --glass: linear-gradient(155deg, rgba(255, 255, 255, 0.088) 0%, rgba(255, 255, 255, 0.024) 100%);
+    --glass-border: rgba(255, 255, 255, 0.115);
+    --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.03), 0 18px 42px rgba(0, 0, 0, 0.46);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  input, textarea, pre, .selectable { user-select: text; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--ivory);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
+    overflow: hidden;
+  }
+
+  /* Ambient GNX Obsidian + Liquid Gold backdrop */
+  .backdrop {
+    position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+    background:
+      radial-gradient(62% 52% at 86% 12%, rgba(226, 179, 75, 0.16) 0%, rgba(226, 179, 75, 0) 70%),
+      radial-gradient(50% 44% at 14% 86%, rgba(164, 120, 42, 0.11) 0%, rgba(164, 120, 42, 0) 72%),
+      radial-gradient(40% 34% at 50% 48%, rgba(255, 255, 255, 0.025) 0%, rgba(0, 0, 0, 0) 70%),
+      linear-gradient(165deg, #090806 0%, #100e0a 52%, #0c0b09 100%);
+  }
+  .orb {
+    position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.42;
+    animation: drift 16s ease-in-out infinite alternate;
+  }
+  .orb.a { width: 280px; height: 280px; right: -80px; top: -60px; background: radial-gradient(circle, rgba(226, 179, 75, 0.42), transparent 70%); }
+  .orb.b { width: 240px; height: 240px; left: -90px; bottom: -50px; background: radial-gradient(circle, rgba(200, 152, 53, 0.28), transparent 72%); animation-delay: -6s; }
+  @keyframes drift {
+    from { transform: translate(0, 0) scale(1); }
+    to { transform: translate(-18px, 16px) scale(1.06); }
+  }
+  .orbit-svg {
+    position: absolute; right: -120px; top: -90px; width: 480px; height: 480px; opacity: 0.22;
+  }
+
+  /* Window shell */
+  .shell {
+    position: relative; z-index: 1;
+    width: 100vw; height: 100vh;
+    display: flex; flex-direction: column;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(12, 11, 8, 0.28);
+  }
+
+  /* macOS-inspired unified titlebar */
+  .titlebar {
+    height: 46px; flex-shrink: 0;
+    padding: 0 16px;
+    display: flex; align-items: center; gap: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.01));
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+  }
+  .traffic { display: flex; align-items: center; gap: 8px; }
+  .tl {
+    width: 12px; height: 12px; border-radius: 50%; border: 0.5px solid rgba(0, 0, 0, 0.28);
+    cursor: pointer; position: relative; transition: transform 0.12s ease, filter 0.15s ease;
+  }
+  .tl:hover { transform: scale(1.08); filter: brightness(1.1); }
+  .tl.red { background: #ff5f57; box-shadow: inset 0 1px 0 rgba(255,255,255,0.45); }
+  .tl.yel { background: #febc2e; box-shadow: inset 0 1px 0 rgba(255,255,255,0.45); }
+  .tl.grn { background: #28c840; box-shadow: inset 0 1px 0 rgba(255,255,255,0.45); }
+
+  .brand-btn {
+    display: flex; align-items: center; gap: 9px;
+    padding: 4px 10px 4px 6px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.04);
+    cursor: pointer; transition: all 0.2s ease; color: var(--ivory);
+  }
+  .brand-btn:hover {
+    border-color: rgba(226, 179, 75, 0.42);
+    background: rgba(226, 179, 75, 0.10);
+    box-shadow: 0 0 18px rgba(226, 179, 75, 0.16);
+  }
+  .brand-logo {
+    width: 22px; height: 22px; border-radius: 6px;
+    background: linear-gradient(145deg, rgba(226, 179, 75, 0.22), rgba(255, 255, 255, 0.04));
+    border: 1px solid rgba(226, 179, 75, 0.36);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .brand-title { font-size: 12.5px; font-weight: 700; letter-spacing: 0.2px; }
+  .brand-ver { font-size: 10px; font-weight: 600; color: var(--gold); opacity: 0.92; }
+
+  .titlebar-tag {
+    margin-left: auto;
+    font-size: 10px; letter-spacing: 1.4px; color: var(--dim);
+    text-transform: uppercase; font-weight: 600;
+  }
+
+  /* Scrollable content area */
+  .content {
+    flex: 1; min-height: 0; overflow-y: auto;
+    padding: 12px 16px 14px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .content::-webkit-scrollbar { width: 5px; }
+  .content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 99px; }
+
+  /* Liquid glass card */
+  .card {
+    flex-shrink: 0;
+    background: var(--glass);
+    backdrop-filter: blur(26px) saturate(155%);
+    -webkit-backdrop-filter: blur(26px) saturate(155%);
+    border: 1px solid var(--glass-border);
+    border-radius: 18px;
+    padding: 12px 15px;
+    box-shadow: var(--glass-shadow);
+    position: relative; overflow: hidden;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .card::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(125deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 38%);
+    border-radius: inherit;
+  }
+  .card.warn-glow {
+    border-color: rgba(242, 169, 59, 0.42);
+    box-shadow: inset 0 1px 0 rgba(255, 224, 150, 0.28), 0 14px 36px rgba(0, 0, 0, 0.42), 0 0 24px rgba(242, 169, 59, 0.10);
+  }
+  .card-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px; position: relative; z-index: 1;
+  }
+  .card-title {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.9px;
+    color: var(--muted); text-transform: uppercase;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .card-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+
+  /* 3 Status Pills */
+  .status-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; flex-shrink: 0; }
+  .pill-card {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    border-radius: 13px; padding: 9px 11px;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .pill-lbl { font-size: 9.5px; color: var(--dim); letter-spacing: 0.6px; font-weight: 600; }
+  .pill-val { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--ivory); }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%; background: #5a554c; flex-shrink: 0;
+  }
+  .dot.ok { background: var(--green); box-shadow: 0 0 10px rgba(66, 211, 146, 0.85); }
+  .dot.warn { background: var(--amber); box-shadow: 0 0 10px rgba(242, 169, 59, 0.85); }
+  .dot.err { background: var(--red); box-shadow: 0 0 10px rgba(255, 107, 107, 0.85); }
+
+  /* Endpoint box */
+  .endpoint-row {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(6, 5, 4, 0.48);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
+    border-radius: 12px; padding: 10px 10px 10px 13px;
+    position: relative; z-index: 1;
+  }
+  .endpoint-url {
+    flex: 1; font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 13.5px; font-weight: 600; color: var(--gold); letter-spacing: 0.2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .endpoint-sub {
+    margin-top: 7px; font-size: 10.5px; color: var(--dim);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  /* Segmented control */
+  .seg {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+    background: rgba(0, 0, 0, 0.34);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 12px; padding: 3px; margin-bottom: 12px;
+    position: relative; z-index: 1;
+  }
+  .seg button {
+    height: 32px; border: none; border-radius: 9px;
+    background: transparent; color: var(--muted);
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .seg button.active {
+    background: linear-gradient(155deg, rgba(226, 179, 75, 0.24), rgba(226, 179, 75, 0.10));
+    color: var(--ivory);
+    box-shadow: inset 0 1px 0 rgba(255, 232, 175, 0.34), 0 4px 12px rgba(0, 0, 0, 0.32);
+    border: 1px solid rgba(226, 179, 75, 0.36);
+  }
+
+  /* Inputs */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 11px; position: relative; z-index: 1; }
+  .field { display: flex; flex-direction: column; gap: 5px; position: relative; z-index: 1; }
+  .field label {
+    font-size: 10.5px; font-weight: 600; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .field label span.hint { font-size: 9.5px; color: var(--dim); font-weight: 500; }
+  .input-wrap {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(6, 5, 4, 0.48);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 11px; padding: 0 10px; height: 36px;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .input-wrap:focus-within {
+    border-color: rgba(226, 179, 75, 0.55);
+    box-shadow: 0 0 0 3px rgba(226, 179, 75, 0.12);
+  }
+  .input-wrap input {
+    flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+    color: var(--ivory); font-size: 13px;
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+  }
+  .mini-btn {
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--ivory); font-size: 11px; font-weight: 600;
+    padding: 5px 10px; border-radius: 8px; cursor: pointer;
+    transition: all 0.15s ease; white-space: nowrap;
+  }
+  .mini-btn:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(226, 179, 75, 0.35); }
+  .mini-btn.ghost { background: transparent; border-color: transparent; color: var(--muted); padding: 4px 6px; }
+  .mini-btn.ghost:hover { color: var(--ivory); background: rgba(255,255,255,0.06); }
+  .mini-btn.danger:hover { color: var(--red); border-color: rgba(255, 107, 107, 0.4); }
+
+  /* Toggles row */
+  .toggles {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; margin: 11px 0 13px; flex-wrap: wrap;
+    position: relative; z-index: 1;
+  }
+  .chk {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 11px; color: var(--muted); cursor: pointer;
+  }
+  .chk input {
+    appearance: none; -webkit-appearance: none;
+    width: 15px; height: 15px; border-radius: 5px; cursor: pointer; flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    position: relative; transition: all 0.15s ease;
+  }
+  .chk input:checked {
+    background: linear-gradient(155deg, #ecc565, #c9962f);
+    border-color: rgba(244, 210, 128, 0.72);
+    box-shadow: 0 0 10px rgba(226, 179, 75, 0.28);
+  }
+  .chk input:checked::after {
+    content: ""; position: absolute; left: 4.5px; top: 1.5px;
+    width: 4px; height: 8px; border: solid #171208; border-width: 0 2px 2px 0;
+    transform: rotate(42deg);
+  }
+
+  /* Primary Liquid Gold Action Button */
+  .btn-primary {
+    width: 100%; height: 42px; border-radius: 13px; cursor: pointer;
+    border: 1px solid rgba(244, 210, 128, 0.55);
+    background: linear-gradient(155deg, #ecc565 0%, #c9962f 100%);
+    color: #161209; font-size: 13.5px; font-weight: 800; letter-spacing: 0.4px;
+    box-shadow: inset 0 1px 0 rgba(255, 250, 224, 0.65), 0 10px 26px rgba(200, 152, 53, 0.28);
+    transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    position: relative; z-index: 1;
+  }
+  .btn-primary:hover { filter: brightness(1.06); box-shadow: inset 0 1px 0 rgba(255,250,224,0.8), 0 12px 30px rgba(226,179,75,0.36); }
+  .btn-primary:active { transform: scale(0.985); }
+  .btn-primary.stop {
+    background: linear-gradient(155deg, rgba(255, 107, 107, 0.24), rgba(180, 56, 56, 0.18));
+    border-color: rgba(255, 107, 107, 0.52);
+    color: #ffd7d7;
+    box-shadow: inset 0 1px 0 rgba(255, 200, 200, 0.24), 0 10px 24px rgba(0, 0, 0, 0.34);
+  }
+
+  .err-banner {
+    margin-top: 9px; padding: 8px 11px; border-radius: 10px;
+    background: rgba(255, 107, 107, 0.12);
+    border: 1px solid rgba(255, 107, 107, 0.32);
+    color: #ffc5c5; font-size: 11px; line-height: 1.45;
+    display: none; position: relative; z-index: 1;
+  }
+  .err-banner.show { display: block; }
+
+  /* Game Setup Guide */
+  .steps { display: flex; flex-direction: column; gap: 6px; position: relative; z-index: 1; }
+  .step {
+    display: flex; align-items: flex-start; gap: 8px;
+    font-size: 11.5px; color: #c7c0b3; line-height: 1.45;
+  }
+  .step-num {
+    width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; margin-top: 1px;
+    background: rgba(226, 179, 75, 0.14); border: 1px solid rgba(226, 179, 75, 0.35);
+    color: var(--gold); font-size: 10px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .step code {
+    font-family: "SF Mono", Menlo, monospace; font-size: 10.5px;
+    background: rgba(255,255,255,0.07); padding: 1px 5px; border-radius: 5px; color: var(--ivory);
+  }
+  .guide-badge {
+    font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 99px;
+    background: rgba(242, 169, 59, 0.14); color: var(--amber); border: 1px solid rgba(242, 169, 59, 0.34);
+  }
+  .guide-badge.ok {
+    background: rgba(66, 211, 146, 0.14); color: var(--green); border-color: rgba(66, 211, 146, 0.34);
+  }
+
+  /* Log Drawer */
+  .log-box {
+    margin-top: 8px; height: 138px; overflow-y: auto;
+    background: rgba(5, 4, 3, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 11px; padding: 8px 10px;
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 10.5px; line-height: 1.5; color: #c7c0b3;
+    white-space: pre-wrap; word-break: break-word;
+    display: none; position: relative; z-index: 1;
+  }
+  .log-box.open { display: block; }
+  .log-box::-webkit-scrollbar { width: 4px; }
+  .log-box::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 99px; }
+
+  /* Toast */
+  .toast {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(18px);
+    padding: 8px 16px; border-radius: 999px;
+    background: rgba(24, 21, 16, 0.86);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(226, 179, 75, 0.42);
+    color: var(--ivory); font-size: 12px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: all 0.22s ease; z-index: 50;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* About / Share Liquid Glass Modal */
+  .modal-mask {
+    position: fixed; inset: 0; z-index: 40;
+    background: rgba(0, 0, 0, 0.52);
+    backdrop-filter: blur(10px);
+    display: none; align-items: center; justify-content: center; padding: 24px;
+  }
+  .modal-mask.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 432px;
+    background: linear-gradient(155deg, rgba(44, 39, 30, 0.78), rgba(18, 16, 12, 0.88));
+    backdrop-filter: blur(34px) saturate(170%);
+    -webkit-backdrop-filter: blur(34px) saturate(170%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 22px; padding: 22px 22px 18px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 28px 70px rgba(0, 0, 0, 0.65);
+    text-align: center; position: relative;
+  }
+  .modal-logo {
+    width: 58px; height: 58px; margin: 0 auto 12px; border-radius: 16px;
+    background: linear-gradient(145deg, rgba(226, 179, 75, 0.24), rgba(255, 255, 255, 0.05));
+    border: 1px solid rgba(226, 179, 75, 0.45);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.35), 0 10px 28px rgba(226, 179, 75, 0.18);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .modal h2 { font-size: 18px; font-weight: 800; letter-spacing: 0.2px; }
+  .modal .ver {
+    display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 99px;
+    font-size: 11px; font-weight: 700; color: var(--gold);
+    background: rgba(226, 179, 75, 0.12); border: 1px solid rgba(226, 179, 75, 0.32);
+  }
+  .modal p.desc { margin-top: 10px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+  .repo-box {
+    margin: 14px 0 12px; padding: 9px 11px; border-radius: 11px;
+    background: rgba(0, 0, 0, 0.38); border: 1px solid rgba(255, 255, 255, 0.09);
+    font-family: "SF Mono", Menlo, monospace; font-size: 10px; color: #e8cfa0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .modal-close {
+    width: 100%; height: 34px; border-radius: 10px; cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.10); background: rgba(255, 255, 255, 0.05);
+    color: var(--muted); font-size: 12px; font-weight: 600;
+  }
+  .modal-close:hover { color: var(--ivory); background: rgba(255, 255, 255, 0.10); }
+</style>
+</head>
+<body>
+  <div class="backdrop">
+    <div class="orb a"></div>
+    <div class="orb b"></div>
+    <svg class="orbit-svg" viewBox="0 0 400 400" fill="none">
+      <circle cx="200" cy="200" r="150" stroke="#e2b34b" stroke-width="0.7" opacity="0.5"/>
+      <circle cx="200" cy="200" r="110" stroke="#e2b34b" stroke-width="0.6" opacity="0.4"/>
+      <ellipse cx="200" cy="200" rx="170" ry="70" transform="rotate(-18 200 200)" stroke="#e2b34b" stroke-width="0.6" opacity="0.35"/>
+      <circle cx="344" cy="158" r="3" fill="#e2b34b"/>
+      <circle cx="96" cy="238" r="2.2" fill="#f5f1e8"/>
+    </svg>
+  </div>
+
+  <div class="shell">
+    <!-- macOS Unified Titlebar -->
+    <div class="titlebar pywebview-drag-region">
+      <div class="traffic">
+        <div class="tl red" title="隐藏到系统托盘" onclick="winClose()"></div>
+        <div class="tl yel" title="最小化" onclick="winMin()"></div>
+        <div class="tl grn" title="切换窗口大小" onclick="winExpand()"></div>
+      </div>
+
+      <button class="brand-btn" onclick="openAbout()" title="点击查看版本与 GitHub 分享">
+        <div class="brand-logo">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+            <path d="M3 7.5L10.5 3V9.5L6.5 12L10.5 14.5V21L3 16.5V7.5Z" fill="#e2b34b"/>
+            <path d="M21 7.5L13.5 3V9.5L17.5 12L13.5 14.5V21L21 16.5V7.5Z" fill="#f5f1e8"/>
+          </svg>
+        </div>
+        <span class="brand-title">StarDeck</span>
+        <span class="brand-ver" id="hdrVer">v0.3.0</span>
+      </button>
+
+      <div class="titlebar-tag">GNX · LIQUID GLASS</div>
+    </div>
+
+    <div class="content">
+      <!-- Live Connection Status Pills -->
+      <div class="status-grid">
+        <div class="pill-card">
+          <div class="pill-lbl">BRIDGE 服务</div>
+          <div class="pill-val"><span class="dot" id="dotSvc"></span><span id="txtSvc">已停止</span></div>
+        </div>
+        <div class="pill-card">
+          <div class="pill-lbl">GAME 遥测</div>
+          <div class="pill-val"><span class="dot" id="dotGame"></span><span id="txtGame">未检测</span></div>
+        </div>
+        <div class="pill-card">
+          <div class="pill-lbl">FOLDS 设备</div>
+          <div class="pill-val"><span class="dot" id="dotClients"></span><span id="txtClients">0 台在线</span></div>
+        </div>
+      </div>
+
+      <!-- LAN Endpoint Card -->
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title"><span class="card-dot"></span>FoldS 连接地址</div>
+          <span style="font-size:10px;color:var(--dim)" id="hzBadge">10 Hz · LAN</span>
+        </div>
+        <div class="endpoint-row">
+          <div class="endpoint-url selectable" id="wsUrl">ws://192.168.1.100:29430/ws</div>
+          <button class="mini-btn" onclick="copyText(state.status.wsUrl || document.getElementById('wsUrl').textContent, '已复制 FoldS 连接地址')">复制地址</button>
+        </div>
+        <div class="endpoint-sub">
+          <span class="selectable">本机回环：<span id="localUrl">ws://127.0.0.1:29430/ws</span></span>
+          <span>若连不上请放行 TCP <b id="fwPort" style="color:var(--ivory)">29430</b></span>
+        </div>
+      </div>
+
+      <!-- Controls Card -->
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title"><span class="card-dot"></span>运行模式与端口凭证</div>
+          <span style="font-size:10px;color:var(--gold)" id="credBadge">系统凭据管理器</span>
+        </div>
+
+        <div class="seg">
+          <button id="modeGrpc" class="active" onclick="setMode('grpc')">实机 GRPC 模式</button>
+          <button id="modeMock" onclick="setMode('mock')">离线 MOCK 演示</button>
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label>Bridge 端口 <span class="hint">默认 29430</span></label>
+            <div class="input-wrap">
+              <input id="inpBridgePort" type="number" min="1" max="65535" value="29430" oninput="previewUrls()" />
+            </div>
+          </div>
+          <div class="field">
+            <label>游戏端口 <span class="hint">默认 2942</span></label>
+            <div class="input-wrap">
+              <input id="inpScPort" type="number" min="1" max="65535" value="2942" />
+            </div>
+          </div>
+        </div>
+
+        <div class="field" id="pwField">
+          <label>
+            Session Passphrase（游戏遥测口令）
+            <span class="hint" id="pwSavedHint">加密存系统保险箱</span>
+          </label>
+          <div class="input-wrap">
+            <input id="inpPass" type="password" placeholder="粘贴 Star Citizen 中的三词口令" />
+            <button class="mini-btn ghost" id="btnEye" onclick="toggleEye()">显示</button>
+            <button class="mini-btn ghost danger" onclick="clearPw()" title="清除已保存口令">清除</button>
+          </div>
+        </div>
+
+        <div class="toggles">
+          <label class="chk"><input type="checkbox" id="chkRemember" checked />记住凭证（不落明文）</label>
+          <label class="chk"><input type="checkbox" id="chkTls" />启用本地 TLS</label>
+          <label class="chk"><input type="checkbox" id="chkAutoStart" />打开即启动</label>
+        </div>
+
+        <button class="btn-primary" id="btnToggle" onclick="toggleBridge()">启动 Bridge 服务</button>
+        <div class="err-banner selectable" id="errBanner"></div>
+      </div>
+
+      <!-- Game Port Guide Card -->
+      <div class="card" id="guideCard">
+        <div class="card-hdr">
+          <div class="card-title"><span class="card-dot"></span>游戏端口开启指引</div>
+          <span class="guide-badge" id="guideBadge">未检测到 2942</span>
+        </div>
+        <div class="steps">
+          <div class="step"><span class="step-num">1</span><span>进入 <b>Star Citizen</b>，打开 <code>Options → Comms, FOIP, VR &amp; Head Tracking</code></span></div>
+          <div class="step"><span class="step-num">2</span><span>开启 <code>Game Telemetry API</code>（本地默认端口 <code>127.0.0.1:2942</code>）</span></div>
+          <div class="step"><span class="step-num">3</span><span>复制 <code>Session Passphrase</code> 粘贴到上方并点击「启动 Bridge 服务」</span></div>
+        </div>
+      </div>
+
+      <!-- Collapsible Logs Card -->
+      <div class="card" style="padding-bottom:12px">
+        <div class="card-hdr" style="margin-bottom:0">
+          <div class="card-title" style="cursor:pointer" onclick="toggleLogs()"><span class="card-dot"></span>实时日志 <span id="logCount" style="color:var(--dim);font-weight:500">(0)</span></div>
+          <div style="display:flex;gap:6px">
+            <button class="mini-btn ghost" onclick="copyLogs()">复制</button>
+            <button class="mini-btn ghost" onclick="clearLogs()">清空</button>
+            <button class="mini-btn" id="btnLogToggle" onclick="toggleLogs()">展开</button>
+          </div>
+        </div>
+        <pre class="log-box selectable" id="logBox"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- About & Share Modal -->
+  <div class="modal-mask" id="aboutMask" onclick="if(event.target===this) closeAbout()">
+    <div class="modal">
+      <div class="modal-logo">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+          <path d="M3 7.5L10.5 3V9.5L6.5 12L10.5 14.5V21L3 16.5V7.5Z" fill="#e2b34b"/>
+          <path d="M21 7.5L13.5 3V9.5L17.5 12L13.5 14.5V21L21 16.5V7.5Z" fill="#f5f1e8"/>
+        </svg>
+      </div>
+      <h2>StarDeck For HarmonyOS</h2>
+      <div class="ver" id="modalVer">Bridge v0.3.0 · Protocol v0.2</div>
+      <p class="desc">面向 HarmonyOS 7（FoldS 折叠屏）的星际公民官方 Telemetry API 实时遥测副屏与控制台。非官方开源社区项目，仅使用官方本地接口。</p>
+      <div class="repo-box selectable" id="modalRepo">https://github.com/Natsuho-1947/StarDeck-For-HarmonyOS</div>
+      <div class="modal-actions">
+        <button class="btn-primary" style="height:36px;font-size:12px" onclick="openRepo()">打开 GitHub 仓库</button>
+        <button class="mini-btn" style="height:36px;font-size:12px;border-radius:11px" onclick="copyText(state.repoUrl, '已复制 GitHub 地址')">复制项目链接</button>
+      </div>
+      <button class="modal-close" style="margin-bottom:6px;color:var(--gold)" onclick="copyText(state.shareText, '已复制分享文案')">复制推荐分享文案</button>
+      <button class="modal-close" onclick="closeAbout()">关闭</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_REPO = "https://github.com/Natsuho-1947/StarDeck-For-HarmonyOS";
+let mode = "grpc";
+let logsOpen = false;
+let initialized = false;
+let state = {
+  bridgeVersion: "0.3.0",
+  protocolVersion: "0.2",
+  repoUrl: DEFAULT_REPO,
+  shareText: `StarDeck For HarmonyOS v0.3.0 — 面向 MateBook Fold S 的星际公民实时遥测副屏与控制台：${DEFAULT_REPO}`,
+  keyringAvailable: true,
+  config: { mode: "grpc", bridgePort: 29430, scHost: "127.0.0.1", scPort: 2942, hz: 10, useTls: false, autoStart: false, rememberPassphrase: true },
+  status: { running: false, mode: "grpc", bridgePort: 29430, scPort: 2942, lanIp: "192.168.1.28", wsUrl: "ws://192.168.1.28:29430/ws", clients: 0, gameConnected: false, scPortListening: false, lastError: "" },
+  logs: [
+    "[09:20:01] INFO StarDeck Bridge v0.3.0 ready (GNX Liquid Glass UI)",
+    "[09:20:02] INFO Waiting for Star Citizen Telemetry API at 127.0.0.1:2942..."
+  ]
+};
+
+function hasNative() { return window.pywebview && window.pywebview.api; }
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => el.classList.remove("show"), 1900);
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById("modeGrpc").classList.toggle("active", m === "grpc");
+  document.getElementById("modeMock").classList.toggle("active", m === "mock");
+  document.getElementById("pwField").style.opacity = m === "grpc" ? "1" : "0.45";
+}
+
+function previewUrls() {
+  const port = Number(document.getElementById("inpBridgePort").value) || 29430;
+  const ip = (state.status && state.status.lanIp) || "127.0.0.1";
+  document.getElementById("wsUrl").textContent = `ws://${ip}:${port}/ws`;
+  document.getElementById("localUrl").textContent = `ws://127.0.0.1:${port}/ws`;
+  document.getElementById("fwPort").textContent = String(port);
+}
+
+function collectPayload() {
+  return {
+    mode,
+    bridgePort: Number(document.getElementById("inpBridgePort").value) || 29430,
+    scPort: Number(document.getElementById("inpScPort").value) || 2942,
+    scHost: (state.config && state.config.scHost) || "127.0.0.1",
+    hz: (state.config && state.config.hz) || 10,
+    passphrase: document.getElementById("inpPass").value,
+    rememberPassphrase: document.getElementById("chkRemember").checked,
+    useTls: document.getElementById("chkTls").checked,
+    autoStart: document.getElementById("chkAutoStart").checked,
+  };
+}
+
+function render(s) {
+  state = s;
+  const st = s.status || {};
+  const cfg = s.config || {};
+
+  document.getElementById("hdrVer").textContent = `v${s.bridgeVersion}`;
+  document.getElementById("modalVer").textContent = `Bridge v${s.bridgeVersion} · Protocol v${s.protocolVersion}`;
+  document.getElementById("modalRepo").textContent = s.repoUrl;
+  document.getElementById("credBadge").textContent = s.keyringAvailable ? "系统凭据管理器" : "仅本次会话有效";
+
+  if (!initialized) {
+    initialized = true;
+    setMode(cfg.mode || "grpc");
+    document.getElementById("inpBridgePort").value = cfg.bridgePort || 29430;
+    document.getElementById("inpScPort").value = cfg.scPort || 2942;
+    document.getElementById("inpPass").value = s.passphrase || "";
+    document.getElementById("chkRemember").checked = cfg.rememberPassphrase !== false;
+    document.getElementById("chkTls").checked = !!cfg.useTls;
+    document.getElementById("chkAutoStart").checked = !!cfg.autoStart;
+  }
+
+  document.getElementById("pwSavedHint").textContent = s.hasSavedPassphrase ? "已加密保存 ✓" : "加密存系统保险箱";
+  document.getElementById("hzBadge").textContent = `${st.streamHz || cfg.hz || 10} Hz · LAN`;
+
+  const bp = st.running ? st.bridgePort : (Number(document.getElementById("inpBridgePort").value) || 29430);
+  document.getElementById("wsUrl").textContent = st.running ? st.wsUrl : `ws://${st.lanIp || "127.0.0.1"}:${bp}/ws`;
+  document.getElementById("localUrl").textContent = `ws://127.0.0.1:${bp}/ws`;
+  document.getElementById("fwPort").textContent = String(bp);
+
+  // Service pill
+  const dotSvc = document.getElementById("dotSvc");
+  dotSvc.className = "dot " + (st.running ? "ok" : "");
+  document.getElementById("txtSvc").textContent = st.running ? `运行中 (${st.mode.toUpperCase()})` : "已停止";
+
+  // Game pill
+  const dotGame = document.getElementById("dotGame");
+  const txtGame = document.getElementById("txtGame");
+  const scPort = Number(document.getElementById("inpScPort").value) || st.scPort || 2942;
+  const guideCard = document.getElementById("guideCard");
+  const guideBadge = document.getElementById("guideBadge");
+  if (st.running && st.mode === "mock") {
+    dotGame.className = "dot ok";
+    txtGame.textContent = "模拟数据流";
+    guideCard.classList.remove("warn-glow");
+    guideBadge.className = "guide-badge ok";
+    guideBadge.textContent = "MOCK 运行中";
+  } else if (st.gameConnected) {
+    dotGame.className = "dot ok";
+    txtGame.textContent = "已连接实机";
+    guideCard.classList.remove("warn-glow");
+    guideBadge.className = "guide-badge ok";
+    guideBadge.textContent = `端口 ${scPort} 已连通`;
+  } else if (st.scPortListening) {
+    dotGame.className = "dot warn";
+    txtGame.textContent = `端口 ${scPort} 就绪`;
+    guideCard.classList.remove("warn-glow");
+    guideBadge.className = "guide-badge ok";
+    guideBadge.textContent = `检测到 ${scPort}`;
+  } else {
+    dotGame.className = "dot err";
+    txtGame.textContent = "端口未开启";
+    guideCard.classList.add("warn-glow");
+    guideBadge.className = "guide-badge";
+    guideBadge.textContent = `未检测到 ${scPort}`;
+  }
+
+  // Clients pill
+  const dotCli = document.getElementById("dotClients");
+  dotCli.className = "dot " + (st.clients > 0 ? "ok" : "");
+  document.getElementById("txtClients").textContent = `${st.clients || 0} 台在线`;
+
+  // Toggle button
+  const btn = document.getElementById("btnToggle");
+  btn.textContent = st.running ? "停止 Bridge 服务" : "启动 Bridge 服务";
+  btn.classList.toggle("stop", !!st.running);
+
+  // Error banner
+  const errEl = document.getElementById("errBanner");
+  if (st.lastError) {
+    errEl.textContent = st.lastError;
+    errEl.classList.add("show");
+  } else {
+    errEl.classList.remove("show");
+  }
+
+  // Logs
+  const lines = s.logs || [];
+  document.getElementById("logCount").textContent = `(${lines.length})`;
+  const logBox = document.getElementById("logBox");
+  const atBottom = logBox.scrollHeight - logBox.scrollTop - logBox.clientHeight < 28;
+  logBox.textContent = lines.join("\n");
+  if (logsOpen && atBottom) logBox.scrollTop = logBox.scrollHeight;
+}
+
+async function refresh() {
+  if (!hasNative()) { render(state); return; }
+  const s = await window.pywebview.api.get_state();
+  render(s);
+}
+
+async function toggleBridge() {
+  if (!hasNative()) {
+    state.status.running = !state.status.running;
+    state.status.mode = mode;
+    render(state);
+    toast(state.status.running ? "预览模式：已模拟启动" : "预览模式：已模拟停止");
+    return;
+  }
+  if (state.status.running) {
+    const res = await window.pywebview.api.stop_bridge();
+    render(res.state);
+    toast("Bridge 已停止");
+  } else {
+    const res = await window.pywebview.api.start_bridge(collectPayload());
+    render(res.state);
+    toast(res.ok ? "Bridge 已启动" : (res.message || "启动失败"));
+  }
+}
+
+async function clearPw() {
+  document.getElementById("inpPass").value = "";
+  if (hasNative()) {
+    const res = await window.pywebview.api.clear_passphrase();
+    render(res.state);
+  }
+  toast("已清除保存的凭证");
+}
+
+function toggleEye() {
+  const inp = document.getElementById("inpPass");
+  const isPw = inp.type === "password";
+  inp.type = isPw ? "text" : "password";
+  document.getElementById("btnEye").textContent = isPw ? "隐藏" : "显示";
+}
+
+function toggleLogs() {
+  logsOpen = !logsOpen;
+  document.getElementById("logBox").classList.toggle("open", logsOpen);
+  document.getElementById("btnLogToggle").textContent = logsOpen ? "收起" : "展开";
+  if (logsOpen) {
+    const b = document.getElementById("logBox");
+    b.scrollTop = b.scrollHeight;
+  }
+}
+
+async function clearLogs() {
+  if (hasNative()) await window.pywebview.api.clear_logs();
+  state.logs = [];
+  render(state);
+}
+
+function copyLogs() { copyText((state.logs || []).join("\n"), "已复制日志"); }
+
+async function copyText(txt, okMsg) {
+  try {
+    await navigator.clipboard.writeText(txt);
+    toast(okMsg || "已复制");
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); ta.remove();
+    toast(okMsg || "已复制");
+  }
+}
+
+function openAbout() { document.getElementById("aboutMask").classList.add("open"); }
+function closeAbout() { document.getElementById("aboutMask").classList.remove("open"); }
+function openRepo() {
+  if (hasNative()) window.pywebview.api.open_url(state.repoUrl);
+  else window.open(state.repoUrl, "_blank");
+}
+
+function winMin() { if (hasNative()) window.pywebview.api.win_minimize(); }
+function winExpand() { if (hasNative()) window.pywebview.api.win_toggle_expand(); }
+function winClose() {
+  if (hasNative()) { window.pywebview.api.win_close_to_tray(); }
+  else toast("关闭将隐藏至 Windows 系统托盘");
+}
+
+const params = new URLSearchParams(location.search);
+if (params.get("preview") === "about") {
+  window.addEventListener("DOMContentLoaded", () => { render(state); openAbout(); });
+} else if (params.get("preview") === "running") {
+  state.status.running = true;
+  state.status.gameConnected = true;
+  state.status.scPortListening = true;
+  state.status.clients = 1;
+  state.hasSavedPassphrase = true;
+  state.passphrase = "alpha-bravo-charlie";
+  window.addEventListener("DOMContentLoaded", () => render(state));
+} else {
+  window.addEventListener("DOMContentLoaded", () => {
+    render(state);
+    setTimeout(refresh, 250);
+    setInterval(refresh, 1000);
+  });
+}
+window.addEventListener("pywebviewready", refresh);
+</script>
+</body>
+</html>

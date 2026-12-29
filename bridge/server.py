@@ -13,15 +13,17 @@ import asyncio
 import json
 import logging
 import socket
+import threading
 import time
-from typing import Any
+from typing import Any, Callable
 from urllib.parse import parse_qs, urlparse
 
 from grpc_adapter import GrpcConfig, StarCitizenGrpcSource
 from mock_source import MockTelemetrySource
 
 PROTOCOL_VERSION = "0.2"
-BRIDGE_VERSION = "0.2.0"
+BRIDGE_VERSION = "0.3.0"
+REPO_URL = "https://github.com/Natsuho-1947/StarDeck-For-HarmonyOS"
 
 logger = logging.getLogger("stardeck-bridge")
 
@@ -128,7 +130,19 @@ def _extract_token(ws: Any) -> str:
     return values[0] if values else ""
 
 
-async def run_server(args: argparse.Namespace) -> None:
+async def run_server_managed(
+    args: argparse.Namespace,
+    *,
+    stop_event: threading.Event | None = None,
+    status_cb: Callable[[dict[str, Any]], None] | None = None,
+) -> None:
+    def emit(payload: dict[str, Any]) -> None:
+        if status_cb is not None:
+            try:
+                status_cb(payload)
+            except Exception:
+                pass
+
     try:
         import websockets
     except ImportError as exc:
@@ -155,6 +169,24 @@ async def run_server(args: argparse.Namespace) -> None:
     clients: set[Any] = set()
     stream_hz = max(1, min(20, int(args.hz)))
     token = args.token or ""
+    lan_ip = get_lan_ip()
+    ws_url = f"ws://{lan_ip}:{args.port}/ws"
+
+    def snapshot_status(running: bool = True, last_error: str = "") -> dict[str, Any]:
+        game_live = True if source_name == "mock" else (getattr(source, "_latest_frame", None) is not None)
+        return {
+            "running": running,
+            "mode": source_name,
+            "bridgePort": int(args.port),
+            "scHost": str(args.sc_host),
+            "scPort": int(args.sc_port),
+            "streamHz": stream_hz,
+            "lanIp": lan_ip,
+            "wsUrl": ws_url,
+            "clients": len(clients),
+            "gameConnected": game_live,
+            "lastError": last_error,
+        }
 
     async def ws_handler(ws: Any) -> None:
         if token and _extract_token(ws) != token:
@@ -164,6 +196,7 @@ async def run_server(args: argparse.Namespace) -> None:
         clients.add(ws)
         peer = getattr(ws, "remote_address", ("?", 0))
         logger.info("Client connected: %s (total=%d)", peer, len(clients))
+        emit(snapshot_status())
         try:
             await ws.send(json.dumps(build_hello_message(source_name, source, stream_hz), ensure_ascii=False))
             async for raw in ws:
@@ -193,26 +226,31 @@ async def run_server(args: argparse.Namespace) -> None:
         finally:
             clients.discard(ws)
             logger.info("Client disconnected: %s (total=%d)", peer, len(clients))
+            emit(snapshot_status())
 
     async def broadcast_loop() -> None:
         tick_dt = 0.05  # Internal 20 Hz simulation tick
         send_every = max(1, round(20 / stream_hz))
         tick = 0
-        while True:
+        last_emit = 0.0
+        while stop_event is None or not stop_event.is_set():
             started = time.monotonic()
             frame = source.step(tick_dt)
             tick += 1
             if frame is not None and clients and (tick % send_every == 0):
                 encoded = json.dumps(frame, ensure_ascii=False)
                 await asyncio.gather(*(c.send(encoded) for c in list(clients)), return_exceptions=True)
+            if (started - last_emit) >= 0.8:
+                emit(snapshot_status())
+                last_emit = started
             elapsed = time.monotonic() - started
             await asyncio.sleep(max(0.0, tick_dt - elapsed))
 
-    lan_ip = get_lan_ip()
     async with websockets.serve(ws_handler, args.host, args.port):
+        emit(snapshot_status())
         logger.info("============================================================")
         logger.info("StarDeck Bridge v%s running [%s] (%d Hz)", BRIDGE_VERSION, source_name, stream_hz)
-        logger.info("请在 FoldS 的 LINK 输入框填入: ws://%s:%d/ws", lan_ip, args.port)
+        logger.info("请在 FoldS 的 LINK 输入框填入: %s", ws_url)
         logger.info("本机测试地址:                 ws://127.0.0.1:%d/ws", args.port)
         logger.info("============================================================")
         try:
@@ -221,6 +259,11 @@ async def run_server(args: argparse.Namespace) -> None:
             close_fn = getattr(source, "close", None)
             if callable(close_fn):
                 close_fn()
+            emit(snapshot_status(running=False))
+
+
+async def run_server(args: argparse.Namespace) -> None:
+    await run_server_managed(args)
 
 
 def parse_args() -> argparse.Namespace:
