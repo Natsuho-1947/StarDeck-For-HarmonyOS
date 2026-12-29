@@ -9,6 +9,6 @@ if not exist ".venv\Scripts\python.exe" (
     exit /b 1
 )
 
-echo [StarDeck] Launching GNX Liquid Glass Console...
+echo [StarDeck] Launching StarDeck Bridge...
 start "" ".venv\Scripts\pythonw.exe" gui_app.py
 exit /b 0

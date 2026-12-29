@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""StarDeck For HarmonyOS — GNX Obsidian Liquid Glass Desktop Bridge GUI.
+"""StarDeck For HarmonyOS — Windows Desktop Bridge GUI.
 
 Features:
-- macOS-style frameless window with traffic light controls & drag bar
-- Liquid glass cards inspired by GNX (Gravity Nexus) obsidian-gold aesthetic
+- Frameless window with custom titlebar, native Win32 drag, rounded corners, and DWM shadow
+- Dark translucent card UI with collapsible live log drawer
 - Encrypted credential storage via OS keyring (Windows Credential Manager / macOS Keychain)
 - Editable Bridge WebSocket port (default 29430) & Star Citizen Telemetry port (default 2942)
 - Live port probe & connection status indicators + collapsible log drawer
