@@ -171,6 +171,60 @@ def probe_tcp(host: str, port: int, timeout: float = 0.25) -> bool:
         return False
 
 
+def _get_win32_hwnd(window: Any, title: str = APP_NAME) -> int:
+    if sys.platform != "win32":
+        return 0
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        hwnd = 0
+        native = getattr(window, "native", None)
+        handle = getattr(native, "Handle", None)
+        if handle is not None:
+            to_int64 = getattr(handle, "ToInt64", None)
+            hwnd = int(to_int64()) if callable(to_int64) else int(handle)
+        if not hwnd:
+            user32 = ctypes.windll.user32
+            user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+            user32.FindWindowW.restype = wintypes.HWND
+            hwnd = int(user32.FindWindowW(None, title) or 0)
+        return hwnd
+    except Exception:
+        return 0
+
+
+def start_windows_drag(window: Any, title: str = APP_NAME) -> bool:
+    """Triggers native Windows caption drag (smooth 144Hz, supports Snap & multi-DPI)."""
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        hwnd = _get_win32_hwnd(window, title)
+        if not hwnd:
+            return False
+        user32 = ctypes.windll.user32
+        user32.ReleaseCapture.argtypes = []
+        user32.ReleaseCapture.restype = wintypes.BOOL
+        user32.SendMessageW.argtypes = [
+            wintypes.HWND,
+            wintypes.UINT,
+            wintypes.WPARAM,
+            wintypes.LPARAM,
+        ]
+        user32.SendMessageW.restype = ctypes.c_ssize_t
+        WM_NCLBUTTONDOWN = 0x00A1
+        HTCAPTION = 2
+        user32.ReleaseCapture()
+        user32.SendMessageW(wintypes.HWND(hwnd), WM_NCLBUTTONDOWN, HTCAPTION, 0)
+        return True
+    except Exception as exc:
+        logging.getLogger("stardeck-gui").debug("Native drag failed: %s", exc)
+        return False
+
+
 def apply_windows_dwm_style(window: Any, title: str = APP_NAME) -> bool:
     """Enables native Windows 11 rounded corners, dark border, and DWM drop shadow
     on a frameless pywebview window (safe no-op on non-Windows platforms).
@@ -182,8 +236,6 @@ def apply_windows_dwm_style(window: Any, title: str = APP_NAME) -> bool:
         from ctypes import wintypes
 
         user32 = ctypes.windll.user32
-        user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
-        user32.FindWindowW.restype = wintypes.HWND
         user32.SetWindowPos.argtypes = [
             wintypes.HWND,
             wintypes.HWND,
@@ -195,17 +247,7 @@ def apply_windows_dwm_style(window: Any, title: str = APP_NAME) -> bool:
         ]
         user32.SetWindowPos.restype = wintypes.BOOL
 
-        hwnd = 0
-        native = getattr(window, "native", None)
-        handle = getattr(native, "Handle", None)
-        if handle is not None:
-            to_int64 = getattr(handle, "ToInt64", None)
-            if callable(to_int64):
-                hwnd = int(to_int64())
-            else:
-                hwnd = int(handle)
-        if not hwnd:
-            hwnd = int(user32.FindWindowW(None, title) or 0)
+        hwnd = _get_win32_hwnd(window, title)
         if not hwnd:
             return False
 
@@ -562,6 +604,11 @@ class DesktopApi:
     def win_minimize(self) -> None:
         if self._window is not None:
             self._window.minimize()
+
+    def win_start_drag(self) -> bool:
+        if self._window is not None:
+            return start_windows_drag(self._window, APP_NAME)
+        return False
 
     def win_toggle_expand(self) -> bool:
         if self._window is not None:

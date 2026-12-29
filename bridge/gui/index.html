@@ -416,8 +416,8 @@
   </div>
 
   <div class="shell">
-    <!-- macOS Unified Titlebar -->
-    <div class="titlebar pywebview-drag-region">
+    <!-- macOS Unified Titlebar (native Win32 caption drag via WM_NCLBUTTONDOWN) -->
+    <div class="titlebar" onmousedown="onTitlebarMouseDown(event)" ondblclick="onTitlebarDblClick(event)">
       <div class="traffic">
         <div class="tl red" title="隐藏到系统托盘" onclick="winClose()"></div>
         <div class="tl yel" title="最小化" onclick="winMin()"></div>
@@ -802,6 +802,17 @@ function openRepo() {
   else window.open(state.repoUrl, "_blank");
 }
 
+function onTitlebarMouseDown(e) {
+  if (e.button !== 0) return;
+  if (e.target.closest("button, .tl, .traffic, .brand-btn")) return;
+  if (hasNative() && window.pywebview.api.win_start_drag) {
+    window.pywebview.api.win_start_drag();
+  }
+}
+function onTitlebarDblClick(e) {
+  if (e.target.closest("button, .tl, .traffic, .brand-btn")) return;
+  winExpand();
+}
 function winMin() { if (hasNative()) window.pywebview.api.win_minimize(); }
 function winExpand() { if (hasNative()) window.pywebview.api.win_toggle_expand(); }
 function winClose() {
