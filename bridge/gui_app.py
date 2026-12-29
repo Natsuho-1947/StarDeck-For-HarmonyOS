@@ -344,28 +344,13 @@ def apply_windows_dwm_style(window: Any, title: str = APP_NAME) -> bool:
                 wintypes.DWORD(ctypes.sizeof(val)),
             )
 
-        # DWMWA_USE_IMMERSIVE_DARK_MODE (20) = 1
-        set_attr(20, 1)
-        # DWMWA_NCRENDERING_POLICY (2) = DWMNCRP_ENABLED (2)
-        set_attr(2, 2)
-        # DWMWA_WINDOW_CORNER_PREFERENCE (33) = DWMWCP_ROUND (2) [Windows 11+]
-        set_attr(33, 2)
-        # DWMWA_BORDER_COLOR (34) = COLORREF 0x00BBGGRR (warm obsidian edge #3A342B)
-        set_attr(34, 0x002B343A)
-
-        # Extend 1px non-client frame so DWM renders a crisp native drop shadow
-        class MARGINS(ctypes.Structure):
-            _fields_ = [
-                ("cxLeftWidth", ctypes.c_int),
-                ("cxRightWidth", ctypes.c_int),
-                ("cyTopHeight", ctypes.c_int),
-                ("cyBottomHeight", ctypes.c_int),
-            ]
-
-        dwmapi.DwmExtendFrameIntoClientArea.argtypes = [wintypes.HWND, ctypes.POINTER(MARGINS)]
-        dwmapi.DwmExtendFrameIntoClientArea.restype = ctypes.c_long
-        margins = MARGINS(1, 1, 1, 1)
-        dwmapi.DwmExtendFrameIntoClientArea(wintypes.HWND(hwnd), ctypes.byref(margins))
+        # Avoid DWM forcing a rectangular border or overriding our 30px CSS transparent rounded shell
+        # DWMWA_WINDOW_CORNER_PREFERENCE (33) = DWMWCP_DONOTROUND (1)
+        set_attr(33, 1)
+        # DWMWA_NCRENDERING_POLICY (2) = DWMNCRP_DISABLED (1) so no square DWM shadow wraps transparent corners
+        set_attr(2, 1)
+        # DWMWA_BORDER_COLOR (34) = DWMWA_COLOR_NONE (0xFFFFFFFE)
+        set_attr(34, 0xFFFFFFFE)
 
         # Set explicit AppUserModelID + window HICON so taskbar/Alt+Tab use StarDeck icon, not Python's
         ico_path = get_resource_path("gui/stardeck.ico")
@@ -691,7 +676,7 @@ class DesktopApi:
     def win_toggle_expand(self) -> bool:
         if self._window is not None:
             self._expanded = not self._expanded
-            self._window.resize(560 if not self._expanded else 720, 790 if not self._expanded else 860)
+            self._window.resize(596 if not self._expanded else 756, 844 if not self._expanded else 912)
         return self._expanded
 
     def win_close_to_tray(self) -> None:
@@ -743,13 +728,12 @@ def main() -> None:
         title=APP_NAME,
         url=html_path.as_uri(),
         js_api=api,
-        width=560,
-        height=790,
-        min_size=(500, 680),
+        width=596,
+        height=844,
+        min_size=(536, 740),
         frameless=True,
         easy_drag=False,
-        transparent=False,
-        background_color="#0B0A08",
+        transparent=True,
     )
 
     def quit_all() -> None:
