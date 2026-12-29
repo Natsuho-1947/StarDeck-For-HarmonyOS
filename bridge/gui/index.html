@@ -73,7 +73,9 @@
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.01));
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);
+    cursor: grab;
   }
+  .titlebar:active { cursor: grabbing; }
   .traffic { display: flex; align-items: center; gap: 8px; }
   .tl {
     width: 12px; height: 12px; border-radius: 50%; border: 0.5px solid rgba(0, 0, 0, 0.28);
@@ -804,10 +806,16 @@ function openRepo() {
 function onTitlebarMouseDown(e) {
   if (e.button !== 0) return;
   if (e.target.closest("button, .tl, .traffic, .brand-btn")) return;
+  e.preventDefault();
   if (hasNative() && window.pywebview.api.win_start_drag) {
     window.pywebview.api.win_start_drag();
   }
 }
+window.addEventListener("mouseup", () => {
+  if (hasNative() && window.pywebview.api.win_stop_drag) {
+    window.pywebview.api.win_stop_drag();
+  }
+});
 function onTitlebarDblClick(e) {
   if (e.target.closest("button, .tl, .traffic, .brand-btn")) return;
   winExpand();

@@ -194,8 +194,18 @@ def _get_win32_hwnd(window: Any, title: str = APP_NAME) -> int:
         return 0
 
 
+_drag_stop_event = threading.Event()
+_drag_lock = threading.Lock()
+
+
 def start_windows_drag(window: Any, title: str = APP_NAME) -> bool:
-    """Triggers native Windows caption drag (smooth 144Hz, supports Snap & multi-DPI)."""
+    """Thread-safe hardware-cursor window drag for frameless WebView2 on Windows.
+
+    pywebview invokes js_api on a background worker thread, where ReleaseCapture +
+    SendMessageW(WM_NCLBUTTONDOWN, HTCAPTION) is silently ignored by Win32.
+    Tracking GetCursorPos + GetAsyncKeyState(VK_LBUTTON) and repositioning via
+    SetWindowPos(..., SWP_ASYNCWINDOWPOS) works reliably across threads and DPIs.
+    """
     if sys.platform != "win32":
         return False
     try:
@@ -205,24 +215,89 @@ def start_windows_drag(window: Any, title: str = APP_NAME) -> bool:
         hwnd = _get_win32_hwnd(window, title)
         if not hwnd:
             return False
+
         user32 = ctypes.windll.user32
-        user32.ReleaseCapture.argtypes = []
-        user32.ReleaseCapture.restype = wintypes.BOOL
-        user32.SendMessageW.argtypes = [
+
+        class POINT(ctypes.Structure):
+            _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
+
+        class RECT(ctypes.Structure):
+            _fields_ = [
+                ("left", ctypes.c_long),
+                ("top", ctypes.c_long),
+                ("right", ctypes.c_long),
+                ("bottom", ctypes.c_long),
+            ]
+
+        user32.GetCursorPos.argtypes = [ctypes.POINTER(POINT)]
+        user32.GetCursorPos.restype = wintypes.BOOL
+        user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(RECT)]
+        user32.GetWindowRect.restype = wintypes.BOOL
+        user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
+        user32.GetAsyncKeyState.restype = ctypes.c_short
+        user32.GetSystemMetrics.argtypes = [ctypes.c_int]
+        user32.GetSystemMetrics.restype = ctypes.c_int
+        user32.SetWindowPos.argtypes = [
             wintypes.HWND,
+            wintypes.HWND,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
             wintypes.UINT,
-            wintypes.WPARAM,
-            wintypes.LPARAM,
         ]
-        user32.SendMessageW.restype = ctypes.c_ssize_t
-        WM_NCLBUTTONDOWN = 0x00A1
-        HTCAPTION = 2
-        user32.ReleaseCapture()
-        user32.SendMessageW(wintypes.HWND(hwnd), WM_NCLBUTTONDOWN, HTCAPTION, 0)
+        user32.SetWindowPos.restype = wintypes.BOOL
+
+        SM_SWAPBUTTON = 23
+        vk_primary = 0x02 if user32.GetSystemMetrics(SM_SWAPBUTTON) else 0x01  # VK_RBUTTON / VK_LBUTTON
+
+        start_pt = POINT()
+        start_rect = RECT()
+        if not user32.GetCursorPos(ctypes.byref(start_pt)):
+            return False
+        if not user32.GetWindowRect(wintypes.HWND(hwnd), ctypes.byref(start_rect)):
+            return False
+
+        global _drag_stop_event
+        with _drag_lock:
+            _drag_stop_event.set()
+            my_stop = threading.Event()
+            _drag_stop_event = my_stop
+
+        SWP_NOSIZE = 0x0001
+        SWP_NOZORDER = 0x0004
+        SWP_NOACTIVATE = 0x0010
+        SWP_ASYNCWINDOWPOS = 0x4000
+        flags = SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS
+        hwnd_ptr = wintypes.HWND(hwnd)
+
+        def drag_loop() -> None:
+            cur = POINT()
+            last_x, last_y = start_rect.left, start_rect.top
+            # Allow a tiny grace window for fast clicks before checking release
+            started_at = time.monotonic()
+            while not my_stop.is_set():
+                pressed = bool(user32.GetAsyncKeyState(vk_primary) & 0x8000)
+                if not pressed and (time.monotonic() - started_at) > 0.02:
+                    break
+                if user32.GetCursorPos(ctypes.byref(cur)):
+                    nx = int(start_rect.left + (cur.x - start_pt.x))
+                    ny = int(start_rect.top + (cur.y - start_pt.y))
+                    if nx != last_x or ny != last_y:
+                        user32.SetWindowPos(hwnd_ptr, wintypes.HWND(0), nx, ny, 0, 0, flags)
+                        last_x, last_y = nx, ny
+                time.sleep(0.005)
+
+        threading.Thread(target=drag_loop, daemon=True).start()
         return True
     except Exception as exc:
         logging.getLogger("stardeck-gui").debug("Native drag failed: %s", exc)
         return False
+
+
+def stop_windows_drag() -> None:
+    with _drag_lock:
+        _drag_stop_event.set()
 
 
 def apply_windows_dwm_style(window: Any, title: str = APP_NAME) -> bool:
@@ -609,6 +684,9 @@ class DesktopApi:
         if self._window is not None:
             return start_windows_drag(self._window, APP_NAME)
         return False
+
+    def win_stop_drag(self) -> None:
+        stop_windows_drag()
 
     def win_toggle_expand(self) -> bool:
         if self._window is not None:
