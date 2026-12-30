@@ -513,16 +513,16 @@
             <span class="hint" id="pwSavedHint">加密存系统保险箱</span>
           </label>
           <div class="input-wrap">
-            <input id="inpPass" type="password" placeholder="粘贴 Star Citizen 中的三词口令" />
+            <input id="inpPass" type="password" placeholder="粘贴 Star Citizen 中的三词口令" onblur="persistSettings(true)" />
             <button class="mini-btn ghost" id="btnEye" onclick="toggleEye()">显示</button>
             <button class="mini-btn ghost danger" onclick="clearPw()" title="清除已保存口令">清除</button>
           </div>
         </div>
 
         <div class="toggles">
-          <label class="chk"><input type="checkbox" id="chkRemember" checked />记住凭证（不落明文）</label>
-          <label class="chk"><input type="checkbox" id="chkTls" />启用本地 TLS</label>
-          <label class="chk"><input type="checkbox" id="chkAutoStart" />打开即启动</label>
+          <label class="chk"><input type="checkbox" id="chkRemember" checked onchange="persistSettings(false)" />记住凭证（不落明文）</label>
+          <label class="chk"><input type="checkbox" id="chkTls" onchange="persistSettings(true)" />启用本地 TLS</label>
+          <label class="chk"><input type="checkbox" id="chkAutoStart" onchange="persistSettings(true)" />打开即启动</label>
         </div>
 
         <button class="btn-primary" id="btnToggle" onclick="toggleBridge()">启动 Bridge 服务</button>
@@ -739,6 +739,21 @@ async function refresh() {
   render(s);
 }
 
+async function persistSettings(silent) {
+  if (!hasNative() || !window.pywebview.api.save_settings) return;
+  const res = await window.pywebview.api.save_settings(collectPayload());
+  render(res.state);
+  if (res.credStatus === "keyring_unavailable") {
+    toast("无法写入系统凭据管理器，请查看日志");
+  } else if (!silent) {
+    if (res.credStatus === "saved_to_wincred" || res.credStatus === "saved_to_keyring") {
+      toast("凭证已加密保存");
+    } else if (res.credStatus === "cleared") {
+      toast("已取消记住并清除凭证");
+    }
+  }
+}
+
 async function toggleBridge() {
   if (!hasNative()) {
     state.status.running = !state.status.running;
@@ -754,7 +769,11 @@ async function toggleBridge() {
   } else {
     const res = await window.pywebview.api.start_bridge(collectPayload());
     render(res.state);
-    toast(res.ok ? "Bridge 已启动" : (res.message || "启动失败"));
+    if (res.ok && !res.state.hasSavedPassphrase && document.getElementById("chkRemember").checked && document.getElementById("inpPass").value.trim()) {
+      toast("已启动，但凭证未能写入系统保险箱");
+    } else {
+      toast(res.ok ? "Bridge 已启动" : (res.message || "启动失败"));
+    }
   }
 }
 

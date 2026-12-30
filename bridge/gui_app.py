@@ -118,8 +118,63 @@ class ConfigStore:
         return clean
 
 
+def _win32_cred_target(service: str, account: str) -> str:
+    return f"{service}/{account}"
+
+
+def _build_win32_cred_api() -> tuple[Any, Any, Any, int, int, int]:
+    """Bind advapi32 CredWriteW / CredReadW / CredDeleteW / CredFree with exact x64 layout."""
+    import ctypes
+    from ctypes import wintypes
+
+    CRED_TYPE_GENERIC = 1
+    CRED_PERSIST_LOCAL_MACHINE = 2
+    ERROR_NOT_FOUND = 1168
+
+    class FILETIME(ctypes.Structure):
+        _fields_ = [("dwLowDateTime", wintypes.DWORD), ("dwHighDateTime", wintypes.DWORD)]
+
+    class CREDENTIALW(ctypes.Structure):
+        _fields_ = [
+            ("Flags", wintypes.DWORD),
+            ("Type", wintypes.DWORD),
+            ("TargetName", wintypes.LPWSTR),
+            ("Comment", wintypes.LPWSTR),
+            ("LastWritten", FILETIME),
+            ("CredentialBlobSize", wintypes.DWORD),
+            ("CredentialBlob", ctypes.POINTER(ctypes.c_ubyte)),
+            ("Persist", wintypes.DWORD),
+            ("AttributeCount", wintypes.DWORD),
+            ("Attributes", ctypes.c_void_p),
+            ("TargetAlias", wintypes.LPWSTR),
+            ("UserName", wintypes.LPWSTR),
+        ]
+
+    advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
+    advapi32.CredWriteW.argtypes = [ctypes.POINTER(CREDENTIALW), wintypes.DWORD]
+    advapi32.CredWriteW.restype = wintypes.BOOL
+    advapi32.CredReadW.argtypes = [
+        wintypes.LPCWSTR,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        ctypes.POINTER(ctypes.POINTER(CREDENTIALW)),
+    ]
+    advapi32.CredReadW.restype = wintypes.BOOL
+    advapi32.CredDeleteW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD]
+    advapi32.CredDeleteW.restype = wintypes.BOOL
+    advapi32.CredFree.argtypes = [ctypes.c_void_p]
+    advapi32.CredFree.restype = None
+
+    return advapi32, CREDENTIALW, ctypes, CRED_TYPE_GENERIC, CRED_PERSIST_LOCAL_MACHINE, ERROR_NOT_FOUND
+
+
 class CredentialStore:
-    """Stores SC session passphrase securely via OS keyring (Windows Credential Manager / Keychain)."""
+    """Stores SC session passphrase securely in OS credential vault.
+
+    On Windows, calls advapi32 CredWriteW/CredReadW/CredDeleteW directly so
+    PyInstaller --onefile builds never lose keyring entry-point backends.
+    On macOS/Linux, uses keyring (Keychain / Secret Service).
+    """
 
     def __init__(self, service: str = KEYRING_SERVICE, account: str = KEYRING_ACCOUNT) -> None:
         self.service = service
@@ -127,13 +182,45 @@ class CredentialStore:
 
     @staticmethod
     def available() -> bool:
+        if sys.platform == "win32":
+            try:
+                _build_win32_cred_api()
+                return True
+            except Exception:
+                return False
         try:
-            import keyring  # noqa: F401
-            return True
+            import keyring
+            backend = keyring.get_keyring()
+            return type(backend).__module__ != "keyring.backends.fail"
         except Exception:
             return False
 
     def load(self) -> str:
+        if sys.platform == "win32":
+            try:
+                advapi32, CREDENTIALW, ctypes, cred_type, _persist, err_not_found = _build_win32_cred_api()
+                target = _win32_cred_target(self.service, self.account)
+                pcred = ctypes.POINTER(CREDENTIALW)()
+                if not advapi32.CredReadW(target, cred_type, 0, ctypes.byref(pcred)):
+                    err = ctypes.get_last_error()
+                    if err != err_not_found:
+                        logging.getLogger("stardeck.gui").warning("CredReadW failed (winerr=%s)", err)
+                    return ""
+                try:
+                    size = int(pcred.contents.CredentialBlobSize)
+                    if size <= 0 or not pcred.contents.CredentialBlob:
+                        return ""
+                    raw = ctypes.string_at(pcred.contents.CredentialBlob, size)
+                    try:
+                        val = raw.decode("utf-16-le")
+                    except UnicodeDecodeError:
+                        val = raw.decode("utf-8", errors="ignore")
+                    return val.strip("\x00").strip()
+                finally:
+                    advapi32.CredFree(pcred)
+            except Exception as exc:
+                logging.getLogger("stardeck.gui").warning("Windows Credential Manager read error: %s", exc)
+                return ""
         try:
             import keyring
             val = keyring.get_password(self.service, self.account)
@@ -142,16 +229,60 @@ class CredentialStore:
             return ""
 
     def save(self, secret: str) -> tuple[bool, str]:
+        cleaned = (secret or "").strip()
+        if not cleaned:
+            return self.clear()
+        if sys.platform == "win32":
+            try:
+                advapi32, CREDENTIALW, ctypes, cred_type, persist, _err_nf = _build_win32_cred_api()
+                target = _win32_cred_target(self.service, self.account)
+                blob = cleaned.encode("utf-16-le")
+                buf = (ctypes.c_ubyte * len(blob)).from_buffer_copy(blob)
+                cred = CREDENTIALW()
+                cred.Flags = 0
+                cred.Type = cred_type
+                cred.TargetName = target
+                cred.Comment = "StarDeck Bridge Telemetry Passphrase"
+                cred.CredentialBlobSize = len(blob)
+                cred.CredentialBlob = ctypes.cast(buf, ctypes.POINTER(ctypes.c_ubyte))
+                cred.Persist = persist
+                cred.AttributeCount = 0
+                cred.Attributes = None
+                cred.TargetAlias = None
+                cred.UserName = self.account
+                if not advapi32.CredWriteW(ctypes.byref(cred), 0):
+                    err = ctypes.get_last_error()
+                    msg = f"win32_cred_write_failed:{err}"
+                    logging.getLogger("stardeck.gui").warning("CredWriteW failed (winerr=%s)", err)
+                    return False, msg
+                logging.getLogger("stardeck.gui").info("Saved passphrase to Windows Credential Manager")
+                return True, "saved_to_wincred"
+            except Exception as exc:
+                logging.getLogger("stardeck.gui").warning("Windows Credential Manager write error: %s", exc)
+                return False, f"win32_cred_error:{exc}"
         try:
             import keyring
-            if secret:
-                keyring.set_password(self.service, self.account, secret.strip())
-                return True, "saved_to_keyring"
-            return self.clear()
+            backend = keyring.get_keyring()
+            if type(backend).__module__ == "keyring.backends.fail":
+                return False, "keyring_backend_missing"
+            keyring.set_password(self.service, self.account, cleaned)
+            return True, "saved_to_keyring"
         except Exception as exc:
             return False, f"keyring_unavailable:{exc}"
 
     def clear(self) -> tuple[bool, str]:
+        if sys.platform == "win32":
+            try:
+                advapi32, _CREDENTIALW, ctypes, cred_type, _persist, err_not_found = _build_win32_cred_api()
+                target = _win32_cred_target(self.service, self.account)
+                if not advapi32.CredDeleteW(target, cred_type, 0):
+                    err = ctypes.get_last_error()
+                    if err != err_not_found:
+                        logging.getLogger("stardeck.gui").warning("CredDeleteW failed (winerr=%s)", err)
+                        return False, f"win32_cred_delete_failed:{err}"
+                return True, "cleared"
+            except Exception as exc:
+                return False, f"win32_cred_error:{exc}"
         try:
             import keyring
             try:
@@ -582,6 +713,7 @@ class DesktopApi:
         self._log_handler = log_handler
         self._config = config_store.load()
         self._passphrase = cred_store.load() if self._config.get("rememberPassphrase", True) else ""
+        self._cred_persisted = bool(self._passphrase)
         self._window: Any = None
         self._expanded = False
         self._quit_cb: Any = None
@@ -604,7 +736,7 @@ class DesktopApi:
             "repoUrl": REPO_URL,
             "shareText": f"StarDeck For HarmonyOS v{BRIDGE_VERSION} — 面向 HarmonyOS 设备的星际公民实时遥测副屏与控制台：{REPO_URL}",
             "config": cfg,
-            "hasSavedPassphrase": bool(self._passphrase),
+            "hasSavedPassphrase": self._cred_persisted,
             "passphrase": self._passphrase,
             "keyringAvailable": self._cred_store.available(),
             "status": status,
@@ -630,11 +762,15 @@ class DesktopApi:
         cred_msg = "session_only"
         if remember and self._passphrase:
             ok, cred_msg = self._cred_store.save(self._passphrase)
+            self._cred_persisted = bool(ok)
             if not ok:
                 cred_msg = "keyring_unavailable"
         elif not remember:
             self._cred_store.clear()
+            self._cred_persisted = False
             cred_msg = "cleared"
+        else:
+            self._cred_persisted = False
         return {"ok": True, "credStatus": cred_msg, "state": self.get_state()}
 
     def start_bridge(self, payload: dict[str, Any]) -> dict[str, Any]:
@@ -648,6 +784,7 @@ class DesktopApi:
 
     def clear_passphrase(self) -> dict[str, Any]:
         self._passphrase = ""
+        self._cred_persisted = False
         ok, msg = self._cred_store.clear()
         return {"ok": ok, "message": msg, "state": self.get_state()}
 

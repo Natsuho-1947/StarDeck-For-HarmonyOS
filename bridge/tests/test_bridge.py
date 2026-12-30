@@ -466,6 +466,34 @@ class TestBridgeV2Contract(unittest.TestCase):
         if sys.platform != "win32":
             self.assertFalse(apply_windows_dwm_style(object()))
 
+    def test_desktop_api_has_saved_passphrase_reflects_persistence(self) -> None:
+        import tempfile
+        from gui_app import ConfigStore, DesktopApi, RingLogHandler
+
+        class FailingCredStore:
+            @staticmethod
+            def available() -> bool:
+                return False
+
+            def load(self) -> str:
+                return ""
+
+            def save(self, secret: str) -> tuple[bool, str]:
+                return False, "keyring_unavailable:test"
+
+            def clear(self) -> tuple[bool, str]:
+                return True, "cleared"
+
+        class DummyController:
+            def status_snapshot(self, sc_host: str, sc_port: int, bridge_port: int) -> dict[str, object]:
+                return {"running": False, "mode": "grpc", "scPort": sc_port, "bridgePort": bridge_port}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            api = DesktopApi(ConfigStore(Path(tmp) / "cfg.json"), FailingCredStore(), DummyController(), RingLogHandler())  # type: ignore[arg-type]
+            res = api.save_settings({"passphrase": "alpha-bravo-charlie", "rememberPassphrase": True})
+            self.assertEqual(res["credStatus"], "keyring_unavailable")
+            self.assertFalse(res["state"]["hasSavedPassphrase"])
+
 
 if __name__ == "__main__":
     unittest.main()
