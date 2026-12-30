@@ -1195,7 +1195,7 @@ struct Index {
           }.layoutWeight(1).alignItems(HorizontalAlign.Start)
 
           Column({ space: 1 }) {
-            Text(this.quantumRightLabel()).fontSize(10).fontColor(this.frame.vehicle.quantum.state === 'COOLDOWN' ? '#E89A2C' : '#5B8FA6')
+            Text(this.quantumRightLabel()).fontSize(13).fontColor(this.frame.vehicle.quantum.state === 'COOLDOWN' ? '#E89A2C' : '#5B8FA6')
             Text(this.quantumRightText())
               .fontSize(17).fontWeight(FontWeight.Bold)
               .fontColor(this.frame.vehicle.quantum.state === 'TRAVELING' ? '#2DC4E4' : (this.frame.vehicle.quantum.state === 'COOLDOWN' ? '#F0AD4E' : '#BEEBF5'))
@@ -1546,8 +1546,8 @@ struct Index {
             subtitle: 'SCAN',
             iconSymbol: '◎',
             iconSize: 28,
-            titleSize: 15,
-            subSize: 10,
+            titleSize: 18,
+            subSize: 13,
             active: true,
             ledMode: this.frame.annunciators.misl === 'MAJOR_FLASHING' ? 'alert' : 'on',
             flashPhase: this.flashPhase,
@@ -1566,8 +1566,8 @@ struct Index {
             active: this.frame.vehicle.doorsOpen,
             ledMode: this.frame.vehicle.doorsOpen ? 'warn' : 'off',
             accent: '#E89A2C',
-            titleSize: this.isLandscape ? 12.5 : 11,
-            subSize: 10,
+            titleSize: this.isLandscape ? 15.5 : 14,
+            subSize: 13,
             onPress: () => { this.handleAction('toggle_doors'); }
           }).layoutWeight(1).height('100%')
 
@@ -1577,8 +1577,8 @@ struct Index {
             active: this.frame.vehicle.doorsLocked,
             ledMode: this.frame.vehicle.doorsLocked ? 'on' : 'off',
             accent: '#2DC4E4',
-            titleSize: this.isLandscape ? 12.5 : 11,
-            subSize: 10,
+            titleSize: this.isLandscape ? 15.5 : 14,
+            subSize: 13,
             onPress: () => { this.handleAction('toggle_lock'); }
           }).layoutWeight(1).height('100%')
 
@@ -1589,8 +1589,8 @@ struct Index {
             ledMode: this.frame.vehicle.masterModeSpooled ? 'on' : 'transition',
             flashPhase: this.flashPhase,
             accent: this.masterModeColor(),
-            titleSize: this.isLandscape ? 12.5 : 11,
-            subSize: 10,
+            titleSize: this.isLandscape ? 15.5 : 14,
+            subSize: 13,
             onPress: () => { this.handleAction('cycle_master_mode'); }
           }).layoutWeight(1).height('100%')
         }
@@ -1721,8 +1721,8 @@ struct Index {
                 ledMode: this.frame.vehicle.powerBool.powerplants ? 'on' : 'alert',
                 flashPhase: this.flashPhase,
                 accent: '#2DC4E4',
-                titleSize: 14,
-                subSize: 10.5,
+                titleSize: 17,
+                subSize: 13,
                 onPress: () => { this.handleTogglePowerBool('powerplants'); }
               }).layoutWeight(1).height('100%')
 
@@ -1732,8 +1732,8 @@ struct Index {
                 active: this.frame.vehicle.powerBool.engines,
                 ledMode: this.frame.vehicle.powerBool.engines ? 'on' : 'off',
                 accent: '#2DC4E4',
-                titleSize: 14,
-                subSize: 10.5,
+                titleSize: 17,
+                subSize: 13,
                 onPress: () => { this.handleTogglePowerBool('engines'); }
               }).layoutWeight(1).height('100%')
             }.layoutWeight(1).width('100%')
@@ -1745,8 +1745,8 @@ struct Index {
                 active: this.frame.vehicle.powerBool.weapons,
                 ledMode: this.frame.vehicle.powerBool.weapons ? 'on' : 'off',
                 accent: '#2DC4E4',
-                titleSize: 14,
-                subSize: 10.5,
+                titleSize: 17,
+                subSize: 13,
                 onPress: () => { this.handleTogglePowerBool('weapons'); }
               }).layoutWeight(1).height('100%')
 
@@ -1758,8 +1758,8 @@ struct Index {
                   ? 'on'
                   : ((this.frame.vehicle.powerBool.shieldGenerators || this.frame.vehicle.powerBool.shieldEmitters) ? 'warn' : 'off'),
                 accent: '#2DC4E4',
-                titleSize: 14,
-                subSize: 10,
+                titleSize: 17,
+                subSize: 13,
                 onPress: () => { this.handleTogglePowerBool('shields'); }
               }).layoutWeight(1).height('100%')
             }.layoutWeight(1).width('100%')
@@ -1795,8 +1795,8 @@ struct Index {
               active: false,
               ledMode: 'off',
               accent: '#33C784',
-              titleSize: 12.5,
-              subSize: 10,
+              titleSize: 15.5,
+              subSize: 13,
               onPress: () => { this.handleAction('flight_ready'); }
             }).layoutWeight(1).height('100%')
 
@@ -1806,8 +1806,8 @@ struct Index {
               active: false,
               ledMode: 'off',
               accent: '#2DC4E4',
-              titleSize: 12.5,
-              subSize: 10,
+              titleSize: 15.5,
+              subSize: 13,
               onPress: () => { this.handleAction('atc_request'); }
             }).layoutWeight(1).height('100%')
 
@@ -1817,8 +1817,8 @@ struct Index {
               active: false,
               ledMode: 'off',
               accent: '#2DC4E4',
-              titleSize: 12.5,
-              subSize: 10,
+              titleSize: 15.5,
+              subSize: 13,
               onPress: () => { this.handleAction('docking_request'); }
             }).layoutWeight(1).height('100%')
 
@@ -1828,8 +1828,8 @@ struct Index {
               active: false,
               ledMode: 'off',
               accent: '#E89A2C',
-              titleSize: 12.5,
-              subSize: 10,
+              titleSize: 15.5,
+              subSize: 13,
               onPress: () => { this.handleAction('reset_gmeter'); }
             }).layoutWeight(1).height('100%')
           }
@@ -1922,7 +1922,7 @@ struct Index {
               title: 'PING',
               iconSymbol: '◎',
               iconSize: 18,
-              titleSize: 14,
+              titleSize: 17,
               active: true,
               accent: '#2DC4E4',
               isPrimary: true,
@@ -2132,19 +2132,19 @@ struct Index {
             CockpitButton({
               title: 'TURRET 1', subtitle: '进入炮塔 1',
               active: false, ledMode: 'off', accent: '#E89A2C',
-              titleSize: 12.5, subSize: 10,
+              titleSize: 15.5, subSize: 13,
               onPress: () => { this.handleAction('enter_turret_1'); }
             }).layoutWeight(1).height('100%')
             CockpitButton({
               title: 'TURRET 2', subtitle: '进入炮塔 2',
               active: false, ledMode: 'off', accent: '#E89A2C',
-              titleSize: 12.5, subSize: 10,
+              titleSize: 15.5, subSize: 13,
               onPress: () => { this.handleAction('enter_turret_2'); }
             }).layoutWeight(1).height('100%')
             CockpitButton({
               title: 'TURRET 3', subtitle: '进入炮塔 3',
               active: false, ledMode: 'off', accent: '#E89A2C',
-              titleSize: 12.5, subSize: 10,
+              titleSize: 15.5, subSize: 13,
               onPress: () => { this.handleAction('enter_turret_3'); }
             }).layoutWeight(1).height('100%')
           }
@@ -2164,7 +2164,7 @@ struct Index {
                 title: 'GIMBALS', subtitle: this.frame.weapons.gimbalsLocked ? '已锁定' : '自由追踪',
                 active: this.frame.weapons.gimbalsLocked,
                 ledMode: this.frame.weapons.gimbalsLocked ? 'warn' : 'on',
-                accent: '#2DC4E4', titleSize: 13, subSize: 10,
+                accent: '#2DC4E4', titleSize: 16, subSize: 13,
                 onPress: () => { this.handleAction('toggle_gimbals'); }
               }).layoutWeight(1).height('100%')
 
@@ -2172,7 +2172,7 @@ struct Index {
                 title: 'STAGGER', subtitle: this.frame.weapons.staggeredFire ? '交错射击 ON' : '齐射 OFF',
                 active: this.frame.weapons.staggeredFire,
                 ledMode: this.frame.weapons.staggeredFire ? 'on' : 'off',
-                accent: '#2DC4E4', titleSize: 13, subSize: 10,
+                accent: '#2DC4E4', titleSize: 16, subSize: 13,
                 onPress: () => { this.handleAction('toggle_staggered'); }
               }).layoutWeight(1).height('100%')
             }.layoutWeight(1).width('100%')
@@ -2182,7 +2182,7 @@ struct Index {
                 title: 'LEAD / LAG', subtitle: this.frame.weapons.useLagPips ? '后置 LAG' : '前置 LEAD',
                 active: this.frame.weapons.useLagPips,
                 ledMode: this.frame.weapons.useLagPips ? 'warn' : 'on',
-                accent: '#2DC4E4', titleSize: 13, subSize: 10,
+                accent: '#2DC4E4', titleSize: 16, subSize: 13,
                 onPress: () => { this.handleAction('toggle_lead_lag'); }
               }).layoutWeight(1).height('100%')
 
@@ -2190,7 +2190,7 @@ struct Index {
                 title: 'PIP GROUP', subtitle: this.frame.weapons.useSinglePips ? '单点合并' : '分组准星',
                 active: this.frame.weapons.useSinglePips,
                 ledMode: this.frame.weapons.useSinglePips ? 'on' : 'off',
-                accent: '#2DC4E4', titleSize: 13, subSize: 10,
+                accent: '#2DC4E4', titleSize: 16, subSize: 13,
                 onPress: () => { this.handleAction('toggle_pip_combo'); }
               }).layoutWeight(1).height('100%')
             }.layoutWeight(1).width('100%')
@@ -2200,7 +2200,7 @@ struct Index {
                 title: 'PIP FADE', subtitle: this.frame.weapons.useFadingPips ? '淡出 ON' : '淡出 OFF',
                 active: this.frame.weapons.useFadingPips,
                 ledMode: this.frame.weapons.useFadingPips ? 'on' : 'off',
-                accent: '#2DC4E4', titleSize: 12, subSize: 10,
+                accent: '#2DC4E4', titleSize: 15, subSize: 13,
                 onPress: () => { this.handleAction('toggle_pip_fade'); }
               }).layoutWeight(1).height('100%')
 
@@ -2208,7 +2208,7 @@ struct Index {
                 title: 'PREC LINE', subtitle: this.frame.weapons.precisionLines ? '辅助线 ON' : '辅助线 OFF',
                 active: this.frame.weapons.precisionLines,
                 ledMode: this.frame.weapons.precisionLines ? 'on' : 'off',
-                accent: '#2DC4E4', titleSize: 12, subSize: 10,
+                accent: '#2DC4E4', titleSize: 15, subSize: 13,
                 onPress: () => { this.handleAction('toggle_prec_line'); }
               }).layoutWeight(1).height('100%')
 
@@ -2216,7 +2216,7 @@ struct Index {
                 title: 'UI SCALE', subtitle: this.frame.weapons.magnifiedUi ? '放大 ON' : '标准 OFF',
                 active: this.frame.weapons.magnifiedUi,
                 ledMode: this.frame.weapons.magnifiedUi ? 'on' : 'off',
-                accent: '#2DC4E4', titleSize: 12, subSize: 10,
+                accent: '#2DC4E4', titleSize: 15, subSize: 13,
                 onPress: () => { this.handleAction('toggle_wpn_ui_scale'); }
               }).layoutWeight(1).height('100%')
             }.layoutWeight(0.9).width('100%')
@@ -2468,13 +2468,13 @@ struct Index {
               Row({ space: 6 }) {
                 CockpitButton({
                   title: 'LASER MODE', subtitle: '切换碎裂 / 收集',
-                  active: true, ledMode: 'warn', accent: '#FF9429', titleSize: 14, subSize: 10,
+                  active: true, ledMode: 'warn', accent: '#FF9429', titleSize: 17, subSize: 13,
                   onPress: () => { this.handleAction('mining_laser_type'); }
                 }).layoutWeight(1.25).height('100%')
 
                 CockpitButton({
                   title: 'JETTISON', subtitle: '抛弃易爆货物',
-                  active: true, ledMode: 'on', accent: '#DF3E47', titleSize: 14, subSize: 10,
+                  active: true, ledMode: 'on', accent: '#DF3E47', titleSize: 17, subSize: 13,
                   onPress: () => { this.handleAction('mining_jettison_volatile'); }
                 }).layoutWeight(1).height('100%')
               }.layoutWeight(1.1).width('100%')
@@ -2482,19 +2482,19 @@ struct Index {
               Row({ space: 6 }) {
                 CockpitButton({
                   title: 'MOD 1', subtitle: '消耗品 1',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 13.5, subSize: 10,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 16.5, subSize: 13,
                   onPress: () => { this.handleAction('mining_consumable_1'); }
                 }).layoutWeight(1).height('100%')
 
                 CockpitButton({
                   title: 'MOD 2', subtitle: '消耗品 2',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 13.5, subSize: 10,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 16.5, subSize: 13,
                   onPress: () => { this.handleAction('mining_consumable_2'); }
                 }).layoutWeight(1).height('100%')
 
                 CockpitButton({
                   title: 'MOD 3', subtitle: '消耗品 3',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 13.5, subSize: 10,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 16.5, subSize: 13,
                   onPress: () => { this.handleAction('mining_consumable_3'); }
                 }).layoutWeight(1).height('100%')
               }.layoutWeight(1).width('100%')
@@ -2502,19 +2502,19 @@ struct Index {
               Row({ space: 6 }) {
                 CockpitButton({
                   title: 'PERM\nMOD', subtitle: '永久模组',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 12, subSize: 10,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 15, subSize: 13,
                   onPress: () => { this.handleAction('mining_perm_modifier'); }
                 }).layoutWeight(1).height('100%')
 
                 CockpitButton({
                   title: 'PING', subtitle: '雷达脉冲',
-                  active: true, ledMode: 'warn', accent: '#FF9429', titleSize: 12.5, subSize: 10,
+                  active: true, ledMode: 'warn', accent: '#FF9429', titleSize: 15.5, subSize: 13,
                   onPress: () => { this.handleAction('v_invoke_ping', 0); }
                 }).layoutWeight(1).height('100%')
 
                 CockpitButton({
                   title: 'PORT\nLOCK', subtitle: '切换挂点锁',
-                  active: false, ledMode: 'off', accent: '#E89A2C', titleSize: 12, subSize: 10,
+                  active: false, ledMode: 'off', accent: '#E89A2C', titleSize: 15, subSize: 13,
                   onPress: () => { this.handleAction('toggle_portlocks'); }
                 }).layoutWeight(1).height('100%')
 
@@ -2522,7 +2522,7 @@ struct Index {
                   title: 'ADV\nHUD', subtitle: this.frame.vehicle.ifcs.advancedHudScm ? 'ON' : 'OFF',
                   active: this.frame.vehicle.ifcs.advancedHudScm,
                   ledMode: this.frame.vehicle.ifcs.advancedHudScm ? 'warn' : 'off',
-                  accent: '#FF9429', titleSize: 12, subSize: 10,
+                  accent: '#FF9429', titleSize: 15, subSize: 13,
                   onPress: () => { this.handleAction('toggle_advanced_hud'); }
                 }).layoutWeight(1).height('100%')
               }.layoutWeight(0.95).width('100%')
@@ -2549,22 +2549,22 @@ struct Index {
               Row({ space: 5 }) {
                 CockpitButton({
                   title: 'GIMBAL', subtitle: '切换万向节',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 10,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 14.5, subSize: 13,
                   onPress: () => { this.handleAction('salvage_gimbal_mode'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'RST GMB', subtitle: '重置万向节',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 10,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 14.5, subSize: 13,
                   onPress: () => { this.handleAction('salvage_gimbal_reset'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'SPACE −', subtitle: '减小间距',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 10,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 14.5, subSize: 13,
                   onPress: () => { this.handleAction('salvage_spacing_dec'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'SPACE +', subtitle: '增大间距',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 10,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 14.5, subSize: 13,
                   onPress: () => { this.handleAction('salvage_spacing_inc'); }
                 }).layoutWeight(1).height('100%')
               }.layoutWeight(1).width('100%')
@@ -2572,22 +2572,22 @@ struct Index {
               Row({ space: 5 }) {
                 CockpitButton({
                   title: 'AXIS', subtitle: '切换间距轴',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 10,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 14.5, subSize: 13,
                   onPress: () => { this.handleAction('salvage_spacing_axis'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'ALL HEAD', subtitle: '聚焦全头',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11, subSize: 10,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 14, subSize: 13,
                   onPress: () => { this.handleAction('salvage_focus_all'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'HEAD L', subtitle: '聚焦左头',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 10,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 14.5, subSize: 13,
                   onPress: () => { this.handleAction('salvage_focus_left'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'HEAD R', subtitle: '聚焦右头',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 10,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 14.5, subSize: 13,
                   onPress: () => { this.handleAction('salvage_focus_right'); }
                 }).layoutWeight(1).height('100%')
               }.layoutWeight(1).width('100%')
@@ -2595,22 +2595,22 @@ struct Index {
               Row({ space: 5 }) {
                 CockpitButton({
                   title: 'FRACTURE', subtitle: '聚焦碎裂',
-                  active: false, ledMode: 'off', accent: '#E89A2C', titleSize: 11, subSize: 10,
+                  active: false, ledMode: 'off', accent: '#E89A2C', titleSize: 14, subSize: 13,
                   onPress: () => { this.handleAction('salvage_focus_fracture'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'DISINT', subtitle: '聚焦解体',
-                  active: false, ledMode: 'off', accent: '#DF3E47', titleSize: 11.5, subSize: 10,
+                  active: false, ledMode: 'off', accent: '#DF3E47', titleSize: 14.5, subSize: 13,
                   onPress: () => { this.handleAction('salvage_focus_disintegrate'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'TRCT −', subtitle: '牵引拉近',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 10,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 14.5, subSize: 13,
                   onPress: () => { this.handleAction('salvage_tractor_dec'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'TRCT +', subtitle: '牵引拉远',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 10,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 14.5, subSize: 13,
                   onPress: () => { this.handleAction('salvage_tractor_inc'); }
                 }).layoutWeight(1).height('100%')
               }.layoutWeight(1).width('100%')
@@ -2618,22 +2618,22 @@ struct Index {
               Row({ space: 5 }) {
                 CockpitButton({
                   title: 'MOD FOC', subtitle: '模组·聚焦',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11, subSize: 10,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 14, subSize: 13,
                   onPress: () => { this.handleAction('salvage_mod_focused'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'MOD L', subtitle: '模组·左',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 10,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 14.5, subSize: 13,
                   onPress: () => { this.handleAction('salvage_mod_left'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'MOD R', subtitle: '模组·右',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 10,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 14.5, subSize: 13,
                   onPress: () => { this.handleAction('salvage_mod_right'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'MOD STR', subtitle: '模组·结构',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11, subSize: 10,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 14, subSize: 13,
                   onPress: () => { this.handleAction('salvage_mod_structural'); }
                 }).layoutWeight(1).height('100%')
               }.layoutWeight(1).width('100%')
