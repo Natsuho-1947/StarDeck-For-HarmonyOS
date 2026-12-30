@@ -83,7 +83,7 @@ export struct QuantumStatePillView {
   build() {
     Text(this.label)
       .width('100%')
-      .fontSize(9.5)
+      .fontSize(10)
       .fontWeight(FontWeight.Bold)
       .textAlign(TextAlign.Center)
       .padding({ top: 4, bottom: 4 })
@@ -108,7 +108,7 @@ export struct ReadOnlyBreakerView {
           .backgroundColor(this.isOn ? '#2DC4E4' : '#243542')
         Blank()
         Text('RO')
-          .fontSize(8.5)
+          .fontSize(10)
           .fontWeight(FontWeight.Bold)
           .fontColor('#5B7585')
           .padding({ left: 3, right: 3, top: 1, bottom: 1 })
@@ -121,7 +121,7 @@ export struct ReadOnlyBreakerView {
         .fontWeight(FontWeight.Bold)
         .fontColor(this.isOn ? '#A6DCEB' : '#586F7D')
       Text(`${this.zh} · ${this.isOn ? 'ON' : 'OFF'}`)
-        .fontSize(9.5)
+        .fontSize(10)
         .fontColor(this.isOn ? '#5FB7CC' : '#4B5F6B')
     }
     .width('100%')

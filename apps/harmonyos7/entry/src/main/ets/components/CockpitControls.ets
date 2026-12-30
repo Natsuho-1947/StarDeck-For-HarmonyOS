@@ -292,7 +292,7 @@ export struct OperatorModeDial {
             .fontColor(this.currentMode === item.opKey ? '#FFFFFF' : '#7D9FB0')
           if (!this.compact) {
             Text(item.label)
-              .fontSize(9.5)
+              .fontSize(10)
               .fontColor(this.currentMode === item.opKey ? item.accent : '#567585')
           }
         }

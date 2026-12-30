@@ -279,7 +279,7 @@ export struct SpeedArcGauge {
     this.ctx.fillText(this.isQt ? 'QUANTUM' : 'VEL M/S', cx, cy + d * 0.14);
 
     this.ctx.fillStyle = '#5D92A6';
-    this.ctx.font = `bold ${Math.max(9, Math.round(d * 0.075))}px monospace`;
+    this.ctx.font = `bold ${Math.max(10, Math.round(d * 0.075))}px monospace`;
     this.ctx.fillText(`SCM ${Math.round(this.scmMps)}`, cx, cy + r + d * 0.07);
   }
 

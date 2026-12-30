@@ -675,14 +675,14 @@ struct Index {
             .fontColor('#D8F5FC')
             .letterSpacing(1.2)
           Text(this.frame.actor.breathable ? 'BREATHABLE' : 'SUIT ONLY')
-            .fontSize(9)
+            .fontSize(10)
             .fontColor(this.frame.actor.breathable ? '#6CE3AA' : '#F6BC66')
             .padding({ left: 6, right: 6, top: 2, bottom: 2 })
             .backgroundColor(this.frame.actor.breathable ? '#0B2119' : '#261805')
             .border({ width: { top: 2, left: 1, right: 1, bottom: 1 }, color: this.frame.actor.breathable ? '#33C784' : '#E89A2C' })
           if (this.frame.actor.armisticeZone) {
             Text('ARMISTICE')
-              .fontSize(9)
+              .fontSize(10)
               .fontColor('#6CE3AA')
               .padding({ left: 6, right: 6, top: 2, bottom: 2 })
               .backgroundColor('#0B2119')
@@ -712,7 +712,7 @@ struct Index {
 
         if (this.activePage !== 'foot') {
           Text(`${this.frame.vehicle.masterMode}${this.frame.vehicle.masterModeSpooled ? ' · RDY' : ' · SPL'}`)
-            .fontSize(9.5)
+            .fontSize(10)
             .fontWeight(FontWeight.Bold)
             .fontColor(this.masterModeColor())
             .padding({ left: 7, right: 7, top: 2, bottom: 2 })
@@ -725,7 +725,7 @@ struct Index {
         }
 
         Text('关于')
-          .fontSize(9.5)
+          .fontSize(10)
           .fontWeight(FontWeight.Bold)
           .fontColor('#7FA7B8')
           .padding({ left: 6, right: 6, top: 2, bottom: 2 })
@@ -738,7 +738,7 @@ struct Index {
           })
 
         Text('DBG')
-          .fontSize(9.5)
+          .fontSize(10)
           .fontWeight(FontWeight.Bold)
           .fontColor(this.showDebug ? '#000000' : '#7FA7B8')
           .padding({ left: 6, right: 6, top: 2, bottom: 2 })
@@ -752,7 +752,7 @@ struct Index {
         Text(this.connStatus === 'CONNECTED'
           ? this.sourceName.toUpperCase()
           : (this.connStatus === 'CONNECTING' ? 'WAIT' : (this.connStatus === 'ERROR' ? 'ERR' : 'LINK')))
-          .fontSize(9.5)
+          .fontSize(10)
           .fontWeight(FontWeight.Bold)
           .fontColor(this.connStatus === 'CONNECTED'
             ? '#6CE3AA'
@@ -863,13 +863,13 @@ struct Index {
 
           Row({ space: 6 }) {
             Text(this.connStatus)
-              .fontSize(9.5)
+              .fontSize(10)
               .fontWeight(FontWeight.Bold)
               .fontColor(this.connStatus === 'CONNECTED'
                 ? '#6CE3AA'
                 : (this.connStatus === 'ERROR' ? '#FF8088' : (this.connStatus === 'CONNECTING' ? '#F6BC66' : '#7FA7B8')))
             Text(this.lastFeedback.length > 0 ? this.lastFeedback : '请填 PC 局域网 IP（不要填 127.0.0.1），并确保防火墙放行 TCP 29430')
-              .fontSize(9.5)
+              .fontSize(10)
               .fontColor(this.connStatus === 'ERROR' ? '#FFA8AD' : '#7FA7B8')
               .layoutWeight(1)
               .maxLines(1)
@@ -881,18 +881,18 @@ struct Index {
 
       if (this.showDebug) {
         Row({ space: 6 }) {
-          Button('QT DEMO').height(24).fontSize(9.5).borderRadius(0).backgroundColor('#1A2D3C').fontColor('#BCECF7')
+          Button('QT DEMO').height(24).fontSize(10).borderRadius(0).backgroundColor('#1A2D3C').fontColor('#BCECF7')
             .onClick(() => { triggerHapticTick(12); this.handleAction('cycle_qt'); })
-          Button('MISL DEMO').height(24).fontSize(9.5).borderRadius(0).backgroundColor('#311216').fontColor('#FFA8AD')
+          Button('MISL DEMO').height(24).fontSize(10).borderRadius(0).backgroundColor('#311216').fontColor('#FFA8AD')
             .onClick(() => { triggerHapticTick(12); this.handleAction('toggle_missile'); })
-          Button('HIT DEMO').height(24).fontSize(9.5).borderRadius(0).backgroundColor('#2B1B08').fontColor('#F6BC66')
+          Button('HIT DEMO').height(24).fontSize(10).borderRadius(0).backgroundColor('#2B1B08').fontColor('#F6BC66')
             .onClick(() => { triggerHapticTick(12); this.handleAction('simulate_hit'); })
           if (this.connStatus === 'CONNECTED') {
-            Button('SHIP').height(24).fontSize(9.5).borderRadius(0).backgroundColor('#1A2D3C').fontColor('#BCECF7')
+            Button('SHIP').height(24).fontSize(10).borderRadius(0).backgroundColor('#1A2D3C').fontColor('#BCECF7')
               .onClick(() => { triggerHapticTick(12); this.handleAction('cycle_ship'); })
           }
           if (this.lastFeedback.length > 0) {
-            Text(this.lastFeedback).fontSize(9.5).fontColor('#5D92A6').layoutWeight(1).maxLines(1)
+            Text(this.lastFeedback).fontSize(10).fontColor('#5D92A6').layoutWeight(1).maxLines(1)
           }
         }
         .width('100%')
@@ -1186,7 +1186,7 @@ struct Index {
 
         Row({ space: 8 }) {
           Column({ space: 1 }) {
-            Text(this.quantumTargetLabel()).fontSize(9).fontColor(this.frame.vehicle.quantum.destination.length === 0 && (this.frame.vehicle.quantum.state === 'TRAVELING' || this.frame.vehicle.quantum.state === 'ALIGNING' || this.frame.vehicle.quantum.state === 'COOLDOWN') ? '#E89A2C' : '#5B8FA6').maxLines(1)
+            Text(this.quantumTargetLabel()).fontSize(10).fontColor(this.frame.vehicle.quantum.destination.length === 0 && (this.frame.vehicle.quantum.state === 'TRAVELING' || this.frame.vehicle.quantum.state === 'ALIGNING' || this.frame.vehicle.quantum.state === 'COOLDOWN') ? '#E89A2C' : '#5B8FA6').maxLines(1)
             Text(this.quantumTargetText())
               .fontSize(15).fontWeight(FontWeight.Bold)
               .fontColor(this.frame.vehicle.quantum.state === 'COOLDOWN' ? '#F0AD4E' : '#D8F5FC')
@@ -1195,7 +1195,7 @@ struct Index {
           }.layoutWeight(1).alignItems(HorizontalAlign.Start)
 
           Column({ space: 1 }) {
-            Text(this.quantumRightLabel()).fontSize(9).fontColor(this.frame.vehicle.quantum.state === 'COOLDOWN' ? '#E89A2C' : '#5B8FA6')
+            Text(this.quantumRightLabel()).fontSize(10).fontColor(this.frame.vehicle.quantum.state === 'COOLDOWN' ? '#E89A2C' : '#5B8FA6')
             Text(this.quantumRightText())
               .fontSize(17).fontWeight(FontWeight.Bold)
               .fontColor(this.frame.vehicle.quantum.state === 'TRAVELING' ? '#2DC4E4' : (this.frame.vehicle.quantum.state === 'COOLDOWN' ? '#F0AD4E' : '#BEEBF5'))
@@ -1209,14 +1209,14 @@ struct Index {
         .border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: this.frame.vehicle.quantum.state === 'COOLDOWN' ? '#E89A2C' : '#1B4358' })
 
         Row({ space: 6 }) {
-          Text('SPOOL').width(42).fontSize(9.5).fontWeight(FontWeight.Bold).fontColor('#6CA4BA')
+          Text('SPOOL').width(42).fontSize(10).fontWeight(FontWeight.Bold).fontColor('#6CA4BA')
           SegmentedHudBar({ percent: this.frame.vehicle.quantum.spoolPct, segments: 14, barColor: '#2DC4E4', barHeight: 7 })
             .layoutWeight(1)
           Text(`${Math.round(this.frame.vehicle.quantum.spoolPct)}%`).width(34).fontSize(10.5).fontWeight(FontWeight.Bold).textAlign(TextAlign.End).fontColor('#BEEBF5')
         }.width('100%')
 
         Row({ space: 6 }) {
-          Text('CALIB').width(42).fontSize(9.5).fontWeight(FontWeight.Bold).fontColor('#A87A2A')
+          Text('CALIB').width(42).fontSize(10).fontWeight(FontWeight.Bold).fontColor('#A87A2A')
           SegmentedHudBar({ percent: this.frame.vehicle.quantum.calibrationPct, segments: 14, barColor: '#E89A2C', barHeight: 7 })
             .layoutWeight(1)
           Text(`${Math.round(this.frame.vehicle.quantum.calibrationPct)}%`).width(34).fontSize(10.5).fontWeight(FontWeight.Bold).textAlign(TextAlign.End).fontColor('#F0AD4E')
@@ -1474,7 +1474,7 @@ struct Index {
                 flashPhase: this.flashPhase,
                 accent: '#33C784',
                 titleSize: this.isLandscape ? 11.5 : 10.5,
-                subSize: 8.5,
+                subSize: 10,
                 onPress: () => { this.handleAction('toggle_gear'); }
               }).layoutWeight(1).height('100%')
 
@@ -1485,7 +1485,7 @@ struct Index {
                 ledMode: this.frame.vehicle.vtolState === 'DEPLOYED' ? 'on' : 'off',
                 accent: '#2DC4E4',
                 titleSize: this.isLandscape ? 11.5 : 10.5,
-                subSize: 8.5,
+                subSize: 10,
                 onPress: () => { this.handleAction('toggle_vtol'); }
               }).layoutWeight(1).height('100%')
 
@@ -1499,7 +1499,7 @@ struct Index {
                 flashPhase: this.flashPhase,
                 accent: '#2DC4E4',
                 titleSize: this.isLandscape ? 11 : 10,
-                subSize: 8.5,
+                subSize: 10,
                 onPress: () => { this.handleAction('toggle_transform'); }
               }).layoutWeight(1).height('100%')
             }.layoutWeight(1).width('100%')
@@ -1512,7 +1512,7 @@ struct Index {
                 ledMode: this.frame.vehicle.lightsOn ? 'on' : 'off',
                 accent: '#2DC4E4',
                 titleSize: this.isLandscape ? 11 : 10,
-                subSize: 8.5,
+                subSize: 10,
                 onPress: () => { this.handleAction('toggle_lights'); }
               }).layoutWeight(1).height('100%')
 
@@ -1523,7 +1523,7 @@ struct Index {
                 ledMode: this.frame.vehicle.ifcs.nightVision ? 'on' : 'off',
                 accent: '#33C784',
                 titleSize: this.isLandscape ? 11.5 : 10.5,
-                subSize: 8.5,
+                subSize: 10,
                 onPress: () => { this.handleAction('toggle_nv'); }
               }).layoutWeight(1).height('100%')
 
@@ -1534,7 +1534,7 @@ struct Index {
                 ledMode: (this.frame.vehicle.masterMode === 'NAV' ? this.frame.vehicle.ifcs.advancedHudNav : this.frame.vehicle.ifcs.advancedHudScm) ? 'on' : 'off',
                 accent: '#2DC4E4',
                 titleSize: this.isLandscape ? 10 : 9.5,
-                subSize: 8.5,
+                subSize: 10,
                 onPress: () => { this.handleAction('toggle_advanced_hud'); }
               }).layoutWeight(1).height('100%')
             }.layoutWeight(1).width('100%')
@@ -1547,7 +1547,7 @@ struct Index {
             iconSymbol: '◎',
             iconSize: 28,
             titleSize: 15,
-            subSize: 9.5,
+            subSize: 10,
             active: true,
             ledMode: this.frame.annunciators.misl === 'MAJOR_FLASHING' ? 'alert' : 'on',
             flashPhase: this.flashPhase,
@@ -1567,7 +1567,7 @@ struct Index {
             ledMode: this.frame.vehicle.doorsOpen ? 'warn' : 'off',
             accent: '#E89A2C',
             titleSize: this.isLandscape ? 12.5 : 11,
-            subSize: 9.5,
+            subSize: 10,
             onPress: () => { this.handleAction('toggle_doors'); }
           }).layoutWeight(1).height('100%')
 
@@ -1578,7 +1578,7 @@ struct Index {
             ledMode: this.frame.vehicle.doorsLocked ? 'on' : 'off',
             accent: '#2DC4E4',
             titleSize: this.isLandscape ? 12.5 : 11,
-            subSize: 9.5,
+            subSize: 10,
             onPress: () => { this.handleAction('toggle_lock'); }
           }).layoutWeight(1).height('100%')
 
@@ -1590,7 +1590,7 @@ struct Index {
             flashPhase: this.flashPhase,
             accent: this.masterModeColor(),
             titleSize: this.isLandscape ? 12.5 : 11,
-            subSize: 9.5,
+            subSize: 10,
             onPress: () => { this.handleAction('cycle_master_mode'); }
           }).layoutWeight(1).height('100%')
         }
@@ -1603,7 +1603,7 @@ struct Index {
             title: 'CPL', subtitle: this.isLandscape ? '耦合' : '',
             active: this.frame.vehicle.ifcs.coupled,
             ledMode: this.frame.vehicle.ifcs.coupled ? 'on' : 'off',
-            accent: '#2DC4E4', titleSize: this.isLandscape ? 12 : 11, subSize: 9,
+            accent: '#2DC4E4', titleSize: this.isLandscape ? 12 : 11, subSize: 10,
             onPress: () => { this.handleAction('toggle_coupled'); }
           }).layoutWeight(1).height('100%')
 
@@ -1611,7 +1611,7 @@ struct Index {
             title: 'ESP', subtitle: this.isLandscape ? '精度' : '',
             active: this.frame.vehicle.ifcs.esp,
             ledMode: this.frame.vehicle.ifcs.esp ? 'on' : 'off',
-            accent: '#2DC4E4', titleSize: this.isLandscape ? 12 : 11, subSize: 9,
+            accent: '#2DC4E4', titleSize: this.isLandscape ? 12 : 11, subSize: 10,
             onPress: () => { this.handleAction('toggle_esp'); }
           }).layoutWeight(1).height('100%')
 
@@ -1619,7 +1619,7 @@ struct Index {
             title: 'G-SAFE', subtitle: this.isLandscape ? '保护' : '',
             active: this.frame.vehicle.ifcs.gSafe,
             ledMode: this.frame.vehicle.ifcs.gSafe ? 'on' : 'off',
-            accent: '#2DC4E4', titleSize: this.isLandscape ? 12 : 11, subSize: 9,
+            accent: '#2DC4E4', titleSize: this.isLandscape ? 12 : 11, subSize: 10,
             onPress: () => { this.handleAction('toggle_g_safe'); }
           }).layoutWeight(1).height('100%')
         }
@@ -1631,7 +1631,7 @@ struct Index {
             title: 'LIM', subtitle: this.isLandscape ? '限速' : '',
             active: this.frame.vehicle.ifcs.speedLimiter,
             ledMode: this.frame.vehicle.ifcs.speedLimiter ? 'on' : 'off',
-            accent: '#2DC4E4', titleSize: this.isLandscape ? 12 : 11, subSize: 9,
+            accent: '#2DC4E4', titleSize: this.isLandscape ? 12 : 11, subSize: 10,
             onPress: () => { this.handleAction('toggle_speed_limiter'); }
           }).layoutWeight(1).height('100%')
 
@@ -1639,7 +1639,7 @@ struct Index {
             title: 'PROX', subtitle: this.isLandscape ? '防撞' : '',
             active: this.frame.vehicle.ifcs.proximityAssist,
             ledMode: this.frame.vehicle.ifcs.proximityAssist ? 'on' : 'off',
-            accent: '#2DC4E4', titleSize: this.isLandscape ? 12 : 11, subSize: 9,
+            accent: '#2DC4E4', titleSize: this.isLandscape ? 12 : 11, subSize: 10,
             onPress: () => { this.handleAction('toggle_proximity'); }
           }).layoutWeight(1).height('100%')
 
@@ -1647,7 +1647,7 @@ struct Index {
             title: 'READY', subtitle: this.isLandscape ? '起飞准备' : '',
             active: true,
             ledMode: 'on',
-            accent: '#DF3E47', titleSize: this.isLandscape ? 11.5 : 10.5, subSize: 9,
+            accent: '#DF3E47', titleSize: this.isLandscape ? 11.5 : 10.5, subSize: 10,
             onPress: () => { this.handleAction('flight_ready'); }
           }).layoutWeight(1).height('100%')
         }
@@ -1759,7 +1759,7 @@ struct Index {
                   : ((this.frame.vehicle.powerBool.shieldGenerators || this.frame.vehicle.powerBool.shieldEmitters) ? 'warn' : 'off'),
                 accent: '#2DC4E4',
                 titleSize: 14,
-                subSize: 9.5,
+                subSize: 10,
                 onPress: () => { this.handleTogglePowerBool('shields'); }
               }).layoutWeight(1).height('100%')
             }.layoutWeight(1).width('100%')
@@ -1796,7 +1796,7 @@ struct Index {
               ledMode: 'off',
               accent: '#33C784',
               titleSize: 12.5,
-              subSize: 9.5,
+              subSize: 10,
               onPress: () => { this.handleAction('flight_ready'); }
             }).layoutWeight(1).height('100%')
 
@@ -1807,7 +1807,7 @@ struct Index {
               ledMode: 'off',
               accent: '#2DC4E4',
               titleSize: 12.5,
-              subSize: 9.5,
+              subSize: 10,
               onPress: () => { this.handleAction('atc_request'); }
             }).layoutWeight(1).height('100%')
 
@@ -1818,7 +1818,7 @@ struct Index {
               ledMode: 'off',
               accent: '#2DC4E4',
               titleSize: 12.5,
-              subSize: 9.5,
+              subSize: 10,
               onPress: () => { this.handleAction('docking_request'); }
             }).layoutWeight(1).height('100%')
 
@@ -1829,7 +1829,7 @@ struct Index {
               ledMode: 'off',
               accent: '#E89A2C',
               titleSize: 12.5,
-              subSize: 9.5,
+              subSize: 10,
               onPress: () => { this.handleAction('reset_gmeter'); }
             }).layoutWeight(1).height('100%')
           }
@@ -1955,7 +1955,7 @@ struct Index {
             flashPhase: this.flashPhase,
             accent: '#2DC4E4',
             titleSize: 12.5,
-            subSize: 9.5,
+            subSize: 10,
             onPress: () => { this.handleTogglePowerBool('powerplants'); }
           }).layoutWeight(1).height('100%')
 
@@ -1966,7 +1966,7 @@ struct Index {
             ledMode: this.frame.vehicle.powerBool.engines ? 'on' : 'off',
             accent: '#2DC4E4',
             titleSize: 12.5,
-            subSize: 9.5,
+            subSize: 10,
             onPress: () => { this.handleTogglePowerBool('engines'); }
           }).layoutWeight(1).height('100%')
         }.layoutWeight(1).width('100%')
@@ -1979,7 +1979,7 @@ struct Index {
             ledMode: this.frame.vehicle.powerBool.weapons ? 'on' : 'off',
             accent: '#2DC4E4',
             titleSize: 12.5,
-            subSize: 9.5,
+            subSize: 10,
             onPress: () => { this.handleTogglePowerBool('weapons'); }
           }).layoutWeight(1).height('100%')
 
@@ -1992,7 +1992,7 @@ struct Index {
               : ((this.frame.vehicle.powerBool.shieldGenerators || this.frame.vehicle.powerBool.shieldEmitters) ? 'warn' : 'off'),
             accent: '#2DC4E4',
             titleSize: 12.5,
-            subSize: 9,
+            subSize: 10,
             onPress: () => { this.handleTogglePowerBool('shields'); }
           }).layoutWeight(1).height('100%')
         }.layoutWeight(1).width('100%')
@@ -2006,7 +2006,7 @@ struct Index {
             ledMode: 'off',
             accent: '#E89A2C',
             titleSize: 11.5,
-            subSize: 8.5,
+            subSize: 10,
             onPress: () => { this.handleAction('atc_loading_area'); }
           }).layoutWeight(1).height('100%')
 
@@ -2017,7 +2017,7 @@ struct Index {
             ledMode: 'off',
             accent: '#2DC4E4',
             titleSize: 11.5,
-            subSize: 8.5,
+            subSize: 10,
             onPress: () => { this.handleAction('atc_request'); }
           }).layoutWeight(1).height('100%')
 
@@ -2028,7 +2028,7 @@ struct Index {
             ledMode: 'off',
             accent: '#2DC4E4',
             titleSize: 11.5,
-            subSize: 8.5,
+            subSize: 10,
             onPress: () => { this.handleAction('docking_request'); }
           }).layoutWeight(1).height('100%')
 
@@ -2039,7 +2039,7 @@ struct Index {
             ledMode: 'off',
             accent: '#E89A2C',
             titleSize: 11.5,
-            subSize: 8.5,
+            subSize: 10,
             onPress: () => { this.handleAction('reset_gmeter'); }
           }).layoutWeight(1).height('100%')
         }.layoutWeight(0.95).width('100%')
@@ -2061,10 +2061,10 @@ struct Index {
           this.PanelHeader('WEAPONS / 武器编组与状态', `${this.frame.weapons.readyCount}/${this.frame.weapons.totalCount} RDY`)
           Column({ space: 5 }) {
             Row({ space: 6 }) {
-              Text('ACTIVE PRESET').fontSize(9.5).fontColor('#5B8FA6')
+              Text('ACTIVE PRESET').fontSize(10).fontColor('#5B8FA6')
               Text(this.frame.weapons.presetName).fontSize(15).fontWeight(FontWeight.Bold).fontColor('#E6FAFF').maxLines(1)
               Blank()
-              Text('API v1 无编组切换').fontSize(9).fontColor('#7D9FB0')
+              Text('API v1 无编组切换').fontSize(10).fontColor('#7D9FB0')
             }
             .width('100%')
             .padding({ left: 8, right: 8, top: 6, bottom: 6 })
@@ -2089,11 +2089,11 @@ struct Index {
                       .maxLines(1)
                       .textOverflow({ overflow: TextOverflow.Ellipsis })
                     Text(wpn.containedInPreset ? 'GRP' : 'OFF')
-                      .fontSize(9)
+                      .fontSize(10)
                       .fontWeight(FontWeight.Bold)
                       .fontColor(wpn.containedInPreset ? '#2DC4E4' : '#4E6573')
                     Text(wpn.readyToFire ? 'RDY' : (wpn.isPowered ? 'WAIT' : 'PWR OFF'))
-                      .fontSize(9.5)
+                      .fontSize(10)
                       .fontWeight(FontWeight.Bold)
                       .fontColor(wpn.readyToFire ? '#5CD9A2' : (wpn.isPowered ? '#F0AD4E' : '#DF3E47'))
                   }
@@ -2132,19 +2132,19 @@ struct Index {
             CockpitButton({
               title: 'TURRET 1', subtitle: '进入炮塔 1',
               active: false, ledMode: 'off', accent: '#E89A2C',
-              titleSize: 12.5, subSize: 9.5,
+              titleSize: 12.5, subSize: 10,
               onPress: () => { this.handleAction('enter_turret_1'); }
             }).layoutWeight(1).height('100%')
             CockpitButton({
               title: 'TURRET 2', subtitle: '进入炮塔 2',
               active: false, ledMode: 'off', accent: '#E89A2C',
-              titleSize: 12.5, subSize: 9.5,
+              titleSize: 12.5, subSize: 10,
               onPress: () => { this.handleAction('enter_turret_2'); }
             }).layoutWeight(1).height('100%')
             CockpitButton({
               title: 'TURRET 3', subtitle: '进入炮塔 3',
               active: false, ledMode: 'off', accent: '#E89A2C',
-              titleSize: 12.5, subSize: 9.5,
+              titleSize: 12.5, subSize: 10,
               onPress: () => { this.handleAction('enter_turret_3'); }
             }).layoutWeight(1).height('100%')
           }
@@ -2200,7 +2200,7 @@ struct Index {
                 title: 'PIP FADE', subtitle: this.frame.weapons.useFadingPips ? '淡出 ON' : '淡出 OFF',
                 active: this.frame.weapons.useFadingPips,
                 ledMode: this.frame.weapons.useFadingPips ? 'on' : 'off',
-                accent: '#2DC4E4', titleSize: 12, subSize: 9.5,
+                accent: '#2DC4E4', titleSize: 12, subSize: 10,
                 onPress: () => { this.handleAction('toggle_pip_fade'); }
               }).layoutWeight(1).height('100%')
 
@@ -2208,7 +2208,7 @@ struct Index {
                 title: 'PREC LINE', subtitle: this.frame.weapons.precisionLines ? '辅助线 ON' : '辅助线 OFF',
                 active: this.frame.weapons.precisionLines,
                 ledMode: this.frame.weapons.precisionLines ? 'on' : 'off',
-                accent: '#2DC4E4', titleSize: 12, subSize: 9.5,
+                accent: '#2DC4E4', titleSize: 12, subSize: 10,
                 onPress: () => { this.handleAction('toggle_prec_line'); }
               }).layoutWeight(1).height('100%')
 
@@ -2216,7 +2216,7 @@ struct Index {
                 title: 'UI SCALE', subtitle: this.frame.weapons.magnifiedUi ? '放大 ON' : '标准 OFF',
                 active: this.frame.weapons.magnifiedUi,
                 ledMode: this.frame.weapons.magnifiedUi ? 'on' : 'off',
-                accent: '#2DC4E4', titleSize: 12, subSize: 9.5,
+                accent: '#2DC4E4', titleSize: 12, subSize: 10,
                 onPress: () => { this.handleAction('toggle_wpn_ui_scale'); }
               }).layoutWeight(1).height('100%')
             }.layoutWeight(0.9).width('100%')
@@ -2231,7 +2231,7 @@ struct Index {
             CockpitButton({
               title: 'PORT\nLOCK', subtitle: '切换挂点锁',
               active: false, ledMode: 'off', accent: '#E89A2C',
-              titleSize: 12, subSize: 9,
+              titleSize: 12, subSize: 10,
               onPress: () => { this.handleAction('toggle_portlocks'); }
             }).layoutWeight(1).height('100%')
 
@@ -2239,7 +2239,7 @@ struct Index {
               title: 'GRAV C', subtitle: this.frame.vehicle.ifcs.gravityComp ? '重力补偿 ON' : 'OFF',
               active: this.frame.vehicle.ifcs.gravityComp,
               ledMode: this.frame.vehicle.ifcs.gravityComp ? 'on' : 'off',
-              accent: '#2DC4E4', titleSize: 12, subSize: 9.5,
+              accent: '#2DC4E4', titleSize: 12, subSize: 10,
               onPress: () => { this.handleAction('toggle_grav_comp'); }
             }).layoutWeight(1).height('100%')
 
@@ -2247,7 +2247,7 @@ struct Index {
               title: 'WIND C', subtitle: this.frame.vehicle.ifcs.windComp ? '风力补偿 ON' : 'OFF',
               active: this.frame.vehicle.ifcs.windComp,
               ledMode: this.frame.vehicle.ifcs.windComp ? 'on' : 'off',
-              accent: '#2DC4E4', titleSize: 12, subSize: 9.5,
+              accent: '#2DC4E4', titleSize: 12, subSize: 10,
               onPress: () => { this.handleAction('toggle_wind_comp'); }
             }).layoutWeight(1).height('100%')
 
@@ -2255,7 +2255,7 @@ struct Index {
               title: 'STAB', subtitle: this.frame.vehicle.ifcs.stability ? '稳定辅助 ON' : 'OFF',
               active: this.frame.vehicle.ifcs.stability,
               ledMode: this.frame.vehicle.ifcs.stability ? 'on' : 'off',
-              accent: '#2DC4E4', titleSize: 12, subSize: 9.5,
+              accent: '#2DC4E4', titleSize: 12, subSize: 10,
               onPress: () => { this.handleAction('toggle_stability'); }
             }).layoutWeight(1).height('100%')
           }
@@ -2299,7 +2299,7 @@ struct Index {
 
           Column({ space: 5 }) {
             Column({ space: 2 }) {
-              Text('CURRENT LOCATION / 当前位置').fontSize(9).fontColor('#B87B3B')
+              Text('CURRENT LOCATION / 当前位置').fontSize(10).fontColor('#B87B3B')
               Text(this.frame.actor.locationPath.length > 0 ? this.frame.actor.locationPath : '区域未知')
                 .fontSize(14).fontWeight(FontWeight.Bold).fontColor('#FFE5C4').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
               Text(`${this.frame.vehicle.name} · HULL ${Math.round(this.frame.vehicle.healthPct)}%`)
@@ -2311,7 +2311,7 @@ struct Index {
             Row({ space: 5 }) {
               Column({ space: 2 }) {
                 Row() {
-                  Text('HYD 氢燃').fontSize(9.5).fontColor('#B87B3B')
+                  Text('HYD 氢燃').fontSize(10).fontColor('#B87B3B')
                   Blank()
                   Text(`${Math.round(this.frame.vehicle.flight.hydrogenPct)}%`).fontSize(12).fontWeight(FontWeight.Bold).fontColor('#FFD09B')
                 }.width('100%')
@@ -2320,7 +2320,7 @@ struct Index {
 
               Column({ space: 2 }) {
                 Row() {
-                  Text('QTF 量子').fontSize(9.5).fontColor('#B87B3B')
+                  Text('QTF 量子').fontSize(10).fontColor('#B87B3B')
                   Blank()
                   Text(`${Math.round(this.frame.vehicle.flight.quantumPct)}%`).fontSize(12).fontWeight(FontWeight.Bold).fontColor('#FFD09B')
                 }.width('100%')
@@ -2334,7 +2334,7 @@ struct Index {
                 title: 'MINING', subtitle: '采矿',
                 active: this.frame.actor.operatorMode === 'MINING',
                 ledMode: this.frame.actor.operatorMode === 'MINING' ? 'warn' : 'off',
-                accent: '#FF9429', titleSize: 11.5, subSize: 9,
+                accent: '#FF9429', titleSize: 11.5, subSize: 10,
                 onPress: () => {
                   this.workSubTab = 'mining';
                   this.handleAction('set_mode_mining');
@@ -2345,7 +2345,7 @@ struct Index {
                 title: 'SALVAGE', subtitle: '打捞',
                 active: this.frame.actor.operatorMode === 'SALVAGE',
                 ledMode: this.frame.actor.operatorMode === 'SALVAGE' ? 'warn' : 'off',
-                accent: '#FF9429', titleSize: 11.5, subSize: 9,
+                accent: '#FF9429', titleSize: 11.5, subSize: 10,
                 onPress: () => {
                   this.workSubTab = 'salvage';
                   this.handleAction('set_mode_salvage');
@@ -2356,7 +2356,7 @@ struct Index {
                 title: 'SCAN', subtitle: '扫描',
                 active: this.frame.actor.operatorMode === 'SCANNING',
                 ledMode: this.frame.actor.operatorMode === 'SCANNING' ? 'warn' : 'off',
-                accent: '#E89A2C', titleSize: 11.5, subSize: 9,
+                accent: '#E89A2C', titleSize: 11.5, subSize: 10,
                 onPress: () => { this.handleAction('set_mode_scan'); }
               }).layoutWeight(1).height('100%')
             }.layoutWeight(1).width('100%')
@@ -2374,7 +2374,7 @@ struct Index {
                 .fontSize(11).fontWeight(FontWeight.Bold).fontColor('#FFAE57').letterSpacing(1.0)
             }
             Blank()
-            Text('LIVE').fontSize(9.5).fontWeight(FontWeight.Bold).fontColor('#FFD09B')
+            Text('LIVE').fontSize(10).fontWeight(FontWeight.Bold).fontColor('#FFD09B')
           }
           .width('100%').padding({ left: 10, right: 10, top: 4, bottom: 4 })
           .backgroundColor('#1A1006').border({ width: { bottom: 1 }, color: '#6E3E10' })
@@ -2383,19 +2383,19 @@ struct Index {
             Row({ space: 5 }) {
               CockpitButton({
                 title: 'CARGO', subtitle: '货运区',
-                active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11, subSize: 8.5,
+                active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11, subSize: 10,
                 onPress: () => { this.handleAction('atc_loading_area'); }
               }).layoutWeight(1).height('100%')
 
               CockpitButton({
                 title: 'ATC', subtitle: '塔台',
-                active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11, subSize: 8.5,
+                active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11, subSize: 10,
                 onPress: () => { this.handleAction('atc_request'); }
               }).layoutWeight(1).height('100%')
 
               CockpitButton({
                 title: 'DOCK', subtitle: '对接',
-                active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11, subSize: 8.5,
+                active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11, subSize: 10,
                 onPress: () => { this.handleAction('docking_request'); }
               }).layoutWeight(1).height('100%')
             }.layoutWeight(1).width('100%')
@@ -2405,7 +2405,7 @@ struct Index {
                 title: 'XFORM', subtitle: this.frame.vehicle.transformState === 'DEPLOYED' ? '展开' : '标准',
                 active: this.frame.vehicle.transformState === 'DEPLOYED',
                 ledMode: this.frame.vehicle.transformState === 'DEPLOYED' ? 'warn' : 'off',
-                accent: '#FF9429', titleSize: 11, subSize: 8.5,
+                accent: '#FF9429', titleSize: 11, subSize: 10,
                 onPress: () => { this.handleAction('toggle_transform'); }
               }).layoutWeight(1).height('100%')
 
@@ -2413,7 +2413,7 @@ struct Index {
                 title: 'LIGHTS', subtitle: this.frame.vehicle.lightsOn ? 'ON' : 'OFF',
                 active: this.frame.vehicle.lightsOn,
                 ledMode: this.frame.vehicle.lightsOn ? 'warn' : 'off',
-                accent: '#FF9429', titleSize: 11, subSize: 8.5,
+                accent: '#FF9429', titleSize: 11, subSize: 10,
                 onPress: () => { this.handleAction('toggle_lights'); }
               }).layoutWeight(1).height('100%')
 
@@ -2421,7 +2421,7 @@ struct Index {
                 title: 'NV', subtitle: this.frame.vehicle.ifcs.nightVision ? 'ON' : 'OFF',
                 active: this.frame.vehicle.ifcs.nightVision,
                 ledMode: this.frame.vehicle.ifcs.nightVision ? 'warn' : 'off',
-                accent: '#FF9429', titleSize: 11, subSize: 8.5,
+                accent: '#FF9429', titleSize: 11, subSize: 10,
                 onPress: () => { this.handleAction('toggle_nv'); }
               }).layoutWeight(1).height('100%')
             }.layoutWeight(1).width('100%')
@@ -2502,19 +2502,19 @@ struct Index {
               Row({ space: 6 }) {
                 CockpitButton({
                   title: 'PERM\nMOD', subtitle: '永久模组',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 12, subSize: 9.5,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 12, subSize: 10,
                   onPress: () => { this.handleAction('mining_perm_modifier'); }
                 }).layoutWeight(1).height('100%')
 
                 CockpitButton({
                   title: 'PING', subtitle: '雷达脉冲',
-                  active: true, ledMode: 'warn', accent: '#FF9429', titleSize: 12.5, subSize: 9.5,
+                  active: true, ledMode: 'warn', accent: '#FF9429', titleSize: 12.5, subSize: 10,
                   onPress: () => { this.handleAction('v_invoke_ping', 0); }
                 }).layoutWeight(1).height('100%')
 
                 CockpitButton({
                   title: 'PORT\nLOCK', subtitle: '切换挂点锁',
-                  active: false, ledMode: 'off', accent: '#E89A2C', titleSize: 12, subSize: 9.5,
+                  active: false, ledMode: 'off', accent: '#E89A2C', titleSize: 12, subSize: 10,
                   onPress: () => { this.handleAction('toggle_portlocks'); }
                 }).layoutWeight(1).height('100%')
 
@@ -2522,7 +2522,7 @@ struct Index {
                   title: 'ADV\nHUD', subtitle: this.frame.vehicle.ifcs.advancedHudScm ? 'ON' : 'OFF',
                   active: this.frame.vehicle.ifcs.advancedHudScm,
                   ledMode: this.frame.vehicle.ifcs.advancedHudScm ? 'warn' : 'off',
-                  accent: '#FF9429', titleSize: 12, subSize: 9.5,
+                  accent: '#FF9429', titleSize: 12, subSize: 10,
                   onPress: () => { this.handleAction('toggle_advanced_hud'); }
                 }).layoutWeight(1).height('100%')
               }.layoutWeight(0.95).width('100%')
@@ -2549,22 +2549,22 @@ struct Index {
               Row({ space: 5 }) {
                 CockpitButton({
                   title: 'GIMBAL', subtitle: '切换万向节',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 8.5,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 10,
                   onPress: () => { this.handleAction('salvage_gimbal_mode'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'RST GMB', subtitle: '重置万向节',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 8.5,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 10,
                   onPress: () => { this.handleAction('salvage_gimbal_reset'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'SPACE −', subtitle: '减小间距',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 8.5,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 10,
                   onPress: () => { this.handleAction('salvage_spacing_dec'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'SPACE +', subtitle: '增大间距',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 8.5,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 10,
                   onPress: () => { this.handleAction('salvage_spacing_inc'); }
                 }).layoutWeight(1).height('100%')
               }.layoutWeight(1).width('100%')
@@ -2572,22 +2572,22 @@ struct Index {
               Row({ space: 5 }) {
                 CockpitButton({
                   title: 'AXIS', subtitle: '切换间距轴',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 8.5,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 10,
                   onPress: () => { this.handleAction('salvage_spacing_axis'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'ALL HEAD', subtitle: '聚焦全头',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11, subSize: 8.5,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11, subSize: 10,
                   onPress: () => { this.handleAction('salvage_focus_all'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'HEAD L', subtitle: '聚焦左头',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 8.5,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 10,
                   onPress: () => { this.handleAction('salvage_focus_left'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'HEAD R', subtitle: '聚焦右头',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 8.5,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 10,
                   onPress: () => { this.handleAction('salvage_focus_right'); }
                 }).layoutWeight(1).height('100%')
               }.layoutWeight(1).width('100%')
@@ -2595,22 +2595,22 @@ struct Index {
               Row({ space: 5 }) {
                 CockpitButton({
                   title: 'FRACTURE', subtitle: '聚焦碎裂',
-                  active: false, ledMode: 'off', accent: '#E89A2C', titleSize: 11, subSize: 8.5,
+                  active: false, ledMode: 'off', accent: '#E89A2C', titleSize: 11, subSize: 10,
                   onPress: () => { this.handleAction('salvage_focus_fracture'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'DISINT', subtitle: '聚焦解体',
-                  active: false, ledMode: 'off', accent: '#DF3E47', titleSize: 11.5, subSize: 8.5,
+                  active: false, ledMode: 'off', accent: '#DF3E47', titleSize: 11.5, subSize: 10,
                   onPress: () => { this.handleAction('salvage_focus_disintegrate'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'TRCT −', subtitle: '牵引拉近',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 8.5,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 10,
                   onPress: () => { this.handleAction('salvage_tractor_dec'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'TRCT +', subtitle: '牵引拉远',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 8.5,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 10,
                   onPress: () => { this.handleAction('salvage_tractor_inc'); }
                 }).layoutWeight(1).height('100%')
               }.layoutWeight(1).width('100%')
@@ -2618,22 +2618,22 @@ struct Index {
               Row({ space: 5 }) {
                 CockpitButton({
                   title: 'MOD FOC', subtitle: '模组·聚焦',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11, subSize: 8.5,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11, subSize: 10,
                   onPress: () => { this.handleAction('salvage_mod_focused'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'MOD L', subtitle: '模组·左',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 8.5,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 10,
                   onPress: () => { this.handleAction('salvage_mod_left'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'MOD R', subtitle: '模组·右',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 8.5,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11.5, subSize: 10,
                   onPress: () => { this.handleAction('salvage_mod_right'); }
                 }).layoutWeight(1).height('100%')
                 CockpitButton({
                   title: 'MOD STR', subtitle: '模组·结构',
-                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11, subSize: 8.5,
+                  active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11, subSize: 10,
                   onPress: () => { this.handleAction('salvage_mod_structural'); }
                 }).layoutWeight(1).height('100%')
               }.layoutWeight(1).width('100%')

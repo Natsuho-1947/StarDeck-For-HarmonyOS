@@ -122,7 +122,7 @@ export struct CockpitButton {
           }
 
           Text(this.title)
-            .fontSize(this.titleSize)
+            .fontSize(Math.max(10, this.titleSize))
             .fontWeight(FontWeight.Bold)
             .letterSpacing(this.isPrimary ? 2.2 : 0.7)
             .fontColor(this.pressed ? '#FFFFFF' : ((this.resolvedLedMode() !== 'off' || this.isPrimary) ? '#E6FAFF' : '#B5CAD6'))
@@ -131,7 +131,7 @@ export struct CockpitButton {
 
           if (this.subtitle.length > 0) {
             Text(this.subtitle)
-              .fontSize(this.subSize)
+              .fontSize(Math.max(10, this.subSize))
               .fontWeight(FontWeight.Medium)
               .fontColor(
                 this.pressed
