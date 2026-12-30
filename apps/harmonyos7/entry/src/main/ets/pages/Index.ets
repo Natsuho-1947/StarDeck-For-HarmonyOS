@@ -1186,7 +1186,7 @@ struct Index {
 
         Row({ space: 8 }) {
           Column({ space: 1 }) {
-            Text(this.quantumTargetLabel()).fontSize(10).fontColor(this.frame.vehicle.quantum.destination.length === 0 && (this.frame.vehicle.quantum.state === 'TRAVELING' || this.frame.vehicle.quantum.state === 'ALIGNING' || this.frame.vehicle.quantum.state === 'COOLDOWN') ? '#E89A2C' : '#5B8FA6').maxLines(1)
+            Text(this.quantumTargetLabel()).fontSize(13).fontColor(this.frame.vehicle.quantum.destination.length === 0 && (this.frame.vehicle.quantum.state === 'TRAVELING' || this.frame.vehicle.quantum.state === 'ALIGNING' || this.frame.vehicle.quantum.state === 'COOLDOWN') ? '#E89A2C' : '#5B8FA6').maxLines(1)
             Text(this.quantumTargetText())
               .fontSize(15).fontWeight(FontWeight.Bold)
               .fontColor(this.frame.vehicle.quantum.state === 'COOLDOWN' ? '#F0AD4E' : '#D8F5FC')
@@ -1473,8 +1473,8 @@ struct Index {
                 ledMode: this.gearLedMode(),
                 flashPhase: this.flashPhase,
                 accent: '#33C784',
-                titleSize: this.isLandscape ? 11.5 : 10.5,
-                subSize: 10,
+                titleSize: this.isLandscape ? 14.5 : 13.5,
+                subSize: 13,
                 onPress: () => { this.handleAction('toggle_gear'); }
               }).layoutWeight(1).height('100%')
 
@@ -1484,8 +1484,8 @@ struct Index {
                 active: this.frame.vehicle.vtolState === 'DEPLOYED',
                 ledMode: this.frame.vehicle.vtolState === 'DEPLOYED' ? 'on' : 'off',
                 accent: '#2DC4E4',
-                titleSize: this.isLandscape ? 11.5 : 10.5,
-                subSize: 10,
+                titleSize: this.isLandscape ? 14.5 : 13.5,
+                subSize: 13,
                 onPress: () => { this.handleAction('toggle_vtol'); }
               }).layoutWeight(1).height('100%')
 
@@ -1498,8 +1498,8 @@ struct Index {
                   : (this.frame.vehicle.transformState === 'DEPLOYED' ? 'on' : 'off'),
                 flashPhase: this.flashPhase,
                 accent: '#2DC4E4',
-                titleSize: this.isLandscape ? 11 : 10,
-                subSize: 10,
+                titleSize: this.isLandscape ? 14 : 13,
+                subSize: 13,
                 onPress: () => { this.handleAction('toggle_transform'); }
               }).layoutWeight(1).height('100%')
             }.layoutWeight(1).width('100%')
@@ -1511,8 +1511,8 @@ struct Index {
                 active: this.frame.vehicle.lightsOn,
                 ledMode: this.frame.vehicle.lightsOn ? 'on' : 'off',
                 accent: '#2DC4E4',
-                titleSize: this.isLandscape ? 11 : 10,
-                subSize: 10,
+                titleSize: this.isLandscape ? 14 : 13,
+                subSize: 13,
                 onPress: () => { this.handleAction('toggle_lights'); }
               }).layoutWeight(1).height('100%')
 
@@ -1522,8 +1522,8 @@ struct Index {
                 active: this.frame.vehicle.ifcs.nightVision,
                 ledMode: this.frame.vehicle.ifcs.nightVision ? 'on' : 'off',
                 accent: '#33C784',
-                titleSize: this.isLandscape ? 11.5 : 10.5,
-                subSize: 10,
+                titleSize: this.isLandscape ? 14.5 : 13.5,
+                subSize: 13,
                 onPress: () => { this.handleAction('toggle_nv'); }
               }).layoutWeight(1).height('100%')
 
@@ -1533,8 +1533,8 @@ struct Index {
                 active: this.frame.vehicle.masterMode === 'NAV' ? this.frame.vehicle.ifcs.advancedHudNav : this.frame.vehicle.ifcs.advancedHudScm,
                 ledMode: (this.frame.vehicle.masterMode === 'NAV' ? this.frame.vehicle.ifcs.advancedHudNav : this.frame.vehicle.ifcs.advancedHudScm) ? 'on' : 'off',
                 accent: '#2DC4E4',
-                titleSize: this.isLandscape ? 10 : 9.5,
-                subSize: 10,
+                titleSize: this.isLandscape ? 13 : 12.5,
+                subSize: 13,
                 onPress: () => { this.handleAction('toggle_advanced_hud'); }
               }).layoutWeight(1).height('100%')
             }.layoutWeight(1).width('100%')
@@ -1603,7 +1603,7 @@ struct Index {
             title: 'CPL', subtitle: this.isLandscape ? '耦合' : '',
             active: this.frame.vehicle.ifcs.coupled,
             ledMode: this.frame.vehicle.ifcs.coupled ? 'on' : 'off',
-            accent: '#2DC4E4', titleSize: this.isLandscape ? 12 : 11, subSize: 10,
+            accent: '#2DC4E4', titleSize: this.isLandscape ? 15 : 14, subSize: 13,
             onPress: () => { this.handleAction('toggle_coupled'); }
           }).layoutWeight(1).height('100%')
 
@@ -1611,7 +1611,7 @@ struct Index {
             title: 'ESP', subtitle: this.isLandscape ? '精度' : '',
             active: this.frame.vehicle.ifcs.esp,
             ledMode: this.frame.vehicle.ifcs.esp ? 'on' : 'off',
-            accent: '#2DC4E4', titleSize: this.isLandscape ? 12 : 11, subSize: 10,
+            accent: '#2DC4E4', titleSize: this.isLandscape ? 15 : 14, subSize: 13,
             onPress: () => { this.handleAction('toggle_esp'); }
           }).layoutWeight(1).height('100%')
 
@@ -1619,7 +1619,7 @@ struct Index {
             title: 'G-SAFE', subtitle: this.isLandscape ? '保护' : '',
             active: this.frame.vehicle.ifcs.gSafe,
             ledMode: this.frame.vehicle.ifcs.gSafe ? 'on' : 'off',
-            accent: '#2DC4E4', titleSize: this.isLandscape ? 12 : 11, subSize: 10,
+            accent: '#2DC4E4', titleSize: this.isLandscape ? 15 : 14, subSize: 13,
             onPress: () => { this.handleAction('toggle_g_safe'); }
           }).layoutWeight(1).height('100%')
         }
@@ -1631,7 +1631,7 @@ struct Index {
             title: 'LIM', subtitle: this.isLandscape ? '限速' : '',
             active: this.frame.vehicle.ifcs.speedLimiter,
             ledMode: this.frame.vehicle.ifcs.speedLimiter ? 'on' : 'off',
-            accent: '#2DC4E4', titleSize: this.isLandscape ? 12 : 11, subSize: 10,
+            accent: '#2DC4E4', titleSize: this.isLandscape ? 15 : 14, subSize: 13,
             onPress: () => { this.handleAction('toggle_speed_limiter'); }
           }).layoutWeight(1).height('100%')
 
@@ -1639,7 +1639,7 @@ struct Index {
             title: 'PROX', subtitle: this.isLandscape ? '防撞' : '',
             active: this.frame.vehicle.ifcs.proximityAssist,
             ledMode: this.frame.vehicle.ifcs.proximityAssist ? 'on' : 'off',
-            accent: '#2DC4E4', titleSize: this.isLandscape ? 12 : 11, subSize: 10,
+            accent: '#2DC4E4', titleSize: this.isLandscape ? 15 : 14, subSize: 13,
             onPress: () => { this.handleAction('toggle_proximity'); }
           }).layoutWeight(1).height('100%')
 
@@ -1647,7 +1647,7 @@ struct Index {
             title: 'READY', subtitle: this.isLandscape ? '起飞准备' : '',
             active: true,
             ledMode: 'on',
-            accent: '#DF3E47', titleSize: this.isLandscape ? 11.5 : 10.5, subSize: 10,
+            accent: '#DF3E47', titleSize: this.isLandscape ? 14.5 : 13.5, subSize: 13,
             onPress: () => { this.handleAction('flight_ready'); }
           }).layoutWeight(1).height('100%')
         }
@@ -1954,8 +1954,8 @@ struct Index {
             ledMode: this.frame.vehicle.powerBool.powerplants ? 'on' : 'alert',
             flashPhase: this.flashPhase,
             accent: '#2DC4E4',
-            titleSize: 12.5,
-            subSize: 10,
+            titleSize: 15.5,
+            subSize: 13,
             onPress: () => { this.handleTogglePowerBool('powerplants'); }
           }).layoutWeight(1).height('100%')
 
@@ -1965,8 +1965,8 @@ struct Index {
             active: this.frame.vehicle.powerBool.engines,
             ledMode: this.frame.vehicle.powerBool.engines ? 'on' : 'off',
             accent: '#2DC4E4',
-            titleSize: 12.5,
-            subSize: 10,
+            titleSize: 15.5,
+            subSize: 13,
             onPress: () => { this.handleTogglePowerBool('engines'); }
           }).layoutWeight(1).height('100%')
         }.layoutWeight(1).width('100%')
@@ -1978,8 +1978,8 @@ struct Index {
             active: this.frame.vehicle.powerBool.weapons,
             ledMode: this.frame.vehicle.powerBool.weapons ? 'on' : 'off',
             accent: '#2DC4E4',
-            titleSize: 12.5,
-            subSize: 10,
+            titleSize: 15.5,
+            subSize: 13,
             onPress: () => { this.handleTogglePowerBool('weapons'); }
           }).layoutWeight(1).height('100%')
 
@@ -1991,8 +1991,8 @@ struct Index {
               ? 'on'
               : ((this.frame.vehicle.powerBool.shieldGenerators || this.frame.vehicle.powerBool.shieldEmitters) ? 'warn' : 'off'),
             accent: '#2DC4E4',
-            titleSize: 12.5,
-            subSize: 10,
+            titleSize: 15.5,
+            subSize: 13,
             onPress: () => { this.handleTogglePowerBool('shields'); }
           }).layoutWeight(1).height('100%')
         }.layoutWeight(1).width('100%')
@@ -2005,8 +2005,8 @@ struct Index {
             active: false,
             ledMode: 'off',
             accent: '#E89A2C',
-            titleSize: 11.5,
-            subSize: 10,
+            titleSize: 14.5,
+            subSize: 13,
             onPress: () => { this.handleAction('atc_loading_area'); }
           }).layoutWeight(1).height('100%')
 
@@ -2016,8 +2016,8 @@ struct Index {
             active: false,
             ledMode: 'off',
             accent: '#2DC4E4',
-            titleSize: 11.5,
-            subSize: 10,
+            titleSize: 14.5,
+            subSize: 13,
             onPress: () => { this.handleAction('atc_request'); }
           }).layoutWeight(1).height('100%')
 
@@ -2027,8 +2027,8 @@ struct Index {
             active: false,
             ledMode: 'off',
             accent: '#2DC4E4',
-            titleSize: 11.5,
-            subSize: 10,
+            titleSize: 14.5,
+            subSize: 13,
             onPress: () => { this.handleAction('docking_request'); }
           }).layoutWeight(1).height('100%')
 
@@ -2038,8 +2038,8 @@ struct Index {
             active: false,
             ledMode: 'off',
             accent: '#E89A2C',
-            titleSize: 11.5,
-            subSize: 10,
+            titleSize: 14.5,
+            subSize: 13,
             onPress: () => { this.handleAction('reset_gmeter'); }
           }).layoutWeight(1).height('100%')
         }.layoutWeight(0.95).width('100%')
@@ -2231,7 +2231,7 @@ struct Index {
             CockpitButton({
               title: 'PORT\nLOCK', subtitle: '切换挂点锁',
               active: false, ledMode: 'off', accent: '#E89A2C',
-              titleSize: 12, subSize: 10,
+              titleSize: 15, subSize: 13,
               onPress: () => { this.handleAction('toggle_portlocks'); }
             }).layoutWeight(1).height('100%')
 
@@ -2239,7 +2239,7 @@ struct Index {
               title: 'GRAV C', subtitle: this.frame.vehicle.ifcs.gravityComp ? '重力补偿 ON' : 'OFF',
               active: this.frame.vehicle.ifcs.gravityComp,
               ledMode: this.frame.vehicle.ifcs.gravityComp ? 'on' : 'off',
-              accent: '#2DC4E4', titleSize: 12, subSize: 10,
+              accent: '#2DC4E4', titleSize: 15, subSize: 13,
               onPress: () => { this.handleAction('toggle_grav_comp'); }
             }).layoutWeight(1).height('100%')
 
@@ -2247,7 +2247,7 @@ struct Index {
               title: 'WIND C', subtitle: this.frame.vehicle.ifcs.windComp ? '风力补偿 ON' : 'OFF',
               active: this.frame.vehicle.ifcs.windComp,
               ledMode: this.frame.vehicle.ifcs.windComp ? 'on' : 'off',
-              accent: '#2DC4E4', titleSize: 12, subSize: 10,
+              accent: '#2DC4E4', titleSize: 15, subSize: 13,
               onPress: () => { this.handleAction('toggle_wind_comp'); }
             }).layoutWeight(1).height('100%')
 
@@ -2255,7 +2255,7 @@ struct Index {
               title: 'STAB', subtitle: this.frame.vehicle.ifcs.stability ? '稳定辅助 ON' : 'OFF',
               active: this.frame.vehicle.ifcs.stability,
               ledMode: this.frame.vehicle.ifcs.stability ? 'on' : 'off',
-              accent: '#2DC4E4', titleSize: 12, subSize: 10,
+              accent: '#2DC4E4', titleSize: 15, subSize: 13,
               onPress: () => { this.handleAction('toggle_stability'); }
             }).layoutWeight(1).height('100%')
           }
@@ -2299,7 +2299,7 @@ struct Index {
 
           Column({ space: 5 }) {
             Column({ space: 2 }) {
-              Text('CURRENT LOCATION / 当前位置').fontSize(10).fontColor('#B87B3B')
+              Text('CURRENT LOCATION / 当前位置').fontSize(13).fontColor('#B87B3B')
               Text(this.frame.actor.locationPath.length > 0 ? this.frame.actor.locationPath : '区域未知')
                 .fontSize(14).fontWeight(FontWeight.Bold).fontColor('#FFE5C4').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
               Text(`${this.frame.vehicle.name} · HULL ${Math.round(this.frame.vehicle.healthPct)}%`)
@@ -2334,7 +2334,7 @@ struct Index {
                 title: 'MINING', subtitle: '采矿',
                 active: this.frame.actor.operatorMode === 'MINING',
                 ledMode: this.frame.actor.operatorMode === 'MINING' ? 'warn' : 'off',
-                accent: '#FF9429', titleSize: 11.5, subSize: 10,
+                accent: '#FF9429', titleSize: 14.5, subSize: 13,
                 onPress: () => {
                   this.workSubTab = 'mining';
                   this.handleAction('set_mode_mining');
@@ -2345,7 +2345,7 @@ struct Index {
                 title: 'SALVAGE', subtitle: '打捞',
                 active: this.frame.actor.operatorMode === 'SALVAGE',
                 ledMode: this.frame.actor.operatorMode === 'SALVAGE' ? 'warn' : 'off',
-                accent: '#FF9429', titleSize: 11.5, subSize: 10,
+                accent: '#FF9429', titleSize: 14.5, subSize: 13,
                 onPress: () => {
                   this.workSubTab = 'salvage';
                   this.handleAction('set_mode_salvage');
@@ -2356,7 +2356,7 @@ struct Index {
                 title: 'SCAN', subtitle: '扫描',
                 active: this.frame.actor.operatorMode === 'SCANNING',
                 ledMode: this.frame.actor.operatorMode === 'SCANNING' ? 'warn' : 'off',
-                accent: '#E89A2C', titleSize: 11.5, subSize: 10,
+                accent: '#E89A2C', titleSize: 14.5, subSize: 13,
                 onPress: () => { this.handleAction('set_mode_scan'); }
               }).layoutWeight(1).height('100%')
             }.layoutWeight(1).width('100%')
@@ -2383,19 +2383,19 @@ struct Index {
             Row({ space: 5 }) {
               CockpitButton({
                 title: 'CARGO', subtitle: '货运区',
-                active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11, subSize: 10,
+                active: false, ledMode: 'off', accent: '#FF9429', titleSize: 14, subSize: 13,
                 onPress: () => { this.handleAction('atc_loading_area'); }
               }).layoutWeight(1).height('100%')
 
               CockpitButton({
                 title: 'ATC', subtitle: '塔台',
-                active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11, subSize: 10,
+                active: false, ledMode: 'off', accent: '#FF9429', titleSize: 14, subSize: 13,
                 onPress: () => { this.handleAction('atc_request'); }
               }).layoutWeight(1).height('100%')
 
               CockpitButton({
                 title: 'DOCK', subtitle: '对接',
-                active: false, ledMode: 'off', accent: '#FF9429', titleSize: 11, subSize: 10,
+                active: false, ledMode: 'off', accent: '#FF9429', titleSize: 14, subSize: 13,
                 onPress: () => { this.handleAction('docking_request'); }
               }).layoutWeight(1).height('100%')
             }.layoutWeight(1).width('100%')
@@ -2405,7 +2405,7 @@ struct Index {
                 title: 'XFORM', subtitle: this.frame.vehicle.transformState === 'DEPLOYED' ? '展开' : '标准',
                 active: this.frame.vehicle.transformState === 'DEPLOYED',
                 ledMode: this.frame.vehicle.transformState === 'DEPLOYED' ? 'warn' : 'off',
-                accent: '#FF9429', titleSize: 11, subSize: 10,
+                accent: '#FF9429', titleSize: 14, subSize: 13,
                 onPress: () => { this.handleAction('toggle_transform'); }
               }).layoutWeight(1).height('100%')
 
@@ -2413,7 +2413,7 @@ struct Index {
                 title: 'LIGHTS', subtitle: this.frame.vehicle.lightsOn ? 'ON' : 'OFF',
                 active: this.frame.vehicle.lightsOn,
                 ledMode: this.frame.vehicle.lightsOn ? 'warn' : 'off',
-                accent: '#FF9429', titleSize: 11, subSize: 10,
+                accent: '#FF9429', titleSize: 14, subSize: 13,
                 onPress: () => { this.handleAction('toggle_lights'); }
               }).layoutWeight(1).height('100%')
 
@@ -2421,7 +2421,7 @@ struct Index {
                 title: 'NV', subtitle: this.frame.vehicle.ifcs.nightVision ? 'ON' : 'OFF',
                 active: this.frame.vehicle.ifcs.nightVision,
                 ledMode: this.frame.vehicle.ifcs.nightVision ? 'warn' : 'off',
-                accent: '#FF9429', titleSize: 11, subSize: 10,
+                accent: '#FF9429', titleSize: 14, subSize: 13,
                 onPress: () => { this.handleAction('toggle_nv'); }
               }).layoutWeight(1).height('100%')
             }.layoutWeight(1).width('100%')
