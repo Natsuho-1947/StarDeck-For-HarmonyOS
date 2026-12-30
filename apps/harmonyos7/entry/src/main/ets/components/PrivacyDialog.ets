@@ -1,10 +1,34 @@
+import { common, Want } from '@kit.AbilityKit';
+
 @Component
 export struct PrivacyModalView {
   @Prop firstLaunch: boolean = true;
   @Prop appVersion: string = '0.3.0';
+  @State linkHint: string = '点击使用系统浏览器打开（也可长按复制）';
   onAccept: () => void = () => {};
   onDecline: () => void = () => {};
   onClose: () => void = () => {};
+
+  private readonly privacyUrl: string =
+    'https://github.com/Natsuho-1947/StarDeck-For-HarmonyOS/blob/main/docs/PRIVACY.md';
+
+  private openPrivacyUrl(): void {
+    try {
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      const want: Want = {
+        action: 'ohos.want.action.viewData',
+        entities: ['entity.system.browsable'],
+        uri: this.privacyUrl
+      };
+      ctx.startAbility(want).then(() => {
+        this.linkHint = '已在系统浏览器中打开在线隐私政策';
+      }).catch(() => {
+        this.linkHint = '未能拉起系统浏览器，请长按上方链接复制访问';
+      });
+    } catch (_err) {
+      this.linkHint = '未能拉起系统浏览器，请长按上方链接复制访问';
+    }
+  }
 
   build() {
     Stack({ alignContent: Alignment.Center }) {
@@ -115,14 +139,21 @@ export struct PrivacyModalView {
             .border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#5C4012' })
             .alignItems(HorizontalAlign.Start)
 
-            Column({ space: 3 }) {
+            Column({ space: 4 }) {
               Text('完整开源协议（MIT）与在线隐私政策：')
                 .fontSize(11)
                 .fontColor('#7CA4B8')
-              Text('https://github.com/Natsuho-1947/StarDeck-For-HarmonyOS/blob/main/docs/PRIVACY.md')
+              Text(this.privacyUrl)
                 .fontSize(10.5)
                 .fontColor('#2DC4E4')
+                .decoration({ type: TextDecorationType.Underline, color: '#2DC4E4' })
                 .copyOption(CopyOptions.LocalDevice)
+                .onClick(() => {
+                  this.openPrivacyUrl();
+                })
+              Text(this.linkHint)
+                .fontSize(10)
+                .fontColor('#6C95A8')
             }
             .width('100%')
             .padding({ top: 2, bottom: 2 })
