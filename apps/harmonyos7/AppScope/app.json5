@@ -1,7 +1,7 @@
 {
   "app": {
     "bundleName": "com.stardeck.sdoh",
-    "vendor": "stardeck-community",
+    "vendor": "citizenmfd-community",
     "versionCode": 1000300,
     "versionName": "0.3.0",
     "icon": "$media:layered_image",

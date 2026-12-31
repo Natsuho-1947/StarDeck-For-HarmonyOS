@@ -1,1 +1,1 @@
-# Default obfuscation rules for StarDeck For HarmonyOS
+# Default obfuscation rules for CitizenMFD

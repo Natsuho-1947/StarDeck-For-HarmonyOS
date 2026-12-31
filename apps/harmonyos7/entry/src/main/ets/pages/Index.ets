@@ -137,7 +137,7 @@ struct Index {
       if (!ctx) {
         return null;
       }
-      return preferences.getPreferencesSync(ctx, { name: 'stardeck_prefs' });
+      return preferences.getPreferencesSync(ctx, { name: 'citizenmfd_prefs' });
     } catch (_err) {
       return null;
     }
