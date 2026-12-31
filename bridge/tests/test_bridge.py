@@ -494,6 +494,25 @@ class TestBridgeV2Contract(unittest.TestCase):
             self.assertEqual(res["credStatus"], "keyring_unavailable")
             self.assertFalse(res["state"]["hasSavedPassphrase"])
 
+    def test_ground_vehicle_name_fallback_and_loc_keys(self) -> None:
+        resp_cls_only = SimpleNamespace(
+            vehicle=SimpleNamespace(
+                state=SimpleNamespace(name="   ", class_name="GRIN_ROC", manufacturer="", type=2)
+            )
+        )
+        out1 = map_proto_frame_to_v2(resp_cls_only, {})
+        self.assertEqual(out1["vehicle"]["name"], "GRIN ROC")
+        self.assertEqual(out1["vehicle"]["manufacturer"], "GRIN")
+
+        resp_at_key = SimpleNamespace(
+            vehicle=SimpleNamespace(
+                state=SimpleNamespace(name="@vehicle_Name_ROC", class_name="RSI_Ursa_Rover", manufacturer="@mfr_RSI", type=2)
+            )
+        )
+        out2 = map_proto_frame_to_v2(resp_at_key, {})
+        self.assertEqual(out2["vehicle"]["name"], "RSI Ursa Rover")
+        self.assertEqual(out2["vehicle"]["manufacturer"], "RSI")
+
 
 if __name__ == "__main__":
     unittest.main()

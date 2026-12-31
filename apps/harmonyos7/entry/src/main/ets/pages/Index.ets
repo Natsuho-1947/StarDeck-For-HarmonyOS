@@ -46,6 +46,8 @@ struct Index {
   private gearTimer: number = -1;
   private lastLocomotion: string = 'SEATED';
   private lastOpMode: string = 'FLIGHT';
+  private pendingPowerVal: Record<string, boolean> = {};
+  private pendingPowerUntil: Record<string, number> = {};
 
   aboutToAppear(): void {
     this.loadSavedBridgeUrl();
@@ -77,7 +79,7 @@ struct Index {
         this.lastFeedback = `${hello.source.toUpperCase()} v${hello.protocolVersion} · ${hello.streamHz}Hz`;
       },
       onTelemetry: (nextFrame: TelemetryFrame) => {
-        this.frame = nextFrame;
+        this.frame = this.applyPendingPowerOverrides(nextFrame);
         // Auto-switch between Ship MFD, Work Mode (Mining/Salvage), and ON-FOOT
         const loc: string = nextFrame.actor.locomotion;
         const op: string = nextFrame.actor.operatorMode;
@@ -107,6 +109,9 @@ struct Index {
       onActionResult: (result: ActionResultMessage) => {
         if (!result.ok) {
           this.lastFeedback = `${result.actionId}: ${result.message}`;
+          if (result.actionId === 'powerplants' || result.actionId === 'engines' || result.actionId === 'weapons' || result.actionId === 'shields') {
+            this.pendingPowerUntil[result.actionId] = 0;
+          }
         }
       }
     });
@@ -477,13 +482,8 @@ struct Index {
     return p.shieldEmitters;
   }
 
-  private handleTogglePowerBool(key: string): void {
-    const nextVal: boolean = !this.getPowerBool(key);
-    if (this.connStatus === 'CONNECTED' && this.client) {
-      this.client.setPowerBool(key, nextVal);
-      return;
-    }
-    const p: PowerBoolState = this.frame.vehicle.powerBool;
+  private buildPowerFrame(key: string, nextVal: boolean, baseFrame: TelemetryFrame): TelemetryFrame {
+    const p: PowerBoolState = baseFrame.vehicle.powerBool;
     const nextBool: PowerBoolState = {
       powerplants: key === 'powerplants' ? nextVal : p.powerplants,
       engines: key === 'engines' ? nextVal : p.engines,
@@ -495,21 +495,21 @@ struct Index {
       shieldGenerators: (key === 'shieldGenerators' || key === 'shields') ? nextVal : p.shieldGenerators,
       shieldEmitters: (key === 'shieldEmitters' || key === 'shields') ? nextVal : p.shieldEmitters
     };
-    const v = this.frame.vehicle;
-    this.frame = {
-      type: this.frame.type,
-      ts: Date.now(),
+    const v = baseFrame.vehicle;
+    return {
+      type: baseFrame.type,
+      ts: baseFrame.ts,
       annunciators: {
         pwr: nextBool.powerplants ? 'NOMINAL' : 'OFF',
         wpn: nextBool.weapons ? 'NOMINAL' : 'OFF',
         thr: nextBool.engines ? 'NOMINAL' : 'OFF',
-        shld: nextBool.shieldGenerators ? 'NOMINAL' : 'OFF',
+        shld: (nextBool.shieldGenerators || nextBool.shieldEmitters) ? 'NOMINAL' : 'OFF',
         cool: nextBool.coolers ? 'NOMINAL' : 'MINOR_FLASHING',
-        qdrv: this.frame.annunciators.qdrv,
+        qdrv: baseFrame.annunciators.qdrv,
         radr: nextBool.sensors ? 'NOMINAL' : 'OFF',
-        prox: this.frame.annunciators.prox,
-        hit: this.frame.annunciators.hit,
-        misl: this.frame.annunciators.misl
+        prox: baseFrame.annunciators.prox,
+        hit: baseFrame.annunciators.hit,
+        misl: baseFrame.annunciators.misl
       },
       vehicle: {
         name: v.name, manufacturer: v.manufacturer, healthPct: v.healthPct,
@@ -520,24 +520,46 @@ struct Index {
         flight: v.flight, ifcs: v.ifcs, quantum: v.quantum, shields: v.shields,
         powerBool: nextBool
       },
-      weapons: {
-        presetName: this.frame.weapons.presetName,
-        readyCount: nextBool.weapons ? this.frame.weapons.totalCount : 0,
-        totalCount: this.frame.weapons.totalCount,
-        gimbalsLocked: this.frame.weapons.gimbalsLocked,
-        staggeredFire: this.frame.weapons.staggeredFire,
-        useLagPips: this.frame.weapons.useLagPips,
-        useSinglePips: this.frame.weapons.useSinglePips,
-        useFadingPips: this.frame.weapons.useFadingPips,
-        precisionLines: this.frame.weapons.precisionLines,
-        magnifiedUi: this.frame.weapons.magnifiedUi,
-        decoyCount: this.frame.weapons.decoyCount,
-        noiseCount: this.frame.weapons.noiseCount,
-        items: this.frame.weapons.items
-      },
-      powerGrid: this.frame.powerGrid,
-      actor: this.frame.actor
+      weapons: baseFrame.weapons,
+      powerGrid: baseFrame.powerGrid,
+      actor: baseFrame.actor
     };
+  }
+
+  private applyPendingPowerOverrides(incoming: TelemetryFrame): TelemetryFrame {
+    const nowMs: number = Date.now();
+    const keys: string[] = ['powerplants', 'engines', 'weapons', 'shields'];
+    let out: TelemetryFrame = incoming;
+    for (let i = 0; i < keys.length; i++) {
+      const k: string = keys[i];
+      const until: number = this.pendingPowerUntil[k] ?? 0;
+      if (until <= nowMs) {
+        continue;
+      }
+      const target: boolean = this.pendingPowerVal[k] ?? false;
+      const p: PowerBoolState = out.vehicle.powerBool;
+      const liveVal: boolean = k === 'powerplants'
+        ? p.powerplants
+        : (k === 'engines' ? p.engines : (k === 'weapons' ? p.weapons : (p.shieldGenerators || p.shieldEmitters)));
+      if (liveVal === target) {
+        this.pendingPowerUntil[k] = 0;
+      } else {
+        out = this.buildPowerFrame(k, target, out);
+      }
+    }
+    return out;
+  }
+
+  private handleTogglePowerBool(key: string): void {
+    const nextVal: boolean = !this.getPowerBool(key);
+    // Apply optimistic UI state immediately so live game latency never leaves button stuck
+    this.pendingPowerVal[key] = nextVal;
+    this.pendingPowerUntil[key] = Date.now() + 1800;
+    this.frame = this.buildPowerFrame(key, nextVal, this.frame);
+    if (this.connStatus === 'CONNECTED' && this.client) {
+      this.client.setPowerBool(key, nextVal);
+      return;
+    }
   }
 
   private disabledPipIds(): string[] {
@@ -1916,23 +1938,6 @@ struct Index {
           }
           .layoutWeight(1).width('100%').padding(14).justifyContent(FlexAlign.Center)
           .alignItems(HorizontalAlign.Start).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
-
-          Column() {
-            CockpitButton({
-              title: 'PING',
-              iconSymbol: '◎',
-              iconSize: 18,
-              titleSize: 17,
-              active: true,
-              accent: '#2DC4E4',
-              isPrimary: true,
-              onPress: () => {
-                this.handleAction('v_invoke_ping', 0);
-              }
-            })
-          }
-          .width('100%')
-          .height(54)
         }.layoutWeight(1).width('100%').padding(10)
       }.layoutWeight(1).height('100%').backgroundColor('#060D15').border({ width: 1, color: '#1B4358' })
     }

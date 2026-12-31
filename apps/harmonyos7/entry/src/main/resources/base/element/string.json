@@ -2,15 +2,15 @@
   "string": [
     {
       "name": "module_desc",
-      "value": "StarDeck For HarmonyOS companion MFD module"
+      "value": "CitizenMFD companion MFD module"
     },
     {
       "name": "EntryAbility_desc",
-      "value": "StarDeck For HarmonyOS cockpit display"
+      "value": "CitizenMFD cockpit display"
     },
     {
       "name": "EntryAbility_label",
-      "value": "StarDeck"
+      "value": "CitizenMFD"
     }
   ]
 }

@@ -326,8 +326,23 @@ def map_proto_frame_to_v2(
 
     if _has(resp, "vehicle") and _has(resp.vehicle, "state"):
         st = resp.vehicle.state
-        vehicle["name"] = getattr(st, "name", "") or getattr(st, "class_name", "") or "SHIP"
-        vehicle["manufacturer"] = getattr(st, "manufacturer", "") or "SC"
+        raw_name = str(getattr(st, "name", "") or "").strip()
+        raw_cls = str(getattr(st, "class_name", "") or "").strip()
+        raw_mfr = str(getattr(st, "manufacturer", "") or "").strip()
+        raw_vtype = int(getattr(st, "type", 0) or 0)
+        fallback_cls = raw_cls.replace("_", " ").strip()
+        if raw_name and not raw_name.startswith("@"):
+            vehicle["name"] = raw_name
+        elif fallback_cls:
+            vehicle["name"] = fallback_cls
+        else:
+            vehicle["name"] = "GROUND VEH" if raw_vtype in (2, 3) else "VEHICLE"
+        if raw_mfr and not raw_mfr.startswith("@"):
+            vehicle["manufacturer"] = raw_mfr
+        elif "_" in raw_cls:
+            vehicle["manufacturer"] = raw_cls.split("_", 1)[0].upper()
+        else:
+            vehicle["manufacturer"] = "GND" if raw_vtype in (2, 3) else "SC"
         vehicle["lightsOn"] = bool(getattr(st, "lights_enabled", False))
         if _has(st, "health"):
             vehicle["healthPct"] = _pct(st.health)
@@ -636,6 +651,7 @@ class StarCitizenGrpcSource:
         self._latest_frame: dict[str, Any] | None = None
         self._last_actions_refresh: float = 0.0
         self._last_qt_diag: tuple[Any, ...] | None = None
+        self._last_veh_diag: tuple[Any, ...] | None = None
         self._logged_vitals_once: bool = False
 
     @property
@@ -756,6 +772,38 @@ class StarCitizenGrpcSource:
                 q["destination"],
                 q["etaSec"],
                 q["remainingDistanceM"],
+            )
+        has_veh = _has(resp, "vehicle") and _has(resp.vehicle, "state")
+        st_diag = resp.vehicle.state if has_veh else None
+        pb = mapped["vehicle"]["powerBool"]
+        veh_sig = (
+            has_veh,
+            int(getattr(st_diag, "type", 0) or 0) if st_diag else -1,
+            str(getattr(st_diag, "name", "") or "") if st_diag else "",
+            str(getattr(st_diag, "class_name", "") or "") if st_diag else "",
+            mapped["actor"]["locomotion"],
+            pb["powerplants"],
+            pb["engines"],
+            pb["weapons"],
+            pb["shieldGenerators"],
+            pb["shieldEmitters"],
+        )
+        if veh_sig != self._last_veh_diag:
+            self._last_veh_diag = veh_sig
+            logger.info(
+                "[VEH] has=%s type=%d raw_name=%r cls=%r mapped=%r mfr=%r loco=%s pwr=%s eng=%s wpn=%s shld=%s/%s",
+                has_veh,
+                veh_sig[1],
+                veh_sig[2],
+                veh_sig[3],
+                mapped["vehicle"]["name"],
+                mapped["vehicle"]["manufacturer"],
+                veh_sig[4],
+                pb["powerplants"],
+                pb["engines"],
+                pb["weapons"],
+                pb["shieldGenerators"],
+                pb["shieldEmitters"],
             )
         if not self._logged_vitals_once and _has(resp, "actor") and _has(resp.actor, "vitals"):
             self._logged_vitals_once = True

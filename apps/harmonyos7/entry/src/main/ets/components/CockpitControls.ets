@@ -26,8 +26,9 @@ export struct SpeedLimiterWheel {
   private readonly pitchVp: number = 9;
   private readonly stepVp: number = 10;
   private readonly clickHoldMs: number = 220;
-  private readonly dragBaseHoldMs: number = 260;
-  private readonly dragMinGapMs: number = 95;
+  private readonly dragBaseHoldMs: number = 110;
+  private readonly dragMinGapMs: number = 90;
+  private readonly maxHoldMs: number = 2600;
 
   aboutToDisappear(): void {
     if (this.pulseTimer !== -1) {
@@ -57,7 +58,7 @@ export struct SpeedLimiterWheel {
     }
     this.flashDirection(direction, boosted);
     triggerHapticTick(10);
-    this.onStep(direction, Math.max(80, Math.min(650, Math.round(holdMs))));
+    this.onStep(direction, Math.max(70, Math.min(this.maxHoldMs, Math.round(holdMs))));
   }
 
   private flushPendingDrag(force: boolean): void {
@@ -65,12 +66,18 @@ export struct SpeedLimiterWheel {
       return;
     }
     const nowMs: number = Date.now();
-    // Uniform responsive pulse (user prefers the fast feel everywhere without sluggish low gear)
-    const boosted: boolean = this.smoothSpeedVpS >= 280;
+    // Strictly monotonic speed scaling: slow drag = fine steps (1.0x), fast flick = bigger burst (1.6x / 2.4x)
+    const speed: number = this.smoothSpeedVpS;
+    const speedMult: number = speed >= 500 ? 2.4 : (speed >= 220 ? 1.6 : 1.0);
+    const boosted: boolean = speed >= 220;
     if (!force && (nowMs - this.lastSendMs) < this.dragMinGapMs) {
       return;
     }
-    const combinedHoldMs: number = Math.min(650, this.dragBaseHoldMs * Math.min(this.pendingSteps, 3));
+    // Scale with ALL accumulated pendingSteps so fast flicks NEVER lose distance to throttling/capping
+    const combinedHoldMs: number = Math.min(
+      this.maxHoldMs,
+      Math.round(this.dragBaseHoldMs * speedMult * this.pendingSteps)
+    );
     const dir: string = this.pendingDir;
     this.pendingSteps = 0;
     this.pendingDir = '';

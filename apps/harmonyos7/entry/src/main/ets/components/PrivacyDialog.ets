@@ -43,12 +43,12 @@ export struct PrivacyModalView {
           }
         })
 
-      // Dialog panel (Dark CIG styling, adaptive for tablet & 2in1)
+      // Dialog panel (Dark HUD styling, adaptive for tablet & 2in1)
       Column({ space: 0 }) {
         // Header bar
         Row({ space: 8 }) {
           Row().width(4).height(14).backgroundColor('#2DC4E4')
-          Text(this.firstLaunch ? '隐私政策与免责声明' : `关于 StarDeck · v${this.appVersion}`)
+          Text(this.firstLaunch ? '隐私政策与免责声明' : `关于 CitizenMFD · v${this.appVersion}`)
             .fontSize(15)
             .fontWeight(FontWeight.Bold)
             .fontColor('#E6FAFF')
@@ -69,7 +69,7 @@ export struct PrivacyModalView {
         // Scrollable legal body
         Scroll() {
           Column({ space: 10 }) {
-            Text('欢迎使用 StarDeck For HarmonyOS。在开始使用前，请仔细阅读以下隐私政策与免责声明：')
+            Text('欢迎使用 CitizenMFD。在开始使用前，请仔细阅读以下隐私政策与免责声明：')
               .fontSize(12.5)
               .fontColor('#B8DCE8')
               .lineHeight(19)
@@ -124,11 +124,11 @@ export struct PrivacyModalView {
                 .fontSize(12.5)
                 .fontWeight(FontWeight.Bold)
                 .fontColor('#E89A2C')
-              Text('本项目为非官方开源社区工具，与 Cloud Imperium Games (CIG)、Star Citizen、Corsair/Elgato 或华为（Huawei）无任何隶属、授权或赞助关系。')
+              Text('本项目为非官方开源社区工具，与任何游戏厂商、硬件品牌或平台方均无隶属、授权或赞助关系。')
                 .fontSize(12)
                 .fontColor('#C6E0EA')
                 .lineHeight(18)
-              Text('配套 PC Bridge 仅通过 Star Citizen 官方本地 Telemetry API（127.0.0.1:2942）读取会话数据与触发官方允许指令，不读取游戏内存、不修改游戏文件、不绕过反作弊（EAC）。')
+              Text('配套本地桥接服务仅通过受支持应用的官方本地遥测接口（默认 127.0.0.1:2942）读取当前会话数据并触发官方允许的快捷指令，不读取程序内存、不修改目标文件、不绕过任何安全机制。')
                 .fontSize(12)
                 .fontColor('#C6E0EA')
                 .lineHeight(18)

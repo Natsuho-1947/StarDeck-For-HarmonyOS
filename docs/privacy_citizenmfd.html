@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CitizenMFD 隐私政策与免责声明 / Privacy Policy</title>
+<style>
+  :root {
+    --bg: #071018;
+    --card: #0c1824;
+    --line: #1b3c52;
+    --accent: #2dc4e4;
+    --green: #33c784;
+    --amber: #e89a2c;
+    --txt: #e6f4f9;
+    --sub: #98b6c7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--txt);
+    line-height: 1.72;
+    padding: 28px 16px 56px;
+  }
+  .wrap { max-width: 780px; margin: 0 auto; }
+  header {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 18px;
+    margin-bottom: 22px;
+  }
+  h1 { font-size: 24px; letter-spacing: 0.5px; color: #fff; }
+  .meta { margin-top: 8px; font-size: 13px; color: var(--sub); }
+  section {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    border-radius: 6px;
+  }
+  section.green { border-left-color: var(--green); }
+  section.amber { border-left-color: var(--amber); }
+  h2 { font-size: 16px; margin-bottom: 10px; color: var(--accent); }
+  section.green h2 { color: var(--green); }
+  section.amber h2 { color: var(--amber); }
+  p, li { font-size: 14px; color: #d1e6ef; margin-bottom: 8px; }
+  ul { padding-left: 20px; }
+  code {
+    background: #061019;
+    border: 1px solid #1d3f55;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 13px;
+    color: #9be7f7;
+  }
+  hr { border: none; border-top: 1px solid var(--line); margin: 28px 0; }
+  footer { font-size: 12.5px; color: var(--sub); text-align: center; margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>CitizenMFD 隐私政策与免责声明</h1>
+    <div class="meta">生效日期：2026-12-31 · 版本：v0.3.0 · 应用标识：<code>com.stardeck.sdoh</code></div>
+  </header>
+
+  <section>
+    <h2>一、隐私保护声明（不收集个人信息）</h2>
+    <p><strong>CitizenMFD</strong>（以下简称“本应用”）是一款免费、开源、本地运行的局域网遥测副屏与仪表盘工具。我们承诺：</p>
+    <ul>
+      <li><strong>不收集个人信息</strong>：本应用不设账号体系，不接入任何第三方统计、分析或广告 SDK，不会收集、上传、出售或共享您的姓名、手机号、位置信息、设备标识或任何账号凭证。</li>
+      <li><strong>纯局域网直连通信</strong>：本应用仅通过您手动输入的局域网地址（例如 <code>ws://192.168.x.x:29430/ws</code>）与您自行在电脑端运行的开源桥接服务直连传输实时遥测状态与控制指令，数据不会离开您的本地网络。</li>
+      <li><strong>本地存储内容</strong>：仅在设备本地偏好存储（<code>stardeck_prefs</code>）中保存两项非敏感配置，您可随时在系统设置中清除应用数据以彻底删除：
+        <ul>
+          <li><code>bridge_url</code>：您自行填写的局域网连接地址；</li>
+          <li><code>privacy_accepted</code>：是否已同意本政策与免责声明的标记。</li>
+        </ul>
+      </li>
+      <li><strong>同意前零行为</strong>：在您首次启动并点击“同意并继续”之前，本应用不会发起任何网络连接或调用震动硬件。</li>
+    </ul>
+  </section>
+
+  <section class="green">
+    <h2>二、权限使用说明</h2>
+    <p>本应用仅申请两项基础系统授权权限，不包含任何敏感权限（无定位、通讯录、相册、文件、相机或麦克风权限）：</p>
+    <ul>
+      <li><code>ohos.permission.INTERNET</code>（网络访问）：仅用于连接您在本地局域网运行的开源桥接服务 WebSocket 端口。</li>
+      <li><code>ohos.permission.VIBRATE</code>（震动反馈）：仅用于在您点击控制按键或拨动限速滚轮时提供短促触感反馈。</li>
+    </ul>
+  </section>
+
+  <section class="amber">
+    <h2>三、免责声明与联系方式</h2>
+    <ul>
+      <li><strong>非官方开源社区项目</strong>：本应用为独立开源工具，与任何第三方软件厂商、硬件品牌或平台方均无隶属、授权或赞助关系。</li>
+      <li><strong>合规使用原则</strong>：配套本地桥接服务仅通过受支持应用的官方本地遥测接口读取会话数据并触发官方允许的指令，不读取程序内存、不修改目标文件、不绕过任何安全机制。</li>
+      <li><strong>风险提示</strong>：本应用按“现状（AS IS）”提供，因网络环境、接口变更或误操作导致的问题，开发者不承担直接或间接责任。</li>
+      <li><strong>隐私权利与联系反馈</strong>：由于本应用不收集或托管任何个人数据，您只需在设备系统设置中清除应用数据即可删除全部本地配置。如有疑问或建议，可通过本项目开源仓库 Issues 页面联系开发者。</li>
+    </ul>
+  </section>
+
+  <hr />
+
+  <header>
+    <h1>CitizenMFD Privacy Policy &amp; Disclaimer</h1>
+    <div class="meta">Effective Date: 2026-12-31 · Version: v0.3.0 · Package: <code>com.stardeck.sdoh</code></div>
+  </header>
+
+  <section>
+    <h2>1. Zero Personal Data Collection</h2>
+    <p><strong>CitizenMFD</strong> is a free, open-source, local-first LAN telemetry secondary display. We do not provide user accounts, integrate analytics or ad SDKs, or collect, transmit, sell, or share any personal information, device identifiers, location data, or credentials.</p>
+    <p>All telemetry and control messages travel strictly over your local network between this device and the companion bridge you run locally (e.g. <code>ws://192.168.x.x:29430/ws</code>). Only two non-sensitive local preferences are stored on-device (<code>bridge_url</code> and <code>privacy_accepted</code>), removable anytime via system App Data settings.</p>
+  </section>
+
+  <section class="green">
+    <h2>2. Minimal Permissions</h2>
+    <ul>
+      <li><code>ohos.permission.INTERNET</code> — connects solely to your local LAN bridge WebSocket server.</li>
+      <li><code>ohos.permission.VIBRATE</code> — provides tactile haptic feedback on button taps and roller ticks.</li>
+    </ul>
+    <p>No network requests or haptic calls occur before consent is given on first launch.</p>
+  </section>
+
+  <section class="amber">
+    <h2>3. Disclaimer &amp; Rights</h2>
+    <p>CitizenMFD is an independent open-source community project, not affiliated with or endorsed by any third-party software vendor, hardware manufacturer, or platform. The companion bridge exclusively uses official local telemetry interfaces without memory reading, file modification, or anti-cheat circumvention. Provided "AS IS".</p>
+  </section>
+
+  <footer>CitizenMFD · Open Source Local Telemetry Display</footer>
+</div>
+</body>
+</html>
