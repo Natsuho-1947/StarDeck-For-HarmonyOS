@@ -10,7 +10,7 @@ export struct PrivacyModalView {
   onClose: () => void = () => {};
 
   private readonly privacyUrl: string =
-    'https://github.com/Natsuho-1947/StarDeck-For-HarmonyOS/blob/main/docs/PRIVACY.md';
+    'https://docs.qq.com/doc/DRGdkb2pjV3NVUHBB';
 
   private openPrivacyUrl(): void {
     try {
@@ -140,7 +140,7 @@ export struct PrivacyModalView {
             .alignItems(HorizontalAlign.Start)
 
             Column({ space: 4 }) {
-              Text('完整开源协议（MIT）与在线隐私政策：')
+              Text('在线隐私政策与免责声明：')
                 .fontSize(11)
                 .fontColor('#7CA4B8')
               Text(this.privacyUrl)
