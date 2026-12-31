@@ -210,6 +210,128 @@ export struct SpeedArcGauge {
   private cw: number = 0;
   private ch: number = 0;
 
+  private drawSevenSegSegment(x: number, y: number, w: number, h: number, horizontal: boolean, color: string): void {
+    const ctx = this.ctx;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    if (horizontal) {
+      const cap: number = Math.min(h * 0.5, w * 0.16);
+      ctx.moveTo(x + cap, y);
+      ctx.lineTo(x + w - cap, y);
+      ctx.lineTo(x + w, y + h * 0.5);
+      ctx.lineTo(x + w - cap, y + h);
+      ctx.lineTo(x + cap, y + h);
+      ctx.lineTo(x, y + h * 0.5);
+    } else {
+      const cap: number = Math.min(w * 0.5, h * 0.16);
+      ctx.moveTo(x + w * 0.5, y);
+      ctx.lineTo(x + w, y + cap);
+      ctx.lineTo(x + w, y + h - cap);
+      ctx.lineTo(x + w * 0.5, y + h);
+      ctx.lineTo(x, y + h - cap);
+      ctx.lineTo(x, y + cap);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  private digitSegments(ch: string): number[] {
+    // 0:a(top), 1:b(topR), 2:c(botR), 3:d(bot), 4:e(botL), 5:f(topL), 6:g(mid)
+    if (ch === '0') return [0, 1, 2, 3, 4, 5];
+    if (ch === '1') return [1, 2];
+    if (ch === '2') return [0, 1, 6, 4, 3];
+    if (ch === '3') return [0, 1, 6, 2, 3];
+    if (ch === '4') return [5, 6, 1, 2];
+    if (ch === '5') return [0, 5, 6, 2, 3];
+    if (ch === '6') return [0, 5, 4, 3, 2, 6];
+    if (ch === '7') return [0, 1, 2];
+    if (ch === '8') return [0, 1, 2, 3, 4, 5, 6];
+    if (ch === '9') return [0, 1, 2, 3, 5, 6];
+    if (ch === 'c' || ch === 'C') return [6, 4, 3];
+    return [];
+  }
+
+  private drawSevenSegDigit(ch: string, x: number, y: number, dw: number, dh: number, onColor: string, offColor: string): void {
+    const t: number = Math.max(2.6, Math.min(dw * 0.21, dh * 0.11));
+    const g: number = Math.max(1.2, t * 0.22);
+    const halfH: number = (dh - t) * 0.5;
+    const active: number[] = this.digitSegments(ch);
+
+    const col = (segIdx: number): string => active.indexOf(segIdx) >= 0 ? onColor : offColor;
+
+    // Horizontal segments: a(0), g(6), d(3)
+    this.drawSevenSegSegment(x + t * 0.55 + g, y, dw - t * 1.1 - g * 2, t, true, col(0));
+    this.drawSevenSegSegment(x + t * 0.55 + g, y + halfH, dw - t * 1.1 - g * 2, t, true, col(6));
+    this.drawSevenSegSegment(x + t * 0.55 + g, y + dh - t, dw - t * 1.1 - g * 2, t, true, col(3));
+
+    // Vertical segments: f(5), b(1), e(4), c(2)
+    this.drawSevenSegSegment(x, y + t * 0.55 + g, t, halfH - t * 0.1 - g * 2, false, col(5));
+    this.drawSevenSegSegment(x + dw - t, y + t * 0.55 + g, t, halfH - t * 0.1 - g * 2, false, col(1));
+    this.drawSevenSegSegment(x, y + halfH + t * 0.55 + g, t, halfH - t * 0.1 - g * 2, false, col(4));
+    this.drawSevenSegSegment(x + dw - t, y + halfH + t * 0.55 + g, t, halfH - t * 0.1 - g * 2, false, col(2));
+  }
+
+  private drawBigSevenSegMode(w: number, h: number, label: string): void {
+    const ctx = this.ctx;
+    const onColor: string = this.isQt ? '#2DC4E4' : (this.isNav ? '#6CE3AA' : '#E0F7FC');
+    const offColor: string = this.isQt
+      ? 'rgba(45,196,228,0.08)'
+      : (this.isNav ? 'rgba(51,199,132,0.08)' : 'rgba(200,242,252,0.07)');
+    const unitText: string = this.isQt ? 'QUANTUM' : 'VEL · M/S';
+    const unitFontPx: number = Math.max(11, Math.min(20, Math.round(h * 0.11)));
+
+    // Reserve clean area for the unit label below the tubes
+    const padX: number = Math.max(6, w * 0.04);
+    const padTop: number = Math.max(6, h * 0.07);
+    const unitGap: number = Math.max(6, h * 0.04);
+    const availW: number = Math.max(20, w - padX * 2);
+    const availH: number = Math.max(24, h - padTop - unitFontPx - unitGap - 8);
+
+    // Measure total width in digit-units (digit = 1.0, dot = 0.28, gap = 0.22)
+    let totalUnits: number = 0;
+    for (let i = 0; i < label.length; i++) {
+      if (i > 0) {
+        totalUnits += 0.22;
+      }
+      totalUnits += label[i] === '.' ? 0.28 : 1.0;
+    }
+    const maxDwByW: number = availW / Math.max(1.0, totalUnits);
+    const maxDwByH: number = availH / 1.72;
+    const dw: number = Math.max(10, Math.min(maxDwByW, maxDwByH));
+    const dh: number = dw * 1.72;
+    const gap: number = dw * 0.22;
+    const dotW: number = dw * 0.28;
+    const totalW: number = totalUnits * dw;
+
+    let curX: number = (w - totalW) / 2;
+    const topY: number = padTop + (availH - dh) / 2;
+
+    // Slight crisp glow behind active segments only
+    ctx.save();
+    ctx.shadowColor = onColor;
+    ctx.shadowBlur = Math.max(2, Math.min(8, dw * 0.12));
+    for (let i = 0; i < label.length; i++) {
+      const ch: string = label[i];
+      if (ch === '.') {
+        const dotSize: number = Math.max(3, Math.min(dw * 0.22, dh * 0.11));
+        ctx.fillStyle = onColor;
+        ctx.fillRect(curX + (dotW - dotSize) * 0.5, topY + dh - dotSize, dotSize, dotSize);
+        curX += dotW + gap;
+      } else {
+        this.drawSevenSegDigit(ch, curX, topY, dw, dh, onColor, offColor);
+        curX += dw + gap;
+      }
+    }
+    ctx.restore();
+
+    // Unit badge cleanly centered below the tubes
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = this.isQt ? '#2DC4E4' : (this.isNav ? '#5CD9A2' : '#7BC4D6');
+    ctx.font = `bold ${unitFontPx}px monospace`;
+    ctx.fillText(unitText, w / 2, topY + dh + unitGap + unitFontPx * 0.5);
+  }
+
   private redraw(): void {
     if (!this.ready) {
       return;
@@ -225,16 +347,9 @@ export struct SpeedArcGauge {
     const cy: number = h / 2;
     const label: string = this.isQt ? '0.2c' : `${Math.round(this.speedMps)}`;
 
-    // Minimal giant-number mode (tap anywhere on the gauge to toggle)
+    // Minimal giant 7-segment mode with unit label (tap anywhere on the gauge to toggle)
     if (this.bigNumberOnly) {
-      const widthFit: number = (w * 0.90) / Math.max(1.6, label.length * 0.62);
-      const heightFit: number = h * 0.62;
-      const bigPx: number = Math.max(24, Math.min(Math.round(heightFit), Math.round(widthFit)));
-      this.ctx.textAlign = 'center';
-      this.ctx.textBaseline = 'middle';
-      this.ctx.fillStyle = this.isQt ? '#2DC4E4' : (this.isNav ? '#6CE3AA' : '#E0F7FC');
-      this.ctx.font = `bold ${bigPx}px monospace`;
-      this.ctx.fillText(label, cx, cy);
+      this.drawBigSevenSegMode(w, h, label);
       return;
     }
 
