@@ -66,6 +66,12 @@ export default class EntryAbility extends UIAbility {
         } catch (fsErr) {
           hilog.warn(DOMAIN, TAG, 'Failed to enable fullscreen layout');
         }
+        // Keep display awake while cockpit dashboard is in the foreground (no extra permission required)
+        try {
+          win.setWindowKeepScreenOn(true);
+        } catch (keepErr) {
+          hilog.warn(DOMAIN, TAG, 'Failed to set keep screen on');
+        }
         // Hide native system title bar decor on 2in1 / PC freeform windows
         try {
           win.setWindowDecorVisible(false);

@@ -37,6 +37,8 @@ struct Index {
   @State privacyIsFirstLaunch: boolean = false;
   @State privacyAccepted: boolean = false;
   @State speedBigOnly: boolean = false;
+  @State private shiftX: number = 0;
+  @State private shiftY: number = 0;
   @StorageProp('safeTopVp') safeTopVp: number = 0;
   @StorageProp('safeBottomVp') safeBottomVp: number = 0;
   @StorageProp('titleBtnRightVp') titleBtnRightVp: number = 0;
@@ -44,6 +46,10 @@ struct Index {
 
   private client: TelemetryClient | null = null;
   private flashTimer: number = -1;
+  private shiftTimer: number = -1;
+  private shiftStep: number = 0;
+  private readonly shiftPatternX: number[] = [0, 2, 3, 2, 0, -2, -3, -2, 0];
+  private readonly shiftPatternY: number[] = [0, 0, 2, 3, 2, 3, 2, 0, -2];
   private gearTimer: number = -1;
   private lastLocomotion: string = 'SEATED';
   private lastOpMode: string = 'FLIGHT';
@@ -55,6 +61,12 @@ struct Index {
     this.flashTimer = setInterval(() => {
       this.flashPhase = !this.flashPhase;
     }, 520);
+    // Subtle OLED burn-in protection: orbit root layout ±3vp every 45s (seamless inside 8vp #03060A margin)
+    this.shiftTimer = setInterval(() => {
+      this.shiftStep = (this.shiftStep + 1) % this.shiftPatternX.length;
+      this.shiftX = this.shiftPatternX[this.shiftStep];
+      this.shiftY = this.shiftPatternY[this.shiftStep];
+    }, 45000);
 
     this.client = new TelemetryClient({
       onStatusChange: (status: string, detail: string) => {
@@ -122,6 +134,10 @@ struct Index {
     if (this.flashTimer !== -1) {
       clearInterval(this.flashTimer);
       this.flashTimer = -1;
+    }
+    if (this.shiftTimer !== -1) {
+      clearInterval(this.shiftTimer);
+      this.shiftTimer = -1;
     }
     if (this.gearTimer !== -1) {
       clearTimeout(this.gearTimer);
@@ -2823,6 +2839,7 @@ struct Index {
         right: 8
       })
       .backgroundColor('#03060A')
+      .translate({ x: this.shiftX, y: this.shiftY })
       .onAreaChange((_oldVal: Area, newVal: Area) => {
         const w: number = Number(newVal.width);
         const h: number = Number(newVal.height);
