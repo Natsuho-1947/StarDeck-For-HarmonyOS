@@ -1,3 +1,5 @@
+import { triggerHapticTick } from '../utils/Haptics';
+
 @Component
 export struct CompassTapeGauge {
   @Prop @Watch('redraw') headingDeg: number = 0;
@@ -199,6 +201,8 @@ export struct SpeedArcGauge {
   @Prop @Watch('redraw') scmMps: number = 230;
   @Prop @Watch('redraw') isNav: boolean = false;
   @Prop @Watch('redraw') isQt: boolean = false;
+  @Prop @Watch('redraw') bigNumberOnly: boolean = false;
+  onToggleMode: () => void = () => {};
 
   private settings: RenderingContextSettings = new RenderingContextSettings(true);
   private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
@@ -219,6 +223,21 @@ export struct SpeedArcGauge {
 
     const cx: number = w / 2;
     const cy: number = h / 2;
+    const label: string = this.isQt ? '0.2c' : `${Math.round(this.speedMps)}`;
+
+    // Minimal giant-number mode (tap anywhere on the gauge to toggle)
+    if (this.bigNumberOnly) {
+      const widthFit: number = (w * 0.90) / Math.max(1.6, label.length * 0.62);
+      const heightFit: number = h * 0.62;
+      const bigPx: number = Math.max(24, Math.min(Math.round(heightFit), Math.round(widthFit)));
+      this.ctx.textAlign = 'center';
+      this.ctx.textBaseline = 'middle';
+      this.ctx.fillStyle = this.isQt ? '#2DC4E4' : (this.isNav ? '#6CE3AA' : '#E0F7FC');
+      this.ctx.font = `bold ${bigPx}px monospace`;
+      this.ctx.fillText(label, cx, cy);
+      return;
+    }
+
     const d: number = Math.min(w, h);
     const r: number = d * 0.36;
     const startRad: number = (135 * Math.PI) / 180;
@@ -267,7 +286,6 @@ export struct SpeedArcGauge {
     this.ctx.stroke();
 
     // Center readout in exact same coordinate space
-    const label: string = this.isQt ? '0.2c' : `${Math.round(this.speedMps)}`;
     this.ctx.textAlign = 'center';
     this.ctx.textBaseline = 'middle';
     this.ctx.fillStyle = '#E0F7FC';
@@ -297,6 +315,10 @@ export struct SpeedArcGauge {
         this.cw = Number(newVal.width);
         this.ch = Number(newVal.height);
         this.redraw();
+      })
+      .onClick(() => {
+        triggerHapticTick(12);
+        this.onToggleMode();
       })
   }
 }

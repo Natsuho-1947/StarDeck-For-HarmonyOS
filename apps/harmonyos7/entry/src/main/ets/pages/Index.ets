@@ -36,6 +36,7 @@ struct Index {
   @State showPrivacyModal: boolean = false;
   @State privacyIsFirstLaunch: boolean = false;
   @State privacyAccepted: boolean = false;
+  @State speedBigOnly: boolean = false;
   @StorageProp('safeTopVp') safeTopVp: number = 0;
   @StorageProp('safeBottomVp') safeBottomVp: number = 0;
   @StorageProp('titleBtnRightVp') titleBtnRightVp: number = 0;
@@ -983,7 +984,11 @@ struct Index {
               speedMps: this.frame.vehicle.flight.speedMps,
               scmMps: this.frame.vehicle.flight.scmMps,
               isNav: this.frame.vehicle.masterMode === 'NAV',
-              isQt: this.frame.vehicle.quantum.state === 'TRAVELING'
+              isQt: this.frame.vehicle.quantum.state === 'TRAVELING',
+              bigNumberOnly: this.speedBigOnly,
+              onToggleMode: () => {
+                this.speedBigOnly = !this.speedBigOnly;
+              }
             })
           }
           .layoutWeight(1.22)
@@ -1249,11 +1254,13 @@ struct Index {
           Text(this.frame.actor.locationPath.length > 0 ? this.frame.actor.locationPath : '区域未知')
             .fontSize(13.5)
             .fontWeight(FontWeight.Bold)
+            .lineHeight(18)
             .fontColor(this.frame.actor.locationPath.length > 0 ? '#E6FAFF' : '#7D9FB0')
             .layoutWeight(1)
-            .maxLines(1)
+            .maxLines(3)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
+        .alignItems(VerticalAlign.Center)
         .width('100%')
         .padding({ left: 8, right: 8, top: 5, bottom: 5 })
         .backgroundColor('#03080D')
@@ -1893,7 +1900,14 @@ struct Index {
         Column({ space: 6 }) {
           Column({ space: 3 }) {
             Text('LOCATION HIERARCHY').fontSize(10).fontColor('#5B8FA6')
-            Text(this.frame.actor.locationPath).fontSize(15).fontWeight(FontWeight.Bold).fontColor('#D8F5FC').maxLines(1)
+            Text(this.frame.actor.locationPath.length > 0 ? this.frame.actor.locationPath : '区域未知')
+              .fontSize(15)
+              .fontWeight(FontWeight.Bold)
+              .lineHeight(20)
+              .fontColor('#D8F5FC')
+              .width('100%')
+              .maxLines(3)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
             Text(`管辖：${this.frame.actor.jurisdiction}`).fontSize(11).fontColor('#7CAFC4').maxLines(1)
           }.width('100%').padding(12).alignItems(HorizontalAlign.Start).backgroundColor('#03080D').border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
           Row({ space: 6 }) {
@@ -2306,7 +2320,13 @@ struct Index {
             Column({ space: 2 }) {
               Text('CURRENT LOCATION / 当前位置').fontSize(13).fontColor('#B87B3B')
               Text(this.frame.actor.locationPath.length > 0 ? this.frame.actor.locationPath : '区域未知')
-                .fontSize(14).fontWeight(FontWeight.Bold).fontColor('#FFE5C4').maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+                .fontSize(14)
+                .fontWeight(FontWeight.Bold)
+                .lineHeight(19)
+                .fontColor('#FFE5C4')
+                .width('100%')
+                .maxLines(3)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
               Text(`${this.frame.vehicle.name} · HULL ${Math.round(this.frame.vehicle.healthPct)}%`)
                 .fontSize(10.5).fontColor('#C99A6B').maxLines(1)
             }
