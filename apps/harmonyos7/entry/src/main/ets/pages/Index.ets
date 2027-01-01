@@ -2964,7 +2964,7 @@ struct Index {
       if (this.showPrivacyModal) {
         PrivacyModalView({
           firstLaunch: this.privacyIsFirstLaunch,
-          appVersion: '0.3.0',
+          appVersion: '0.3.1',
           onAccept: () => {
             this.acceptPrivacyPolicy();
           },

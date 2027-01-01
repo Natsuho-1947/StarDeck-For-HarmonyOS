@@ -3,7 +3,7 @@ import { common, Want } from '@kit.AbilityKit';
 @Component
 export struct PrivacyModalView {
   @Prop firstLaunch: boolean = true;
-  @Prop appVersion: string = '0.3.0';
+  @Prop appVersion: string = '0.3.1';
   @State linkHint: string = '点击使用系统浏览器打开（也可长按复制）';
   onAccept: () => void = () => {};
   onDecline: () => void = () => {};
