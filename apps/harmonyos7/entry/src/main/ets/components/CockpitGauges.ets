@@ -49,8 +49,9 @@ export struct CompassTapeGauge {
 
     const hdg: number = this.normDeg(this.headingDeg);
     const cx: number = w / 2;
+    const isCompact: boolean = h < 54;
     const rulerTop: number = 1;
-    const rulerBottom: number = Math.round(h * 0.54);
+    const rulerBottom: number = Math.round(h * (isCompact ? 0.50 : 0.54));
     const spanDeg: number = 84; // ±42° visible window for crisp, large arm's-length labels
     const pxPerDeg: number = w / spanDeg;
 
@@ -89,7 +90,9 @@ export struct CompassTapeGauge {
       const isMajor30: boolean = deg % 30 === 0 && !isCardinal;
       const isTen: boolean = deg % 10 === 0;
 
-      const tickH: number = isCardinal ? 9 : (isMajor30 || isIntercardinal ? 7 : (isTen ? 5 : 3));
+      const tickH: number = isCompact
+        ? (isCardinal ? 6 : (isMajor30 || isIntercardinal ? 5 : (isTen ? 3.5 : 2)))
+        : (isCardinal ? 9 : (isMajor30 || isIntercardinal ? 7 : (isTen ? 5 : 3)));
       this.ctx.globalAlpha = fade;
       this.ctx.strokeStyle = isCardinal ? '#7CE5F7' : (isMajor30 || isIntercardinal ? '#2DC4E4' : '#4C7B91');
       this.ctx.lineWidth = isCardinal ? 2.0 : 1.1;
@@ -100,8 +103,9 @@ export struct CompassTapeGauge {
 
       if (isCardinal || isMajor30 || isIntercardinal) {
         this.ctx.fillStyle = isCardinal ? '#E6FAFF' : (isIntercardinal ? '#9BE0F0' : '#85BFD4');
-        this.ctx.font = `bold ${isCardinal ? 16 : 13}vp monospace`;
-        this.ctx.fillText(this.formatTickLabel(deg), x, rulerTop + 2);
+        const lblSize: number = isCompact ? (isCardinal ? 12 : 10.5) : (isCardinal ? 16 : 13);
+        this.ctx.font = `bold ${lblSize}vp monospace`;
+        this.ctx.fillText(this.formatTickLabel(deg), x, rulerTop + (isCompact ? 1.5 : 2));
       }
     }
 
@@ -117,28 +121,29 @@ export struct CompassTapeGauge {
 
     // Upward pointer caret (▲) directly beneath center mark
     const arrowTipY: number = rulerBottom + 1;
-    const arrowBaseY: number = arrowTipY + 5;
+    const arrowBaseY: number = arrowTipY + (isCompact ? 4 : 5);
     this.ctx.fillStyle = '#2DC4E4';
     this.ctx.beginPath();
     this.ctx.moveTo(cx, arrowTipY);
-    this.ctx.lineTo(cx - 6, arrowBaseY);
-    this.ctx.lineTo(cx + 6, arrowBaseY);
+    this.ctx.lineTo(cx - (isCompact ? 5 : 6), arrowBaseY);
+    this.ctx.lineTo(cx + (isCompact ? 5 : 6), arrowBaseY);
     this.ctx.closePath();
     this.ctx.fill();
 
-    // Live boxed heading readout directly below arrow (kept at crisp 16vp bold)
-    const boxW: number = 78;
-    const boxH: number = Math.max(20, h - arrowBaseY - 2);
-    const boxX: number = cx - boxW / 2;
+    // Live boxed heading readout directly below arrow (always fits strictly inside canvas height)
+    const boxW: number = isCompact ? 68 : 78;
     const boxY: number = arrowBaseY + 1;
+    const boxH: number = Math.max(12, h - boxY - 1);
+    const boxX: number = cx - boxW / 2;
     this.ctx.fillStyle = '#071B27';
     this.ctx.fillRect(boxX, boxY, boxW, boxH);
     this.ctx.strokeStyle = '#2DC4E4';
-    this.ctx.lineWidth = 1.4;
+    this.ctx.lineWidth = isCompact ? 1.2 : 1.4;
     this.ctx.strokeRect(boxX, boxY, boxW, boxH);
 
     this.ctx.fillStyle = '#E6FAFF';
-    this.ctx.font = 'bold 16vp monospace';
+    const boxFontVp: number = isCompact ? Math.min(13.5, Math.max(10, boxH - 3)) : 16;
+    this.ctx.font = `bold ${boxFontVp}vp monospace`;
     this.ctx.textAlign = 'center';
     this.ctx.textBaseline = 'middle';
     this.ctx.fillText(this.formatHeading(hdg), cx, boxY + boxH / 2 + 0.5);
