@@ -37,6 +37,7 @@ struct Index {
   @State privacyIsFirstLaunch: boolean = false;
   @State privacyAccepted: boolean = false;
   @State speedBigOnly: boolean = false;
+  @State isSmallWindow: boolean = false;
   @State private shiftX: number = 0;
   @State private shiftY: number = 0;
   @StorageProp('safeTopVp') safeTopVp: number = 0;
@@ -45,6 +46,7 @@ struct Index {
   @StorageProp('titleBtnBottomVp') titleBtnBottomVp: number = 0;
 
   private client: TelemetryClient | null = null;
+  private speedModeManuallySet: boolean = false;
   private flashTimer: number = -1;
   private shiftTimer: number = -1;
   private shiftStep: number = 0;
@@ -1003,6 +1005,7 @@ struct Index {
               isQt: this.frame.vehicle.quantum.state === 'TRAVELING',
               bigNumberOnly: this.speedBigOnly,
               onToggleMode: () => {
+                this.speedModeManuallySet = true;
                 this.speedBigOnly = !this.speedBigOnly;
               }
             })
@@ -1425,60 +1428,75 @@ struct Index {
 
         // Auxiliary defense / weapon / countermeasure / objective column (matched to FlightCard font sizes)
         Column({ space: 5 }) {
-          Row() {
+          Row({ space: 4 }) {
             Text(`SHLD ${Math.round(this.frame.vehicle.shields.levelPct)}%`)
-              .fontSize(19).fontWeight(FontWeight.Bold).fontColor('#D8F5FC').maxLines(1)
-            Blank()
+              .layoutWeight(1).minFontSize(10).maxFontSize(19).maxLines(1)
+              .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
+              .fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
             Text(this.frame.weapons.gimbalsLocked ? 'GIMB' : 'FREE')
-              .fontSize(10.5).fontWeight(FontWeight.Bold).fontColor('#F0AD4E')
+              .fontSize(10.5).fontWeight(FontWeight.Bold).fontColor('#F0AD4E').maxLines(1)
               .padding({ left: 5, right: 5, top: 2, bottom: 2 }).backgroundColor('#241705').border({ width: 1, color: '#8A5B14' })
           }
           .layoutWeight(1).width('100%').padding({ left: 7, right: 7 })
           .backgroundColor('#03080D').border({ width: { left: 2.5, top: 1, right: 1, bottom: 1 }, color: '#1B4358' })
           .alignItems(VerticalAlign.Center)
 
-          Row() {
-            Text(this.frame.weapons.presetName).fontSize(12.5).fontWeight(FontWeight.Bold).fontColor('#89C2D4').maxLines(1)
-            Blank()
-            Text(`${this.frame.weapons.readyCount}/${this.frame.weapons.totalCount} RDY`).fontSize(12.5).fontWeight(FontWeight.Bold).fontColor('#5CD9A2').maxLines(1)
+          Row({ space: 4 }) {
+            Text(this.frame.weapons.presetName)
+              .layoutWeight(1).minFontSize(10).maxFontSize(12.5).maxLines(1)
+              .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .fontWeight(FontWeight.Bold).fontColor('#89C2D4')
+            Text(`${this.frame.weapons.readyCount}/${this.frame.weapons.totalCount} RDY`)
+              .fontSize(12.5).fontWeight(FontWeight.Bold).fontColor('#5CD9A2').maxLines(1)
           }
           .layoutWeight(1).width('100%').padding({ left: 7, right: 7 })
           .backgroundColor('#03080D').border({ width: 1, color: '#143044' })
           .alignItems(VerticalAlign.Center)
 
           Row({ space: 5 }) {
-            Row() {
-              Text('DCY').fontSize(11).fontWeight(FontWeight.Medium).fontColor('#A87A2A')
-              Blank()
-              Text(`${this.frame.weapons.decoyCount}`).fontSize(20).fontWeight(FontWeight.Bold).fontColor('#D8F5FC').maxLines(1)
+            Row({ space: 2 }) {
+              Text('DCY').fontSize(11).fontWeight(FontWeight.Medium).fontColor('#A87A2A').maxLines(1)
+              Text(`${this.frame.weapons.decoyCount}`)
+                .layoutWeight(1).minFontSize(10).maxFontSize(20).maxLines(1)
+                .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
+                .textAlign(TextAlign.End)
+                .fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
             }
             .layoutWeight(1).height('100%').padding({ left: 6, right: 6 }).alignItems(VerticalAlign.Center)
             .backgroundColor('#03080D').border({ width: 1, color: '#143044' })
 
-            Row() {
-              Text('NSE').fontSize(11).fontWeight(FontWeight.Medium).fontColor('#5B8FA6')
-              Blank()
-              Text(`${this.frame.weapons.noiseCount}`).fontSize(20).fontWeight(FontWeight.Bold).fontColor('#D8F5FC').maxLines(1)
+            Row({ space: 2 }) {
+              Text('NSE').fontSize(11).fontWeight(FontWeight.Medium).fontColor('#5B8FA6').maxLines(1)
+              Text(`${this.frame.weapons.noiseCount}`)
+                .layoutWeight(1).minFontSize(10).maxFontSize(20).maxLines(1)
+                .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
+                .textAlign(TextAlign.End)
+                .fontWeight(FontWeight.Bold).fontColor('#D8F5FC')
             }
             .layoutWeight(1).height('100%').padding({ left: 6, right: 6 }).alignItems(VerticalAlign.Center)
             .backgroundColor('#03080D').border({ width: 1, color: '#143044' })
           }.layoutWeight(1).width('100%')
 
           Row({ space: 5 }) {
-            Row() {
-              Text('PORT').fontSize(10.5).fontWeight(FontWeight.Medium).fontColor('#5B8FA6')
-              Blank()
+            Row({ space: 2 }) {
+              Text('PORT').fontSize(10.5).fontWeight(FontWeight.Medium).fontColor('#5B8FA6').maxLines(1)
               Text(`${this.frame.vehicle.shields.facesPct.length >= 4 ? Math.round(this.frame.vehicle.shields.facesPct[2]) : Math.round(this.frame.vehicle.shields.levelPct)}%`)
-                .fontSize(16.5).fontWeight(FontWeight.Bold).fontColor('#BEEBF5').maxLines(1)
+                .layoutWeight(1).minFontSize(10).maxFontSize(16.5).maxLines(1)
+                .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
+                .textAlign(TextAlign.End)
+                .fontWeight(FontWeight.Bold).fontColor('#BEEBF5')
             }
             .layoutWeight(1).height('100%').padding({ left: 5, right: 5 }).alignItems(VerticalAlign.Center)
             .backgroundColor('#03080D').border({ width: 1, color: '#143044' })
 
-            Row() {
-              Text('STBD').fontSize(10.5).fontWeight(FontWeight.Medium).fontColor('#5B8FA6')
-              Blank()
+            Row({ space: 2 }) {
+              Text('STBD').fontSize(10.5).fontWeight(FontWeight.Medium).fontColor('#5B8FA6').maxLines(1)
               Text(`${this.frame.vehicle.shields.facesPct.length >= 4 ? Math.round(this.frame.vehicle.shields.facesPct[3]) : Math.round(this.frame.vehicle.shields.levelPct)}%`)
-                .fontSize(16.5).fontWeight(FontWeight.Bold).fontColor('#BEEBF5').maxLines(1)
+                .layoutWeight(1).minFontSize(10).maxFontSize(16.5).maxLines(1)
+                .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
+                .textAlign(TextAlign.End)
+                .fontWeight(FontWeight.Bold).fontColor('#BEEBF5')
             }
             .layoutWeight(1).height('100%').padding({ left: 5, right: 5 }).alignItems(VerticalAlign.Center)
             .backgroundColor('#03080D').border({ width: 1, color: '#143044' })
@@ -2772,7 +2790,7 @@ struct Index {
         Row() {
           OperatorModeDial({
             currentMode: this.frame.actor.operatorMode,
-            compact: !this.isLandscape,
+            compact: !this.isLandscape || this.isSmallWindow,
             onSelectMode: (actionId: string) => {
               this.handleAction(actionId);
             }
@@ -2876,6 +2894,11 @@ struct Index {
         const w: number = Number(newVal.width);
         const h: number = Number(newVal.height);
         this.isLandscape = w >= h;
+        const smallNow: boolean = w < 1040 || h < 640;
+        this.isSmallWindow = smallNow;
+        if (!this.speedModeManuallySet) {
+          this.speedBigOnly = smallNow;
+        }
       })
 
       if (this.showPrivacyModal) {

@@ -122,17 +122,25 @@ export struct CockpitButton {
           }
 
           Text(this.title)
-            .fontSize(Math.max(10, this.titleSize))
+            .width('100%')
+            .minFontSize(10)
+            .maxFontSize(Math.max(10, this.titleSize))
+            .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
             .fontWeight(FontWeight.Bold)
             .letterSpacing(this.isPrimary ? 2.2 : 0.7)
             .fontColor(this.pressed ? '#FFFFFF' : ((this.resolvedLedMode() !== 'off' || this.isPrimary) ? '#E6FAFF' : '#B5CAD6'))
             .textAlign(TextAlign.Center)
             .maxLines(2)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
 
           if (this.subtitle.length > 0) {
             Text(this.subtitle)
-              .fontSize(Math.max(10, this.subSize))
+              .width('100%')
+              .minFontSize(10)
+              .maxFontSize(Math.max(10, this.subSize))
+              .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
               .fontWeight(FontWeight.Medium)
+              .textAlign(TextAlign.Center)
               .fontColor(
                 this.pressed
                   ? '#C4F2FC'
@@ -145,6 +153,7 @@ export struct CockpitButton {
                         : '#6E8D9E'))
               )
               .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
           }
         }
         .width('100%')

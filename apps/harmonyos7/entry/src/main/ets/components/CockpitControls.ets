@@ -294,12 +294,16 @@ export struct OperatorModeDial {
             .height('60%')
             .backgroundColor(this.currentMode === item.opKey ? item.accent : '#1A2B36')
           Text(item.code)
-            .fontSize(this.compact ? 10 : 11)
+            .minFontSize(10)
+            .maxFontSize(this.compact ? 10 : 11)
+            .maxLines(1)
             .fontWeight(FontWeight.Bold)
             .fontColor(this.currentMode === item.opKey ? '#FFFFFF' : '#7D9FB0')
           if (!this.compact) {
             Text(item.label)
               .fontSize(10)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
               .fontColor(this.currentMode === item.opKey ? item.accent : '#567585')
           }
         }
