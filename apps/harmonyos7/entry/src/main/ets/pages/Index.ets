@@ -1,5 +1,5 @@
 import { preferences } from '@kit.ArkData';
-import { common } from '@kit.AbilityKit';
+import { common, Want } from '@kit.AbilityKit';
 import {
   ActionResultMessage,
   createDefaultFrame,
@@ -147,6 +147,27 @@ struct Index {
     }
     if (this.client) {
       this.client.disconnect();
+    }
+  }
+
+  private readonly bridgeReleaseUrl: string =
+    'https://github.com/Natsuho-1947/StarDeck-For-HarmonyOS/releases/latest';
+
+  private openBridgeDownload(): void {
+    try {
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      const want: Want = {
+        action: 'ohos.want.action.viewData',
+        entities: ['entity.system.browsable'],
+        uri: this.bridgeReleaseUrl
+      };
+      ctx.startAbility(want).then(() => {
+        this.lastFeedback = '已在浏览器打开 PC 桥接端下载页';
+      }).catch(() => {
+        this.lastFeedback = '请长按复制 PC 桥接端下载链接访问';
+      });
+    } catch (_err) {
+      this.lastFeedback = '请长按复制 PC 桥接端下载链接访问';
     }
   }
 
@@ -914,8 +935,41 @@ struct Index {
               .fontColor(this.connStatus === 'ERROR' ? '#FFA8AD' : '#7FA7B8')
               .layoutWeight(1)
               .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
           }
           .width('100%')
+
+          Row({ space: 6 }) {
+            Text('PC 桥接端:')
+              .fontSize(10)
+              .fontWeight(FontWeight.Bold)
+              .fontColor('#6CA4BA')
+            Text(this.bridgeReleaseUrl)
+              .fontSize(10)
+              .fontColor('#33C784')
+              .decoration({ type: TextDecorationType.Underline, color: '#33C784' })
+              .copyOption(CopyOptions.LocalDevice)
+              .layoutWeight(1)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .onClick(() => {
+                triggerHapticTick(12);
+                this.openBridgeDownload();
+              })
+            Button('下载页')
+              .height(22)
+              .fontSize(10)
+              .fontColor('#6CE3AA')
+              .backgroundColor('#0B2119')
+              .borderRadius(0)
+              .border({ width: 1, color: '#33C784' })
+              .onClick(() => {
+                triggerHapticTick(12);
+                this.openBridgeDownload();
+              })
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
         }
         .width('100%')
       }

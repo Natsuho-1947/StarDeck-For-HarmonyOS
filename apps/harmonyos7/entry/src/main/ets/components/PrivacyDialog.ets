@@ -11,22 +11,24 @@ export struct PrivacyModalView {
 
   private readonly privacyUrl: string =
     'https://docs.qq.com/doc/DRGdkb2pjV3NVUHBB';
+  private readonly bridgeReleaseUrl: string =
+    'https://github.com/Natsuho-1947/StarDeck-For-HarmonyOS/releases/latest';
 
-  private openPrivacyUrl(): void {
+  private openExternalUrl(uri: string, okMsg: string, failMsg: string): void {
     try {
       const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
       const want: Want = {
         action: 'ohos.want.action.viewData',
         entities: ['entity.system.browsable'],
-        uri: this.privacyUrl
+        uri: uri
       };
       ctx.startAbility(want).then(() => {
-        this.linkHint = '已在系统浏览器中打开在线隐私政策';
+        this.linkHint = okMsg;
       }).catch(() => {
-        this.linkHint = '未能拉起系统浏览器，请长按上方链接复制访问';
+        this.linkHint = failMsg;
       });
     } catch (_err) {
-      this.linkHint = '未能拉起系统浏览器，请长按上方链接复制访问';
+      this.linkHint = failMsg;
     }
   }
 
@@ -149,11 +151,34 @@ export struct PrivacyModalView {
                 .decoration({ type: TextDecorationType.Underline, color: '#2DC4E4' })
                 .copyOption(CopyOptions.LocalDevice)
                 .onClick(() => {
-                  this.openPrivacyUrl();
+                  this.openExternalUrl(
+                    this.privacyUrl,
+                    '已在系统浏览器中打开在线隐私政策',
+                    '未能拉起系统浏览器，请长按上方链接复制访问'
+                  );
                 })
+              if (!this.firstLaunch) {
+                Text('PC 桥接端下载（Windows 免安装版 · GitHub Releases）：')
+                  .fontSize(11)
+                  .fontColor('#7CA4B8')
+                  .margin({ top: 8 })
+                Text(this.bridgeReleaseUrl)
+                  .fontSize(10.5)
+                  .fontColor('#33C784')
+                  .decoration({ type: TextDecorationType.Underline, color: '#33C784' })
+                  .copyOption(CopyOptions.LocalDevice)
+                  .onClick(() => {
+                    this.openExternalUrl(
+                      this.bridgeReleaseUrl,
+                      '已在系统浏览器中打开 PC 桥接端下载页',
+                      '未能拉起系统浏览器，请长按上方链接复制访问'
+                    );
+                  })
+              }
               Text(this.linkHint)
                 .fontSize(10)
                 .fontColor('#6C95A8')
+                .margin({ top: 4 })
             }
             .width('100%')
             .padding({ top: 2, bottom: 2 })
