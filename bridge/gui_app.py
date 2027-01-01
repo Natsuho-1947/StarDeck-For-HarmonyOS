@@ -734,7 +734,7 @@ class DesktopApi:
             "bridgeVersion": BRIDGE_VERSION,
             "protocolVersion": PROTOCOL_VERSION,
             "repoUrl": REPO_URL,
-            "shareText": f"StarDeck For HarmonyOS v{BRIDGE_VERSION} — 面向 HarmonyOS 设备的星际公民实时遥测副屏与控制台：{REPO_URL}",
+            "shareText": f"CitizenMFD (StarDeck Bridge v{BRIDGE_VERSION}) — 基于官方本地遥测接口的实时副屏与控制台（HarmonyOS 客户端请在华为应用市场搜索 CitizenMFD）：{REPO_URL}",
             "config": cfg,
             "hasSavedPassphrase": self._cred_persisted,
             "passphrase": self._passphrase,

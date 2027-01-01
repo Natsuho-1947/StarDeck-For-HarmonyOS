@@ -442,7 +442,7 @@
           </svg>
         </div>
         <span class="brand-title">StarDeck</span>
-        <span class="brand-ver" id="hdrVer">v0.3.0</span>
+        <span class="brand-ver" id="hdrVer">v0.3.1</span>
       </button>
 
     </div>
@@ -567,8 +567,12 @@
         </svg>
       </div>
       <h2>StarDeck For HarmonyOS</h2>
-      <div class="ver" id="modalVer">Bridge v0.3.0 · Protocol v0.2</div>
+      <div class="ver" id="modalVer">Bridge v0.3.1 · Protocol v0.2</div>
       <p class="desc">面向 HarmonyOS 设备的星际公民官方 Telemetry API 实时遥测副屏与控制台。非官方开源社区项目，仅使用官方本地接口。</p>
+      <div style="margin:0 0 12px;padding:8px 10px;border-radius:10px;background:rgba(226,179,75,0.08);border:1px solid rgba(226,179,75,0.28);font-size:11.5px;line-height:1.55;color:#e6dcc2">
+        <b style="color:var(--gold)">HarmonyOS 设备端获取</b><br/>
+        请在华为应用市场（AppGallery）直接搜索 <b style="color:#fff">CitizenMFD</b> 下载安装。
+      </div>
       <div class="repo-box selectable" id="modalRepo">https://github.com/Natsuho-1947/StarDeck-For-HarmonyOS</div>
       <div class="modal-actions">
         <button class="btn-primary" style="height:36px;font-size:12px" onclick="openRepo()">打开 GitHub 仓库</button>
@@ -587,15 +591,15 @@ let mode = "grpc";
 let logsOpen = false;
 let initialized = false;
 let state = {
-  bridgeVersion: "0.3.0",
+  bridgeVersion: "0.3.1",
   protocolVersion: "0.2",
   repoUrl: DEFAULT_REPO,
-  shareText: `StarDeck For HarmonyOS v0.3.0 — 面向 HarmonyOS 设备的星际公民实时遥测副屏与控制台：${DEFAULT_REPO}`,
+  shareText: `CitizenMFD (StarDeck Bridge v0.3.1) — 基于官方本地遥测接口的实时副屏与控制台（HarmonyOS 客户端请在华为应用市场搜索 CitizenMFD）：${DEFAULT_REPO}`,
   keyringAvailable: true,
   config: { mode: "grpc", bridgePort: 29430, scHost: "127.0.0.1", scPort: 2942, hz: 10, useTls: false, autoStart: false, rememberPassphrase: true },
   status: { running: false, mode: "grpc", bridgePort: 29430, scPort: 2942, lanIp: "192.168.1.28", wsUrl: "ws://192.168.1.28:29430/ws", clients: 0, gameConnected: false, scPortListening: false, lastError: "" },
   logs: [
-    "[09:20:01] INFO StarDeck Bridge v0.3.0 ready",
+    "[09:20:01] INFO StarDeck Bridge v0.3.1 ready",
     "[09:20:02] INFO Waiting for Star Citizen Telemetry API at 127.0.0.1:2942..."
   ]
 };

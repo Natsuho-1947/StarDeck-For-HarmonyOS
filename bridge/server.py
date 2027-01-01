@@ -22,7 +22,7 @@ from grpc_adapter import GrpcConfig, StarCitizenGrpcSource
 from mock_source import MockTelemetrySource
 
 PROTOCOL_VERSION = "0.2"
-BRIDGE_VERSION = "0.3.0"
+BRIDGE_VERSION = "0.3.1"
 REPO_URL = "https://github.com/Natsuho-1947/StarDeck-For-HarmonyOS"
 
 logger = logging.getLogger("stardeck-bridge")
