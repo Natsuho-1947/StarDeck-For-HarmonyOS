@@ -700,6 +700,61 @@ struct Index {
   }
 
   @Builder
+  FlightMetricCell(label: string, shortLabel: string, valueText: string, valueColor: string, maxValSize: number) {
+    Column() {
+      if (this.isSmallWindow) {
+        Row({ space: 2 }) {
+          Text(shortLabel)
+            .fontSize(10)
+            .fontWeight(FontWeight.Medium)
+            .fontColor('#6CA4BA')
+            .maxLines(1)
+          Text(valueText)
+            .layoutWeight(1)
+            .height('100%')
+            .minFontSize(10)
+            .maxFontSize(Math.min(16, maxValSize))
+            .maxLines(1)
+            .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(valueColor)
+            .textAlign(TextAlign.End)
+        }
+        .width('100%')
+        .height('100%')
+        .padding({ left: 4, right: 4, top: 1, bottom: 1 })
+        .alignItems(VerticalAlign.Center)
+      } else {
+        Column({ space: 2 }) {
+          Text(label)
+            .width('100%').minFontSize(10).maxFontSize(11.5).maxLines(1)
+            .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
+            .fontWeight(FontWeight.Medium).fontColor('#6CA4BA').textAlign(TextAlign.Center)
+          Text(valueText)
+            .layoutWeight(1)
+            .width('100%')
+            .minFontSize(10)
+            .maxFontSize(maxValSize)
+            .maxLines(1)
+            .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(valueColor)
+            .textAlign(TextAlign.Center)
+        }
+        .width('100%')
+        .height('100%')
+        .justifyContent(FlexAlign.Center)
+        .alignItems(HorizontalAlign.Center)
+        .padding({ left: 3, right: 3, top: 2, bottom: 2 })
+      }
+    }
+    .layoutWeight(1)
+    .height('100%')
+    .backgroundColor('#03080D')
+    .border({ width: { top: 2, left: 1, right: 1, bottom: 1 }, color: '#1F4D66' })
+  }
+
+  @Builder
   PanelHeader(title: string, rightText: string, rightColor: string = '#A6E0ED') {
     Row() {
       Row({ space: 6 }) {
@@ -1041,16 +1096,16 @@ struct Index {
       .padding({ left: 12, right: 12, top: 6, bottom: 6 })
       .backgroundColor('#0A1A26')
       .border({ width: { bottom: 1 }, color: '#1A3F54' })
-      Column({ space: 8 }) {
-        // In-game style scrolling compass tape (flattened, exact 16vp bold fonts retained)
+      Column({ space: this.isSmallWindow ? 4 : 8 }) {
+        // In-game style scrolling compass tape (compact height in small windows, full 62vp normally)
         Column() {
           CompassTapeGauge({ headingDeg: this.frame.vehicle.flight.headingDeg })
         }
         .width('100%')
-        .height(62)
+        .height(this.isSmallWindow ? 44 : 62)
 
         // Hero Speed Arc fills its full available space in BOTH landscape and portrait
-        Row({ space: 8 }) {
+        Row({ space: this.isSmallWindow ? 5 : 8 }) {
           Column() {
             SpeedArcGauge({
               speedMps: this.frame.vehicle.flight.speedMps,
@@ -1064,111 +1119,62 @@ struct Index {
               }
             })
           }
-          .layoutWeight(1.22)
+          .layoutWeight(this.isSmallWindow ? 0.95 : 1.22)
           .height('100%')
           .padding(2)
           .justifyContent(FlexAlign.Center)
           .alignItems(HorizontalAlign.Center)
 
-          Column({ space: 5 }) {
-            Row({ space: 5 }) {
-              Column({ space: 2 }) {
-                Text('ALT 海高')
-                  .width('100%').minFontSize(10).maxFontSize(11.5).maxLines(1)
-                  .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
-                  .fontWeight(FontWeight.Medium).fontColor('#6CA4BA').textAlign(TextAlign.Center)
-                Text(this.formatAlt(this.frame.vehicle.flight.altitudeM, false))
-                  .width('100%')
-                  .minFontSize(10)
-                  .maxFontSize(this.isAltOutOfRange(this.frame.vehicle.flight.altitudeM, false) ? 15 : 22)
-                  .maxLines(1)
-                  .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
-                  .fontWeight(FontWeight.Bold)
-                  .fontColor(this.isAltOutOfRange(this.frame.vehicle.flight.altitudeM, false) ? '#8CA6B5' : '#E6FAFF')
-                  .textAlign(TextAlign.Center)
-              }
-              .layoutWeight(1).height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center).padding({ left: 3, right: 3, top: 2, bottom: 2 })
-              .backgroundColor('#03080D').border({ width: { top: 2, left: 1, right: 1, bottom: 1 }, color: '#1F4D66' })
-
-              Column({ space: 2 }) {
-                Text('RAD 雷高')
-                  .width('100%').minFontSize(10).maxFontSize(11.5).maxLines(1)
-                  .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
-                  .fontWeight(FontWeight.Medium).fontColor('#6CA4BA').textAlign(TextAlign.Center)
-                Text(this.formatAlt(this.frame.vehicle.flight.radarAltitudeM, true))
-                  .width('100%')
-                  .minFontSize(10)
-                  .maxFontSize(this.isAltOutOfRange(this.frame.vehicle.flight.radarAltitudeM, true) ? 15 : 22)
-                  .maxLines(1)
-                  .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
-                  .fontWeight(FontWeight.Bold)
-                  .fontColor(this.isAltOutOfRange(this.frame.vehicle.flight.radarAltitudeM, true) ? '#8CA6B5' : '#E6FAFF')
-                  .textAlign(TextAlign.Center)
-              }
-              .layoutWeight(1).height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center).padding({ left: 3, right: 3, top: 2, bottom: 2 })
-              .backgroundColor('#03080D').border({ width: { top: 2, left: 1, right: 1, bottom: 1 }, color: '#1F4D66' })
+          Column({ space: this.isSmallWindow ? 3 : 5 }) {
+            Row({ space: this.isSmallWindow ? 3 : 5 }) {
+              this.FlightMetricCell(
+                'ALT 海高', 'ALT',
+                this.formatAlt(this.frame.vehicle.flight.altitudeM, false),
+                this.isAltOutOfRange(this.frame.vehicle.flight.altitudeM, false) ? '#8CA6B5' : '#E6FAFF',
+                this.isAltOutOfRange(this.frame.vehicle.flight.altitudeM, false) ? 15 : 22
+              )
+              this.FlightMetricCell(
+                'RAD 雷高', 'RAD',
+                this.formatAlt(this.frame.vehicle.flight.radarAltitudeM, true),
+                this.isAltOutOfRange(this.frame.vehicle.flight.radarAltitudeM, true) ? '#8CA6B5' : '#E6FAFF',
+                this.isAltOutOfRange(this.frame.vehicle.flight.radarAltitudeM, true) ? 15 : 22
+              )
             }
             .layoutWeight(1).width('100%')
 
-            Row({ space: 5 }) {
-              Column({ space: 2 }) {
-                Text('VSI 升降')
-                  .width('100%').minFontSize(10).maxFontSize(11.5).maxLines(1)
-                  .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
-                  .fontWeight(FontWeight.Medium).fontColor('#6CA4BA').textAlign(TextAlign.Center)
-                Text(`${this.frame.vehicle.flight.vsiMps >= 0 ? '+' : ''}${this.frame.vehicle.flight.vsiMps.toFixed(1)}`)
-                  .width('100%').minFontSize(10).maxFontSize(22).maxLines(1)
-                  .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
-                  .fontWeight(FontWeight.Bold).fontColor('#5CD9A2').textAlign(TextAlign.Center)
-              }
-              .layoutWeight(1).height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center).padding({ left: 3, right: 3, top: 2, bottom: 2 })
-              .backgroundColor('#03080D').border({ width: { top: 2, left: 1, right: 1, bottom: 1 }, color: '#1F4D66' })
-
-              Column({ space: 2 }) {
-                Text('G / PEAK')
-                  .width('100%').minFontSize(10).maxFontSize(11.5).maxLines(1)
-                  .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
-                  .fontWeight(FontWeight.Medium).fontColor('#6CA4BA').textAlign(TextAlign.Center)
-                Text(`${this.frame.vehicle.flight.gCurrent.toFixed(1)}/${this.frame.vehicle.flight.gPeak.toFixed(1)}`)
-                  .width('100%').minFontSize(10).maxFontSize(21).maxLines(1)
-                  .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
-                  .fontWeight(FontWeight.Bold).fontColor('#F0AD4E').textAlign(TextAlign.Center)
-              }
-              .layoutWeight(1).height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center).padding({ left: 3, right: 3, top: 2, bottom: 2 })
-              .backgroundColor('#03080D').border({ width: { top: 2, left: 1, right: 1, bottom: 1 }, color: '#1F4D66' })
+            Row({ space: this.isSmallWindow ? 3 : 5 }) {
+              this.FlightMetricCell(
+                'VSI 升降', 'VSI',
+                `${this.frame.vehicle.flight.vsiMps >= 0 ? '+' : ''}${this.frame.vehicle.flight.vsiMps.toFixed(1)}`,
+                '#5CD9A2',
+                22
+              )
+              this.FlightMetricCell(
+                'G / PEAK', 'G',
+                `${this.frame.vehicle.flight.gCurrent.toFixed(1)}/${this.frame.vehicle.flight.gPeak.toFixed(1)}`,
+                '#F0AD4E',
+                21
+              )
             }
             .layoutWeight(1).width('100%')
 
-            Row({ space: 5 }) {
-              Column({ space: 2 }) {
-                Text('ATM 大气')
-                  .width('100%').minFontSize(10).maxFontSize(11.5).maxLines(1)
-                  .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
-                  .fontWeight(FontWeight.Medium).fontColor('#6CA4BA').textAlign(TextAlign.Center)
-                Text(`${this.frame.vehicle.flight.atmosphericDensity.toFixed(2)}`)
-                  .width('100%').minFontSize(10).maxFontSize(21).maxLines(1)
-                  .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
-                  .fontWeight(FontWeight.Bold).fontColor('#BEEBF5').textAlign(TextAlign.Center)
-              }
-              .layoutWeight(1).height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center).padding({ left: 3, right: 3, top: 2, bottom: 2 })
-              .backgroundColor('#03080D').border({ width: { top: 2, left: 1, right: 1, bottom: 1 }, color: '#1F4D66' })
-
-              Column({ space: 2 }) {
-                Text('ROLE 岗位')
-                  .width('100%').minFontSize(10).maxFontSize(11.5).maxLines(1)
-                  .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
-                  .fontWeight(FontWeight.Medium).fontColor('#6CA4BA').textAlign(TextAlign.Center)
-                Text(this.frame.actor.crewRole)
-                  .width('100%').minFontSize(10).maxFontSize(18).maxLines(1)
-                  .heightAdaptivePolicy(TextHeightAdaptivePolicy.MIN_FONT_SIZE_FIRST)
-                  .fontWeight(FontWeight.Bold).fontColor('#2DC4E4').textAlign(TextAlign.Center)
-              }
-              .layoutWeight(1).height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center).padding({ left: 4, right: 4, top: 2, bottom: 2 })
-              .backgroundColor('#03080D').border({ width: { top: 2, left: 1, right: 1, bottom: 1 }, color: '#1F4D66' })
+            Row({ space: this.isSmallWindow ? 3 : 5 }) {
+              this.FlightMetricCell(
+                'ATM 大气', 'ATM',
+                `${this.frame.vehicle.flight.atmosphericDensity.toFixed(2)}`,
+                '#BEEBF5',
+                21
+              )
+              this.FlightMetricCell(
+                'ROLE 岗位', 'ROLE',
+                this.frame.actor.crewRole,
+                '#2DC4E4',
+                18
+              )
             }
             .layoutWeight(1).width('100%')
           }
-          .layoutWeight(0.95)
+          .layoutWeight(this.isSmallWindow ? 1.15 : 0.95)
           .height('100%')
         }
         .layoutWeight(1)
@@ -1177,41 +1183,41 @@ struct Index {
 
         // Compact segmented HYD / QTF / BST bars
         Row({ space: 5 }) {
-          Column({ space: 3 }) {
+          Column({ space: this.isSmallWindow ? 2 : 3 }) {
             Row() {
-              Text('HYD').fontSize(10.5).fontWeight(FontWeight.Bold).fontColor('#6CA4BA')
+              Text('HYD').fontSize(this.isSmallWindow ? 10 : 10.5).fontWeight(FontWeight.Bold).fontColor('#6CA4BA')
               Blank()
-              Text(`${Math.round(this.frame.vehicle.flight.hydrogenPct)}%`).fontSize(13).fontWeight(FontWeight.Bold).fontColor('#BEEBF5')
+              Text(`${Math.round(this.frame.vehicle.flight.hydrogenPct)}%`).fontSize(this.isSmallWindow ? 11 : 13).fontWeight(FontWeight.Bold).fontColor('#BEEBF5')
             }.width('100%')
-            SegmentedHudBar({ percent: this.frame.vehicle.flight.hydrogenPct, segments: 10, barColor: '#2DC4E4', barHeight: 7 })
+            SegmentedHudBar({ percent: this.frame.vehicle.flight.hydrogenPct, segments: 10, barColor: '#2DC4E4', barHeight: this.isSmallWindow ? 5 : 7 })
           }
-          .layoutWeight(1).padding(6).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
+          .layoutWeight(1).padding(this.isSmallWindow ? 3 : 6).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
 
-          Column({ space: 3 }) {
+          Column({ space: this.isSmallWindow ? 2 : 3 }) {
             Row() {
-              Text('QTF').fontSize(10.5).fontWeight(FontWeight.Bold).fontColor('#6CA4BA')
+              Text('QTF').fontSize(this.isSmallWindow ? 10 : 10.5).fontWeight(FontWeight.Bold).fontColor('#6CA4BA')
               Blank()
-              Text(`${Math.round(this.frame.vehicle.flight.quantumPct)}%`).fontSize(13).fontWeight(FontWeight.Bold).fontColor('#BEEBF5')
+              Text(`${Math.round(this.frame.vehicle.flight.quantumPct)}%`).fontSize(this.isSmallWindow ? 11 : 13).fontWeight(FontWeight.Bold).fontColor('#BEEBF5')
             }.width('100%')
-            SegmentedHudBar({ percent: this.frame.vehicle.flight.quantumPct, segments: 10, barColor: '#38AEE8', barHeight: 7 })
+            SegmentedHudBar({ percent: this.frame.vehicle.flight.quantumPct, segments: 10, barColor: '#38AEE8', barHeight: this.isSmallWindow ? 5 : 7 })
           }
-          .layoutWeight(1).padding(6).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
+          .layoutWeight(1).padding(this.isSmallWindow ? 3 : 6).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
 
-          Column({ space: 3 }) {
+          Column({ space: this.isSmallWindow ? 2 : 3 }) {
             Row() {
-              Text('BST').fontSize(10.5).fontWeight(FontWeight.Bold).fontColor('#A87A2A')
+              Text('BST').fontSize(this.isSmallWindow ? 10 : 10.5).fontWeight(FontWeight.Bold).fontColor('#A87A2A')
               Blank()
-              Text(`${Math.round(this.frame.vehicle.flight.boostReservesPct)}%`).fontSize(13).fontWeight(FontWeight.Bold).fontColor('#F0AD4E')
+              Text(`${Math.round(this.frame.vehicle.flight.boostReservesPct)}%`).fontSize(this.isSmallWindow ? 11 : 13).fontWeight(FontWeight.Bold).fontColor('#F0AD4E')
             }.width('100%')
-            SegmentedHudBar({ percent: this.frame.vehicle.flight.boostReservesPct, segments: 10, barColor: '#E89A2C', barHeight: 7 })
+            SegmentedHudBar({ percent: this.frame.vehicle.flight.boostReservesPct, segments: 10, barColor: '#E89A2C', barHeight: this.isSmallWindow ? 5 : 7 })
           }
-          .layoutWeight(1).padding(6).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
+          .layoutWeight(1).padding(this.isSmallWindow ? 3 : 6).backgroundColor('#03080D').border({ width: 1, color: '#143044' })
         }
         .width('100%')
       }
       .layoutWeight(1)
       .width('100%')
-      .padding(10)
+      .padding(this.isSmallWindow ? 5 : 10)
     }
     .width('100%')
     .height('100%')
