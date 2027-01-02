@@ -517,10 +517,11 @@ def apply_windows_dwm_style(window: Any, title: str = APP_NAME) -> bool:
             except Exception as exc:
                 logging.getLogger("stardeck-gui").debug("Window icon apply skipped: %s", exc)
 
-        # Trigger frame refresh so shadow & corners appear immediately without resize
+        # Trigger frame & layered child repaint so no stale white DWM border lingers after restore/alt-tab
         SWP_NOMOVE = 0x0002
         SWP_NOSIZE = 0x0001
         SWP_NOZORDER = 0x0004
+        SWP_NOACTIVATE = 0x0010
         SWP_FRAMECHANGED = 0x0020
         user32.SetWindowPos(
             wintypes.HWND(hwnd),
@@ -529,8 +530,28 @@ def apply_windows_dwm_style(window: Any, title: str = APP_NAME) -> bool:
             0,
             0,
             0,
-            SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
         )
+        try:
+            RDW_INVALIDATE = 0x0001
+            RDW_ALLCHILDREN = 0x0080
+            RDW_UPDATENOW = 0x0100
+            RDW_FRAME = 0x0400
+            user32.RedrawWindow.argtypes = [
+                wintypes.HWND,
+                ctypes.c_void_p,
+                wintypes.HANDLE,
+                wintypes.UINT,
+            ]
+            user32.RedrawWindow.restype = wintypes.BOOL
+            user32.RedrawWindow(
+                wintypes.HWND(hwnd),
+                None,
+                None,
+                RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW | RDW_FRAME,
+            )
+        except Exception:
+            pass
         return True
     except Exception as exc:
         logging.getLogger("stardeck-gui").debug("DWM style skipped: %s", exc)
@@ -717,6 +738,7 @@ class DesktopApi:
         self._window: Any = None
         self._expanded = False
         self._quit_cb: Any = None
+        self._last_frame_refresh = 0.0
 
     def attach_window(self, window: Any, quit_cb: Any = None) -> None:
         self._window = window
@@ -810,6 +832,15 @@ class DesktopApi:
     def win_stop_drag(self) -> None:
         stop_windows_drag()
 
+    def win_refresh_frame(self) -> bool:
+        if self._window is None:
+            return False
+        now = time.monotonic()
+        if (now - self._last_frame_refresh) < 0.06:
+            return False
+        self._last_frame_refresh = now
+        return apply_windows_dwm_style(self._window, APP_NAME)
+
     def win_toggle_expand(self) -> bool:
         if self._window is not None:
             self._expanded = not self._expanded
@@ -896,8 +927,16 @@ def main() -> None:
     def on_shown() -> None:
         apply_windows_dwm_style(window, APP_NAME)
 
+    def on_restored() -> None:
+        apply_windows_dwm_style(window, APP_NAME)
+        threading.Timer(0.12, lambda: apply_windows_dwm_style(window, APP_NAME)).start()
+
     try:
         window.events.shown += on_shown
+    except Exception:
+        pass
+    try:
+        window.events.restored += on_restored
     except Exception:
         pass
 

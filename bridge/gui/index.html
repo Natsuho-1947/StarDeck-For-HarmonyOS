@@ -847,6 +847,19 @@ window.addEventListener("mouseup", () => {
     window.pywebview.api.win_stop_drag();
   }
 });
+function scheduleFrameRefresh() {
+  if (!hasNative() || !window.pywebview.api.win_refresh_frame) return;
+  window.pywebview.api.win_refresh_frame();
+  setTimeout(() => {
+    if (hasNative() && window.pywebview.api.win_refresh_frame) {
+      window.pywebview.api.win_refresh_frame();
+    }
+  }, 120);
+}
+window.addEventListener("focus", scheduleFrameRefresh);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) scheduleFrameRefresh();
+});
 function onTitlebarDblClick(e) {
   if (e.target.closest("button, .tl, .traffic, .brand-btn")) return;
   winExpand();
